@@ -71,6 +71,7 @@ fun ReaderExtensionsScreen(
     readerViewModel: ReaderViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val savedStories by readerViewModel.stories.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     var selectedTab by rememberSaveable { mutableStateOf(0) }
     var repoDialog by remember { mutableStateOf(false) }
@@ -115,6 +116,27 @@ fun ReaderExtensionsScreen(
                 viewModel = viewModel,
                 modifier = Modifier.fillMaxSize().padding(padding),
                 openingChapter = openingChapter,
+                savedToLibrary = state.selectedPackage != null && state.selectedSourceId != null &&
+                    savedStories.any { it.id == readerStoryId(state.selectedPackage!!, state.selectedSourceId!!, state.details?.url ?: state.selectedManga?.url.orEmpty()) },
+                onSaveStory = {
+                    val manga = state.details ?: state.selectedManga
+                    val pkg = state.selectedPackage
+                    val sourceId = state.selectedSourceId
+                    if (manga != null && pkg != null && sourceId != null) {
+                        scope.launch {
+                            runCatching {
+                                readerViewModel.saveSourceStory(
+                                    manga = manga,
+                                    sourceName = state.selectedSourceName ?: "Mihon source",
+                                    sourcePackage = pkg,
+                                    sourceId = sourceId,
+                                    referer = state.sourceReferer,
+                                    chapters = state.chapters,
+                                )
+                            }.onFailure { error -> viewModel.showError(error.message ?: "Couldn't save this story.") }
+                        }
+                    }
+                },
                 onChapter = { chapter ->
                     val details = state.details ?: state.selectedManga
                     val manga = details
@@ -128,13 +150,21 @@ fun ReaderExtensionsScreen(
                             val selectedManga = requireNotNull(manga) { "Manga details are unavailable. Refresh the story and try again." }
                             val selectedPackage = requireNotNull(sourcePackage) { "Source extension is unavailable." }
                             val selectedSourceId = requireNotNull(sourceId) { "Source selection is unavailable." }
+                            readerViewModel.saveSourceStory(
+                                manga = selectedManga,
+                                sourceName = sourceName,
+                                sourcePackage = selectedPackage,
+                                sourceId = selectedSourceId,
+                                referer = referer,
+                                chapters = state.chapters,
+                            )
                             val pageUrls = viewModel.pages(chapter)
                             val bookId = readerViewModel.importRemoteChapter(
                                 title = "${selectedManga.title} — ${chapter.name}",
                                 sourceName = sourceName,
                                 pageUrls = pageUrls,
                                 referer = referer,
-                                storyId = "$selectedPackage:$selectedSourceId:${selectedManga.url}",
+                                storyId = readerStoryId(selectedPackage, selectedSourceId, selectedManga.url),
                                 storyTitle = selectedManga.title,
                                 chapterUrl = chapter.url,
                                 chapterName = chapter.name,
@@ -414,6 +444,8 @@ private fun SourceBrowser(
     viewModel: ReaderExtensionsViewModel,
     modifier: Modifier,
     openingChapter: Boolean,
+    savedToLibrary: Boolean,
+    onSaveStory: () -> Unit,
     onChapter: (SChapter) -> Unit,
 ) {
     var selectedStoryType by rememberSaveable(state.selectedSourceId) { mutableStateOf("") }
@@ -480,6 +512,9 @@ private fun SourceBrowser(
                         }
                     }
                     details.description?.takeIf(String::isNotBlank)?.let { Text(it, style = MaterialTheme.typography.bodySmall, maxLines = 8, overflow = TextOverflow.Ellipsis) }
+                    TextButton(onClick = onSaveStory, enabled = !state.loading && !openingChapter) {
+                        Text(if (savedToLibrary) "Refresh story in library" else "Add to my stories")
+                    }
                     Text("Chapters", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(vertical = 8.dp))
                 }
                 items(state.chapters, key = { it.url }) { chapter ->

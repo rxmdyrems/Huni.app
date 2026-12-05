@@ -77,7 +77,11 @@ object AppModule {
         context,
         ReaderDatabase::class.java,
         "reader.db",
-    ).addMigrations(ReaderDatabase.MIGRATION_1_2, ReaderDatabase.MIGRATION_2_3).build()
+    ).addMigrations(
+        ReaderDatabase.MIGRATION_1_2,
+        ReaderDatabase.MIGRATION_2_3,
+        ReaderDatabase.MIGRATION_3_4,
+    ).build()
 
     @Singleton
     @Provides

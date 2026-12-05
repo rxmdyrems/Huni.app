@@ -4,19 +4,25 @@
  */
 package com.metrolist.music.ui.theme
 
+import android.os.Build
 import android.graphics.Bitmap
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
+import androidx.compose.material3.dynamicDarkColorScheme
+import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.SaverScope
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -50,6 +56,7 @@ val HuniPalettes = listOf(
 
 val DefaultPalette = HuniPalettes.first()
 val DefaultThemeColor = DefaultPalette.accentDark
+val LocalHuniGlassSurfaces = staticCompositionLocalOf { true }
 
 private val HuniTypography = Typography().let { base ->
     base.copy(
@@ -98,12 +105,22 @@ fun HuniPalette.colorScheme(dark: Boolean): ColorScheme {
 fun MetrolistTheme(
     darkTheme: Boolean = true,
     pureBlack: Boolean = false,
+    enableDynamicTheme: Boolean = false,
+    glassSurfaces: Boolean = true,
     themeColor: Color = DefaultThemeColor,
     palette: HuniPalette = HuniPalettes.find { it.accentDark == themeColor || it.accentLight == themeColor } ?: DefaultPalette,
     content: @Composable () -> Unit,
 ) {
-    val colorScheme = palette.colorScheme(darkTheme).let { if (pureBlack && darkTheme) it.pureBlack(true) else it }
-    MaterialTheme(colorScheme = colorScheme, typography = HuniTypography, shapes = HuniShapes, content = content)
+    val context = LocalContext.current
+    val selectedColorScheme = if (enableDynamicTheme && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+    } else {
+        palette.colorScheme(darkTheme)
+    }
+    val colorScheme = selectedColorScheme.let { if (pureBlack && darkTheme) it.pureBlack(true) else it }
+    CompositionLocalProvider(LocalHuniGlassSurfaces provides glassSurfaces) {
+        MaterialTheme(colorScheme = colorScheme, typography = HuniTypography, shapes = HuniShapes, content = content)
+    }
 }
 
 fun Bitmap.extractThemeColor(): Color = Color(Palette.from(this).maximumColorCount(8).generate().rankedColors(1, DefaultThemeColor.toArgb()).first())

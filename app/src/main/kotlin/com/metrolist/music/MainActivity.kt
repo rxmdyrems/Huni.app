@@ -147,6 +147,7 @@ import com.metrolist.music.constants.DensityScale
 import com.metrolist.music.constants.DensityScaleKey
 import com.metrolist.music.constants.DisableScreenshotKey
 import com.metrolist.music.constants.DynamicThemeKey
+import com.metrolist.music.constants.GlassSurfacesKey
 import com.metrolist.music.constants.EnableHighRefreshRateKey
 import com.metrolist.music.constants.EnableLandscapeScalingKey
 import com.metrolist.music.constants.ExperimentalLyricsKey
@@ -538,6 +539,8 @@ class MainActivity : FragmentActivity() {
         initialPaletteId: String,
     ) {
         val checkForUpdates by rememberPreference(CheckForUpdatesKey, defaultValue = true)
+        val enableDynamicTheme by rememberPreference(DynamicThemeKey, defaultValue = true)
+        val glassSurfaces by rememberPreference(GlassSurfacesKey, defaultValue = true)
         var onboardingDone by remember { mutableStateOf<Boolean?>(null) }
         var welcomeFlowComplete by rememberSaveable { mutableStateOf(false) }
         var resolvedInitialDarkMode by remember { mutableStateOf(initialDarkMode) }
@@ -609,6 +612,8 @@ class MainActivity : FragmentActivity() {
             MetrolistTheme(
                 darkTheme = startupDarkTheme,
                 pureBlack = false,
+                enableDynamicTheme = enableDynamicTheme,
+                glassSurfaces = glassSurfaces,
                 themeColor = if (startupDarkTheme) startupPalette.accentDark else startupPalette.accentLight,
                 palette = startupPalette,
             ) {
@@ -625,6 +630,8 @@ class MainActivity : FragmentActivity() {
             MetrolistTheme(
                 darkTheme = startupDarkTheme,
                 pureBlack = false,
+                enableDynamicTheme = enableDynamicTheme,
+                glassSurfaces = glassSurfaces,
                 themeColor = if (startupDarkTheme) startupPalette.accentDark else startupPalette.accentLight,
                 palette = startupPalette,
             ) {
@@ -675,7 +682,6 @@ class MainActivity : FragmentActivity() {
             }
         }
 
-        val enableDynamicTheme by rememberPreference(DynamicThemeKey, defaultValue = false)
         val enableHighRefreshRate by rememberPreference(EnableHighRefreshRateKey, defaultValue = true)
 
         LaunchedEffect(enableHighRefreshRate) {
@@ -735,6 +741,8 @@ class MainActivity : FragmentActivity() {
         MetrolistTheme(
             darkTheme = useDarkTheme,
             pureBlack = pureBlack,
+            enableDynamicTheme = enableDynamicTheme,
+            glassSurfaces = glassSurfaces,
             themeColor = selectedThemeColor,
             palette = selectedPalette,
         ) {

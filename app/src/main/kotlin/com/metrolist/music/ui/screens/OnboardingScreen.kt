@@ -116,6 +116,8 @@ fun sanitizeProfileName(value: String): String =
 
 fun placeholderForEmptyName(index: Int = 0): String = placeholders[index.coerceIn(placeholders.indices)]
 
+internal fun onboardingPrimaryButtonLabel(page: Int): String = if (page == 3) "Enjoy Huni" else "Next"
+
 @Composable
 fun OnboardingScreen(onFinished: () -> Unit) {
     val context = LocalContext.current
@@ -333,7 +335,7 @@ fun OnboardingScreen(onFinished: () -> Unit) {
                             enabled = !transitioning && !avatarSaving,
                             onClick = { if (page < 3) goToPage(page + 1) else finish() },
                         ) {
-                            Text(if (page == 2) "Finish" else if (page == 3) "Enjoy Huni" else "Next")
+                            Text(onboardingPrimaryButtonLabel(page))
                         }
                     }
                 }

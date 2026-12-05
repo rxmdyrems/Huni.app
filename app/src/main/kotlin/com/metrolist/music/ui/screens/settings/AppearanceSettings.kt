@@ -69,6 +69,7 @@ import com.metrolist.music.constants.DensityScale
 import com.metrolist.music.constants.DensityScaleKey
 import com.metrolist.music.constants.DarkModeKey
 import com.metrolist.music.constants.DynamicThemeKey
+import com.metrolist.music.constants.GlassSurfacesKey
 import com.metrolist.music.constants.EnableHighRefreshRateKey
 import com.metrolist.music.constants.EnableLandscapeScalingKey
 import com.metrolist.music.constants.ExperimentalLyricsKey
@@ -149,6 +150,8 @@ fun AppearanceSettings(
             DynamicThemeKey,
             defaultValue = true,
         )
+    val (glassSurfaces, onGlassSurfacesChange) =
+        rememberPreference(GlassSurfacesKey, defaultValue = true)
     val (enableHighRefreshRate, onEnableHighRefreshRateChange) =
         rememberPreference(
             EnableHighRefreshRateKey,
@@ -984,7 +987,10 @@ fun AppearanceSettings(
                             modifier = Modifier
                                 .size(48.dp)
                                 .clip(CircleShape)
-                                .clickable { onSelectedPaletteChange(palette.id) }
+                                .clickable {
+                                    onSelectedPaletteChange(palette.id)
+                                    if (dynamicTheme) onDynamicThemeChange(false)
+                                }
                                 .background(if (isDark) palette.accentDark else palette.accentLight)
                                 .border(if (selected) 3.dp else 0.dp, MaterialTheme.colorScheme.onSurface, CircleShape),
                             contentAlignment = Alignment.Center,
@@ -1006,27 +1012,63 @@ fun AppearanceSettings(
         Spacer(Modifier.height(8.dp))
         Material3SettingsGroup(
             items =
-                listOf(
-                    Material3SettingsItem(
-                        icon = painterResource(R.drawable.palette),
-                        title = { Text(stringResource(R.string.enable_dynamic_icon), maxLines = 2, overflow = TextOverflow.Ellipsis) },
-                        description = { Text(stringResource(R.string.enable_dynamic_icon_desc)) },
-                        trailingContent = {
-                            HuniSwitch(
-                                checked = matchAppIconToColor,
-                                onCheckedChange = onMatchAppIconToColorChange,
-                                thumbContent = {
-                                    Icon(
-                                        painter = painterResource(if (matchAppIconToColor) R.drawable.check else R.drawable.close),
-                                        contentDescription = null,
-                                        modifier = Modifier.size(SwitchDefaults.IconSize),
-                                    )
-                                },
-                            )
-                        },
-                        onClick = { onMatchAppIconToColorChange(!matchAppIconToColor) },
-                    ),
-                ),
+                buildList {
+                    add(
+                        Material3SettingsItem(
+                            icon = painterResource(R.drawable.palette),
+                            title = { Text(stringResource(R.string.enable_dynamic_icon), maxLines = 2, overflow = TextOverflow.Ellipsis) },
+                            description = { Text(stringResource(R.string.enable_dynamic_icon_desc)) },
+                            trailingContent = {
+                                HuniSwitch(
+                                    checked = matchAppIconToColor,
+                                    onCheckedChange = onMatchAppIconToColorChange,
+                                    thumbContent = {
+                                        Icon(
+                                            painter = painterResource(if (matchAppIconToColor) R.drawable.check else R.drawable.close),
+                                            contentDescription = null,
+                                            modifier = Modifier.size(SwitchDefaults.IconSize),
+                                        )
+                                    },
+                                )
+                            },
+                            onClick = { onMatchAppIconToColorChange(!matchAppIconToColor) },
+                        ),
+                    )
+                    add(
+                        Material3SettingsItem(
+                            icon = painterResource(R.drawable.palette),
+                            title = { Text(stringResource(R.string.use_dynamic_colors), maxLines = 2, overflow = TextOverflow.Ellipsis) },
+                            description = { Text(stringResource(R.string.use_dynamic_colors_desc)) },
+                            trailingContent = {
+                                HuniSwitch(
+                                    checked = dynamicTheme,
+                                    onCheckedChange = onDynamicThemeChange,
+                                    thumbContent = {
+                                        Icon(painterResource(if (dynamicTheme) R.drawable.check else R.drawable.close), contentDescription = null, modifier = Modifier.size(SwitchDefaults.IconSize))
+                                    },
+                                )
+                            },
+                            onClick = { onDynamicThemeChange(!dynamicTheme) },
+                        ),
+                    )
+                    add(
+                        Material3SettingsItem(
+                            icon = painterResource(R.drawable.palette),
+                            title = { Text(stringResource(R.string.glass_reader_controls), maxLines = 2, overflow = TextOverflow.Ellipsis) },
+                            description = { Text(stringResource(R.string.glass_reader_controls_desc)) },
+                            trailingContent = {
+                                HuniSwitch(
+                                    checked = glassSurfaces,
+                                    onCheckedChange = onGlassSurfacesChange,
+                                    thumbContent = {
+                                        Icon(painterResource(if (glassSurfaces) R.drawable.check else R.drawable.close), contentDescription = null, modifier = Modifier.size(SwitchDefaults.IconSize))
+                                    },
+                                )
+                            },
+                            onClick = { onGlassSurfacesChange(!glassSurfaces) },
+                        ),
+                    )
+                },
         )
         Text(
             text = stringResource(R.string.themed_icons_note),
