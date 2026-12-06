@@ -119,5 +119,6 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v6
         with:
-          name: app-universal-debug-pr-${{ github.event.number }}
-          path: app/build/outputs/apk/gms/debug/*.apk
+          name: app-foss-debug-${{ github.run_id }}-${{ github.run_attempt }}
+          path: app/build/outputs/apk/foss/debug/*.apk
+          if-no-files-found: error

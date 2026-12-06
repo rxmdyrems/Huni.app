@@ -198,6 +198,7 @@ fun ReaderExtensionsScreen(
                         state = state,
                         onOpen = { meta -> navController.navigate("reader/extensions/${meta.pkg}") },
                         onUninstall = { uninstallTarget = it },
+                        onBrowseCatalog = { selectedTab = 1 },
                     )
                 } else {
                     BrowseExtensions(
@@ -252,11 +253,13 @@ private fun InstalledExtensions(
     state: ReaderExtensionState,
     onOpen: (ExtensionMeta) -> Unit,
     onUninstall: (ExtensionMeta) -> Unit,
+    onBrowseCatalog: () -> Unit,
 ) {
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
         ExtensionError(state.error)
         if (state.installed.isEmpty()) {
-            Text("No extensions installed yet. Browse the catalog to install one.", Modifier.padding(top = 20.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("Mihon extensions provide Reader discovery, chapter lists, and pages. Huni does not bundle them; install an extension you trust and follow its source terms.", Modifier.padding(top = 20.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Button(onClick = onBrowseCatalog, modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) { Text("Browse extension catalog") }
         } else {
             LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxSize().padding(top = 8.dp)) {
                 items(state.installed, key = { it.pkg }) { meta ->
@@ -493,6 +496,7 @@ private fun SourceBrowser(
                             Column {
                                 Text(item.title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
                                 item.author?.takeIf(String::isNotBlank)?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                                item.genre?.takeIf(String::isNotBlank)?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis) }
                             }
                         }
                     }
@@ -509,13 +513,14 @@ private fun SourceBrowser(
                         Column {
                             Text(details.title, style = MaterialTheme.typography.titleLarge)
                             details.author?.takeIf(String::isNotBlank)?.let { Text("Author: $it", style = MaterialTheme.typography.bodyMedium) }
+                            details.genre?.takeIf(String::isNotBlank)?.let { Text("Genres: $it", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                         }
                     }
                     details.description?.takeIf(String::isNotBlank)?.let { Text(it, style = MaterialTheme.typography.bodySmall, maxLines = 8, overflow = TextOverflow.Ellipsis) }
                     TextButton(onClick = onSaveStory, enabled = !state.loading && !openingChapter) {
                         Text(if (savedToLibrary) "Refresh story in library" else "Add to my stories")
                     }
-                    Text("Chapters", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(vertical = 8.dp))
+                    Text("Chapters · ${state.chapters.size} · ${state.selectedSourceName ?: "Selected source"}", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(vertical = 8.dp))
                 }
                 items(state.chapters, key = { it.url }) { chapter ->
                     Card(Modifier.fillMaxWidth().clickable(enabled = !state.loading && !openingChapter) { onChapter(chapter) }) {

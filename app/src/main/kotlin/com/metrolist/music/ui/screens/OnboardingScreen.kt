@@ -66,6 +66,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -116,7 +117,7 @@ fun sanitizeProfileName(value: String): String =
 
 fun placeholderForEmptyName(index: Int = 0): String = placeholders[index.coerceIn(placeholders.indices)]
 
-internal fun onboardingPrimaryButtonLabel(page: Int): String = if (page == 3) "Enjoy Huni" else "Next"
+internal fun onboardingPrimaryButtonLabel(page: Int): String = if (page == 4) "Enjoy Huni" else "Next"
 
 @Composable
 fun OnboardingScreen(onFinished: () -> Unit) {
@@ -133,6 +134,7 @@ fun OnboardingScreen(onFinished: () -> Unit) {
     val avatarId by avatarPreference
     var settingUp by remember { mutableStateOf(false) }
     var avatarSaving by remember { mutableStateOf(false) }
+    var avatarSaveFailed by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val avatarStore = remember(context) { AvatarStore(context.filesDir) }
 
@@ -145,11 +147,13 @@ fun OnboardingScreen(onFinished: () -> Unit) {
                     val previousPhoto = try {
                         avatarStore.snapshot()
                     } catch (_: Exception) {
+                        withContext(Dispatchers.Main) { avatarSaveFailed = true }
                         return@launch
                     }
                     val stored = runCatching {
                         avatarStore.replace(uri) { context.contentResolver.openInputStream(it) }
                     }.getOrDefault(false)
+                    var saved = stored
                     if (stored) {
                         val nextAvatarId = AvatarStore.nextCustomAvatarId(
                             AvatarStore.fallbackPreset(previousAvatarId),
@@ -159,7 +163,9 @@ fun OnboardingScreen(onFinished: () -> Unit) {
                             context.safeDataStoreEdit { it[UserAvatarKey] = nextAvatarId }
                         }.getOrDefault(false)
                         if (!persisted) runCatching { avatarStore.restore(previousPhoto) }
+                        saved = persisted
                     }
+                    withContext(Dispatchers.Main) { avatarSaveFailed = !saved }
                 } finally {
                     withContext(Dispatchers.Main) { avatarSaving = false }
                 }
@@ -184,7 +190,7 @@ fun OnboardingScreen(onFinished: () -> Unit) {
 
     fun goToPage(targetPage: Int) {
         if (transitioning || settingUp) return
-        val target = targetPage.coerceIn(0, 3)
+        val target = targetPage.coerceIn(0, 4)
         if (target != page) {
             transitionDirection = if (target > page) 1 else -1
             transitioning = true
@@ -278,10 +284,11 @@ fun OnboardingScreen(onFinished: () -> Unit) {
                 ) { targetPage ->
                     when (targetPage) {
                         0 -> WelcomePage()
-                        1 -> StepPage {
+                        1 -> StepPage { SourceRequirementsPage() }
+                        2 -> StepPage {
                             NamePage(name, currentGreeting, onChange = { name = sanitizeProfileName(it) })
                         }
-                        2 -> StepPage {
+                        3 -> StepPage {
                             AvatarPage(
                                 selected = avatarId,
                                 enabled = !avatarSaving,
@@ -289,13 +296,19 @@ fun OnboardingScreen(onFinished: () -> Unit) {
                                     if (selected != avatarId && !avatarSaving) {
                                         avatarSaving = true
                                         scope.launch(Dispatchers.IO) {
-                                            val persisted = context.safeDataStoreEdit { it[UserAvatarKey] = selected }
-                                            if (persisted) avatarStore.selectPreset()
-                                            withContext(Dispatchers.Main) { avatarSaving = false }
+                                            val persisted = runCatching {
+                                                context.safeDataStoreEdit { it[UserAvatarKey] = selected }
+                                            }.getOrDefault(false)
+                                            val selectedPreset = persisted && runCatching { avatarStore.selectPreset() }.isSuccess
+                                            withContext(Dispatchers.Main) {
+                                                avatarSaveFailed = !selectedPreset
+                                                avatarSaving = false
+                                            }
                                         }
                                     }
                                 },
                                 onUpload = {
+                                    avatarSaveFailed = false
                                     if (!avatarSaving) {
                                         picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                                     }
@@ -310,7 +323,7 @@ fun OnboardingScreen(onFinished: () -> Unit) {
             if (!settingUp) {
                 Column(Modifier.imePadding()) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-                        repeat(4) { index ->
+                        repeat(5) { index ->
                             Box(
                                 Modifier
                                     .padding(horizontal = 4.dp)
@@ -323,6 +336,21 @@ fun OnboardingScreen(onFinished: () -> Unit) {
                             )
                         }
                     }
+                    Text(
+                        stringResource(R.string.onboarding_step_count, page + 1, 5),
+                        Modifier.align(Alignment.CenterHorizontally),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    if (avatarSaveFailed) {
+                        Text(
+                            stringResource(R.string.onboarding_avatar_save_failed),
+                            Modifier.fillMaxWidth().padding(top = 8.dp),
+                            color = MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.bodySmall,
+                            textAlign = TextAlign.Center,
+                        )
+                    }
                     Spacer(Modifier.height(16.dp))
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         OutlinedButton(
@@ -333,7 +361,7 @@ fun OnboardingScreen(onFinished: () -> Unit) {
                         }
                         Button(
                             enabled = !transitioning && !avatarSaving,
-                            onClick = { if (page < 3) goToPage(page + 1) else finish() },
+                            onClick = { if (page < 4) goToPage(page + 1) else finish() },
                         ) {
                             Text(onboardingPrimaryButtonLabel(page))
                         }
@@ -347,6 +375,19 @@ fun OnboardingScreen(onFinished: () -> Unit) {
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun SourceRequirementsPage() {
+    Column(
+        Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Text(stringResource(R.string.onboarding_sources_title), style = MaterialTheme.typography.headlineMedium)
+        Text(stringResource(R.string.onboarding_sources_music), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(stringResource(R.string.onboarding_sources_reader), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(stringResource(R.string.onboarding_sources_optional), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
     }
 }
 

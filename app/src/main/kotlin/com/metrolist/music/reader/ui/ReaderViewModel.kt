@@ -97,7 +97,7 @@ class ReaderViewModel @Inject constructor(
         val sourceId = story.sourceId ?: throw IllegalStateException("This story has no source identifier.")
         val mangaUrl = story.mangaUrl ?: throw IllegalStateException("This story has no source URL.")
         val installed = extensionRepository.getInstalled().firstOrNull { it.pkg == pkg }
-            ?: throw IllegalStateException("The source extension is not installed. Install it to refresh chapters.")
+            ?: throw IllegalStateException("This story’s source extension is not installed. Open Reader > Browse sources to install it, then refresh chapters.")
         val manga = SManga.create().apply {
             url = mangaUrl
             title = story.title
@@ -163,7 +163,7 @@ class ReaderViewModel @Inject constructor(
         val sourceId = story.sourceId ?: throw IllegalStateException("This story has no source identifier.")
         val mangaUrl = story.mangaUrl ?: throw IllegalStateException("This story has no source URL.")
         val installed = extensionRepository.getInstalled().firstOrNull { it.pkg == pkg }
-            ?: throw IllegalStateException("The source extension is not installed. Install it to read this chapter.")
+            ?: throw IllegalStateException("This story’s source extension is not installed. Open Reader > Browse sources to install it, then try again.")
         val manga = SManga.create().apply {
             url = mangaUrl
             title = story.title
@@ -208,7 +208,7 @@ class ReaderViewModel @Inject constructor(
         val packageName = current.sourcePackage ?: return@withContext null
         val sourceId = current.sourceId ?: return@withContext null
         val extension = extensionRepository.getInstalled().firstOrNull { it.pkg == packageName }
-            ?: throw IllegalStateException("The source extension is not installed. Reinstall it to continue this story.")
+            ?: throw IllegalStateException("This story’s source extension is not installed. Open Reader > Browse sources to reinstall it, then try again.")
         val apkFile = extensionRepository.apkFile(packageName)
         val manga = SManga.create().apply {
             url = mangaUrl

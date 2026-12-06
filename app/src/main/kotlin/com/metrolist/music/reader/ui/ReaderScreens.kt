@@ -136,6 +136,7 @@ fun ReaderLibraryScreen(navController: NavController, viewModel: ReaderViewModel
                 coverUrl = entity?.coverUrl ?: chapters.firstNotNullOfOrNull { it.coverUrl },
                 lastReadAt = chapters.firstOrNull()?.lastReadAt ?: entity?.updatedAt ?: 0L,
                 sourceName = entity?.sourceName ?: chapters.firstOrNull()?.sourceName.orEmpty(),
+                author = entity?.author?.takeIf(String::isNotBlank),
                 catalogCount = catalogBooks.count { it.storyId == id },
                 hasSource = entity != null,
             )
@@ -227,8 +228,9 @@ fun ReaderLibraryScreen(navController: NavController, viewModel: ReaderViewModel
             text = { Column(Modifier.heightIn(max = 500.dp)) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text("${maxOf(catalog.size, detailChapters.size)} chapters · ${story.sourceName}", modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
-                    if (story.hasSource) TextButton(enabled = !refreshing, onClick = { refreshing = true; scope.launch { try { viewModel.refreshStoryCatalog(story.id); librarySnackbar.showSnackbar("Chapter catalog refreshed.") } catch (_: Exception) { librarySnackbar.showSnackbar("Couldn't refresh this story. Check the source and connection.") } finally { refreshing = false } } }) { Text(if (refreshing) "Refreshing…" else "Refresh") }
+                    if (story.hasSource) TextButton(enabled = !refreshing, onClick = { refreshing = true; scope.launch { try { viewModel.refreshStoryCatalog(story.id); librarySnackbar.showSnackbar("Chapter catalog refreshed.") } catch (error: Exception) { librarySnackbar.showSnackbar(error.message ?: "Couldn't refresh this story. Check the source and connection.") } finally { refreshing = false } } }) { Text(if (refreshing) "Refreshing…" else "Refresh") }
                 }
+                story.author?.let { Text("Author: $it", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                 if (detailChapters.isEmpty()) Text("No chapters have been imported yet.", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 LazyColumn(Modifier.heightIn(max = 400.dp)) {
                     items(detailChapters, key = { "${it.storyId}:${it.chapterUrl}" }) { chapter ->
@@ -236,7 +238,7 @@ fun ReaderLibraryScreen(navController: NavController, viewModel: ReaderViewModel
                             scope.launch { try {
                                 val id = chapter.localBookId ?: viewModel.openCatalogChapter(story.id, chapter.chapterUrl)
                                 detailStory = null; navController.navigate("reader/$id")
-                            } catch (_: Exception) { librarySnackbar.showSnackbar("Couldn't open this chapter. Check the source and connection.") }
+                            } catch (error: Exception) { librarySnackbar.showSnackbar(error.message ?: "Couldn't open this chapter. Check the source and connection.") }
                         } }, modifier = Modifier.fillMaxWidth()) {
                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                 val completed = chapter.pageCount != null && chapter.pageCount > 0 && (chapter.currentPage ?: 0) >= chapter.pageCount - 1
@@ -841,6 +843,7 @@ private data class ReaderStory(
     val coverUrl: String?,
     val lastReadAt: Long,
     val sourceName: String,
+    val author: String?,
     val catalogCount: Int,
     val hasSource: Boolean,
 )
@@ -872,6 +875,7 @@ private fun ReaderStoryCard(
                 ReaderStoryCover(story.coverUrl, story.sourceName, Modifier.size(width = 92.dp, height = 128.dp), story.title)
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                     Text(story.title, style = MaterialTheme.typography.headlineSmall, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                    story.author?.let { Text("Author: $it", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis) }
                     Text(
                         story.resumeBook?.chapterName ?: story.sourceName,
                         style = MaterialTheme.typography.bodyMedium,
@@ -900,6 +904,7 @@ private fun ReaderStoryCard(
                 ReaderStoryCover(story.coverUrl, story.sourceName, Modifier.fillMaxWidth().height(132.dp), story.title)
                 Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(story.title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    story.author?.let { Text("Author: $it", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis) }
                     Text(
                         story.resumeBook?.chapterName ?: story.sourceName,
                         style = MaterialTheme.typography.bodySmall,

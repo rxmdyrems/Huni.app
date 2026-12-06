@@ -101,6 +101,18 @@ fun HuniPalette.colorScheme(dark: Boolean): ColorScheme {
         surfaceContainer = surface, surfaceContainerHigh = lightRaised, surfaceContainerHighest = lightRaised)
 }
 
+internal fun ColorScheme.withHuniPaletteAccent(palette: HuniPalette, dark: Boolean): ColorScheme {
+    val accent = if (dark) palette.accentDark else palette.accentLight
+    val onAccent = if (dark) Color(0xFF14110F) else Color.White
+    return copy(
+        primary = accent,
+        onPrimary = onAccent,
+        secondary = accent,
+        onSecondary = onAccent,
+        surfaceTint = accent,
+    )
+}
+
 @Composable
 fun MetrolistTheme(
     darkTheme: Boolean = true,
@@ -113,7 +125,8 @@ fun MetrolistTheme(
 ) {
     val context = LocalContext.current
     val selectedColorScheme = if (enableDynamicTheme && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-        if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+        (if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context))
+            .withHuniPaletteAccent(palette, darkTheme)
     } else {
         palette.colorScheme(darkTheme)
     }

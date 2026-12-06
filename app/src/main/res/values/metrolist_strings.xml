@@ -42,6 +42,12 @@
     <string name="reader_next_direction">next</string>
     <string name="reader_no_adjacent_chapter">No %1$s chapter is available from this source.</string>
     <string name="reader_adjacent_chapter_error">Couldn’t load the %1$s chapter. Check the source and connection.</string>
+    <string name="onboarding_sources_title">Choose your sources when you’re ready</string>
+    <string name="onboarding_sources_music">Music may need an online source or audio files on your device. Add or manage sources later in Settings; local files can be chosen from your library.</string>
+    <string name="onboarding_sources_reader">Reader discovery and chapters come from a compatible Mihon extension. Huni does not bundle manga extensions. Open Reader → Browse sources to install one you trust, then follow that source’s terms.</string>
+    <string name="onboarding_sources_optional">This setup is optional. You can continue now and add sources later.</string>
+    <string name="onboarding_step_count">Step %1$d of %2$d</string>
+    <string name="onboarding_avatar_save_failed">Couldn’t save that avatar. Choose a preset or try uploading again.</string>
     <string name="use_dynamic_colors">Use dynamic colors</string>
     <string name="use_dynamic_colors_desc">Use Android system colors on Android 12 and newer.</string>
     <string name="glass_reader_controls">Glass reader controls</string>
