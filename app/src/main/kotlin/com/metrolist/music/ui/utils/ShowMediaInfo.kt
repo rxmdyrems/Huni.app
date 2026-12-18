@@ -43,7 +43,6 @@ import com.metrolist.innertube.YouTube
 import com.metrolist.innertube.models.MediaInfo
 import com.metrolist.music.LocalArtistNameAliases
 import com.metrolist.music.LocalDatabase
-import com.metrolist.music.LocalPlayerConnection
 import com.metrolist.music.R
 import com.metrolist.music.constants.LoudnessLevel
 import com.metrolist.music.constants.LoudnessLevelKey
@@ -56,6 +55,7 @@ import com.metrolist.music.ui.component.shimmer.TextPlaceholder
 import com.metrolist.music.utils.ArtistNameAliases
 import com.metrolist.music.utils.rememberEnumPreference
 import androidx.compose.ui.platform.LocalLocale
+import timber.log.Timber
 
 @Composable
 fun getLoudnessLevelLabel(loudnessLevel: LoudnessLevel): String {
@@ -73,17 +73,14 @@ fun ShowMediaInfo(videoId: String) {
 
     val windowInsets = WindowInsets.systemBars
 
-    var info by remember {
-        mutableStateOf<MediaInfo?>(null)
-    }
+    var info by remember { mutableStateOf<MediaInfo?>(null) }
+    var infoError by remember { mutableStateOf<String?>(null) }
 
     val database = LocalDatabase.current
     var song by remember { mutableStateOf<Song?>(null) }
 
     var currentFormat by remember { mutableStateOf<FormatEntity?>(null) }
 
-    val playerConnection = LocalPlayerConnection.current
-    val currentStreamClient by playerConnection?.currentStreamClient?.collectAsState() ?: remember { mutableStateOf(null) }
     val context = LocalContext.current
     val artistNameAliases = LocalArtistNameAliases.current
 
@@ -94,19 +91,38 @@ fun ShowMediaInfo(videoId: String) {
 
     val targetLufs: Float = loudnessLevel.targetLufs
 
-    LaunchedEffect(Unit, videoId) {
-        info = YouTube.getMediaInfo(videoId).getOrNull()
+    LaunchedEffect(videoId) {
+        runCatching { YouTube.getMediaInfo(videoId) }
+            .onSuccess { result ->
+                result.onSuccess { info = it; infoError = null }
+                    .onFailure { error ->
+                        infoError = "Media details unavailable: ${error::class.java.simpleName}"
+                        Timber.w(error, "Could not load media details for More info")
+                    }
+            }
+            .onFailure { error ->
+                infoError = "Media details unavailable: ${error::class.java.simpleName}"
+                Timber.w(error, "More info request failed")
+            }
     }
 
-    LaunchedEffect(Unit, videoId) {
-        database.song(videoId).collect {
-            song = it
+    LaunchedEffect(database, videoId) {
+        runCatching {
+            database.song(videoId).collect {
+                song = it
+            }
+        }.onFailure { error ->
+            Timber.w(error, "Could not load song data for More info")
         }
     }
 
-    LaunchedEffect(Unit, videoId) {
-        database.format(videoId).collect {
-            currentFormat = it
+    LaunchedEffect(database, videoId) {
+        runCatching {
+            database.format(videoId).collect {
+                currentFormat = it
+            }
+        }.onFailure { error ->
+            Timber.w(error, "Could not load format data for More info")
         }
     }
 
@@ -165,7 +181,7 @@ fun ShowMediaInfo(videoId: String) {
                             stringResource(R.string.likes) to info?.like?.let(::numberFormatter).orEmpty(),
                             stringResource(R.string.dislikes) to info?.dislike?.let(::numberFormatter).orEmpty(),
                             "Itag" to currentFormat?.itag?.toString(),
-                            stringResource(R.string.stream_client) to currentStreamClient,
+                            stringResource(R.string.stream_client) to null,
                             stringResource(R.string.mime_type) to currentFormat?.mimeType,
                             stringResource(R.string.codecs) to currentFormat?.codecs,
                             stringResource(R.string.bitrate) to currentFormat?.bitrate?.let { "${it / 1000} Kbps" },
@@ -174,7 +190,6 @@ fun ShowMediaInfo(videoId: String) {
                                 String.format(LocalLocale.current.platformLocale, "%.2f dB", it - targetLufs)
                             },
                             stringResource(R.string.loudness_level) to getLoudnessLevelLabel(loudnessLevel),
-                            stringResource(R.string.volume) to if (playerConnection != null) "${(playerConnection.player.volume * 100).toInt()}%" else null,
                             stringResource(R.string.file_size) to
                                     currentFormat?.contentLength?.let {
                                         Formatter.formatShortFileSize(
@@ -247,6 +262,14 @@ fun ShowMediaInfo(videoId: String) {
                         )
                     )
                 }
+            }
+        } else if (infoError != null) {
+            item(contentType = "MediaInfoError") {
+                com.metrolist.music.ui.component.HuniErrorState(
+                    title = stringResource(R.string.details),
+                    message = infoError.orEmpty(),
+                    modifier = Modifier.fillMaxWidth(),
+                )
             }
         } else {
             item(contentType = "MediaInfoLoader") {

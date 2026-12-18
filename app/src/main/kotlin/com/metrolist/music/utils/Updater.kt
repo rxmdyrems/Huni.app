@@ -133,10 +133,12 @@ object Updater {
                 val json = JSONObject(response)
                 
                 val tagName = json.getString("tag_name")
+                val cleanVersion = tagName.removePrefix("v")
                 val releaseInfo = ReleaseInfo(
                     tagName = tagName,
-                    versionName = tagName.removePrefix("v"),
-                    description = json.getString("body"),
+                    versionName = cleanVersion,
+                    description = json.optString("body").takeIf { it.isNotBlank() && it != "null" }
+                        ?: ReleaseNotes.fallbackDescription(cleanVersion),
                     releaseDate = json.getString("published_at"),
                     assets = parseAssets(json.getJSONArray("assets")),
                     versionCode = getVersionCodeForTag(tagName),
@@ -174,10 +176,13 @@ object Updater {
                     
                     for (i in 0 until json.length()) {
                         val releaseObj = json.getJSONObject(i)
+                        val releaseTag = releaseObj.getString("tag_name")
+                        val releaseVersion = releaseTag.removePrefix("v")
                         releases.add(ReleaseInfo(
-                            tagName = releaseObj.getString("tag_name"),
-                            versionName = releaseObj.getString("tag_name").removePrefix("v"),
-                            description = releaseObj.getString("body"),
+                            tagName = releaseTag,
+                            versionName = releaseVersion,
+                            description = releaseObj.optString("body").takeIf { it.isNotBlank() && it != "null" }
+                                ?: ReleaseNotes.fallbackDescription(releaseVersion),
                             releaseDate = releaseObj.getString("published_at"),
                             assets = parseAssets(releaseObj.getJSONArray("assets"))
                         ))

@@ -1,19 +1,73 @@
 # Huni Changelog
 > Every notable change to Huni, newest first. New release-text emoji prefixes follow CONTRIBUTING.md.
 
-## Unreleased
----
-## v0.9.19 (2026-11-17)
+## v0.9.23 (2026-12-18)
+### ✨ New Features
+- ✨ Added the Huni bird mascot with six expressions (happy, curious, singing, sleeping, surprised, concerned) across onboarding, Home, the player, Settings, login, loading, empty, and error states.
+- ✨ Added a branded app icon, adaptive icon, monochrome icon, Play Store icon, wordmark, and the official brand asset kit under `branding/`.
+- ✨ Added a redesigned update dialog that shows the new version, installed version, release title, summary, key features, important fixes, "View changelog", "Update now", and "Not now".
+- ✨ Update notifications now include a readable summary and a changelog action, and never repeat for the same version after dismissal.
+- ✨ Update prompts wait until playback stops instead of interrupting the music you are listening to.
+- ✨ Update checks fall back to bundled release notes when GitHub has no release body, so the prompt is never empty.
+### 🎨 UI & Design
+- 🎨 New default Huni palette: deep charcoal and near-black backgrounds, warm orange accents, cream text, and restrained purple details, with light, dark, and system support.
+- 🎨 Added rounded Fredoka headings, buttons, and labels, plus softer card and button shapes.
+- 🎨 Redesigned onboarding and first-run setup with the singing mascot, the Huni wordmark, and pill buttons.
+- 🎨 Redesigned Home with a mascot banner that reacts to playback, a rounded search bar, restyled chips, and a new Settings header card with the installed version.
+- 🎨 Redesigned the expanded player with a contextual singing or sleeping mascot, rounded album artwork on album and playlist pages, and a warmer Settings list style.
+- 🎨 Empty states now show the sleeping mascot, and media-info errors show the concerned mascot.
+### 🔧 Improvements
+- 🔧 Login keeps optional sign-in and offline use while showing a compact mascot banner and rounded channel cards.
+- 🔧 Playlist and album artwork now uses rounded corners instead of sharp 3 dp corners.
+- 🔧 Mascot banners, cards, pills, and buttons are reusable design-system components for consistent spacing and shapes.
+### 🐛 Bug Fixes
+- 🐛 Fixed the player Details (More info) flow on the v0.9.22 baseline: the player menu now dismisses before the info sheet opens, pending sheet content is serialized, and volume and equalizer actions are guarded against player-service races.
+- 🐛 Media info failures now show an error state with the concerned mascot instead of a blank or misleading panel.
+- 🐛 Update notifications no longer repeat for a version the user already dismissed.
+- 🐛 Version comparison and APK install behavior stay on the existing GitHub Releases updater path.
+### ⚡ Performance
+- ⚡ The redesign adds no new background work or playback changes; mascot art is static pre-rendered PNGs and the theme tokens replace per-screen color literals.
+### 🛠 Internal Changes
+- 🛠 Bumped `versionName` to `0.9.23` and `versionCode` to `49`.
+- 🛠 Added brand sources and a reproducible asset script in `branding/`, with Fredoka (SIL OFL 1.1) fonts.
+- 🛠 Added `ReleaseNotes` for parsing GitHub release markdown and bundling fallback notes, plus unit tests.
+- 🛠 Synced the automated Spotify GraphQL hash updates from `main` onto the v0.9.22 baseline.
+- 🛠 Kept FOSS, GMS, and Izzy flavors, the `:app` and `:innertube` modules, WebView login, and existing data and preferences.
+
+## v0.9.22 (2026-11-20)
+### 🐛 Fixes
+- 🐛 Delayed notification permission until onboarding completes and added a bounded first-run setup transition.
+- 🐛 Replaced the synchronous startup preference read with a bounded asynchronous load so activity recreation cannot block first paint.
+- 🐛 Serialized the player menu-to-More info sheet handoff to prevent two modal sheets from opening at once.
+- 🐛 Prevented More info from reading player state while the expanded player sheet is still active.
+- 🐛 Added direct access to every stored reader chapter from each story card and aligned Blocks cards to equal row heights.
+- 🐛 Removed the duplicate Reader header and the bird logo from the setup loader.
+- 🐛 Improved onboarding insets, greeting/avatar feedback, light-theme defaults, extension diagnostics, and CI submodule checkout.
 ### 🎨 UI
-- 🎨 Added the fluid floating navigation dock with theme-aware glass styling, animated collapse-on-scroll, compact sizing, drag magnification, and persisted Appearance controls.
-### 🐛 Known issues
-- 🐛 The player slider issue remains unresolved and is intentionally deferred to the next update.
-- 🐛 MangaDex/source-operation compatibility remains unresolved and is intentionally deferred to the next update.
+- 🎨 Refined welcome spacing and avatar selection feedback while keeping greetings aligned with the current time.
+- 🎨 Made bottom-navigation drag magnification continuous instead of snapping between tabs.
+### 📚 Reader
+- 📚 Added cover-led story cards, selectable Blocks/Big type layouts, one-tap resume, automatic/manual next chapter, and offline chapter downloads.
+
+## v0.9.21 (2026-11-18)
+### 🔐 Release
+- 🔐 Published production-signed FOSS, Google Cast, and Izzy APKs with the stable package ID so existing users can receive the update.
+- 🔐 Verified the production signing certificate and release APK identity in CI.
+
+## v0.9.20 (2026-11-18)
 ---
+### 🎨 UI
+- 🎨 Restored the floating liquid-glass navigation treatment with theme-aware tint, accent-aware selection motion, drag interaction, and scroll-responsive compact mode.
+- 🎨 Added Appearance controls for glass navigation, collapse-on-scroll, keeping the dock expanded, fluid tab interaction, slim sizing, and visible tabs.
+### 🐛 Fixes
+- 🐛 Hardened Appearance slider previews and custom player-slider drawing against invalid ranges and non-finite values.
+- 🐛 Updated InnerTubeX to v0.11.9 to improve stream-client fallback and playback reliability.
+
 ## v0.9.18 (2026-11-16)
 ### 🐛 Fixes
-- 🐛 Preserved the Kotlin array join dispatcher required by dynamically loaded Mihon extensions in minified release builds.
-- 🐛 Added regression coverage for JSON and compressed protobuf extension catalogs, plus release DEX ABI checks.
+- 🐛 Preserved the Kotlin, serialization, Mihon source API, OkHttp/Okio, Jsoup, Injekt, and Zstandard runtime classes required by dynamically loaded Mihon extensions in minified release builds.
+- 🐛 Added release DEX ABI checks for extension-only runtime classes and exposed the missing class name when dynamic extension loading fails.
+- 🐛 Added regression coverage for JSON and compressed protobuf extension catalogs.
 ---
 ## v0.9.17 (2026-11-16)
 ### 🐛 Fixes

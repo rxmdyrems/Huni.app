@@ -123,6 +123,10 @@ class ReaderExtensionsViewModel @Inject constructor(application: Application) : 
                 return@launch
             }
             try {
+                // The runtime caches sources by package. Invalidate that cache before
+                // loading a replacement APK, otherwise an update silently keeps using
+                // the old DEX and old MangaDex chapter behavior.
+                runtime.remove(meta.pkg)
                 withContext(Dispatchers.IO) { runtime.loadSources(apk, meta.pkg) }
             } catch (cancelled: CancellationException) {
                 throw cancelled
@@ -164,9 +168,17 @@ class ReaderExtensionsViewModel @Inject constructor(application: Application) : 
     private fun installFailureMessage(error: Throwable): String {
         val chain = generateSequence(error) { it.cause }.toList()
         val message = chain.joinToString(" ") { it.message.orEmpty() }
+        val missingClass = chain.firstNotNullOfOrNull { cause ->
+            when (cause) {
+                is ClassNotFoundException -> cause.message
+                is NoClassDefFoundError -> cause.message
+                else -> null
+            }
+        }?.let { raw ->
+            Regex("L([^;]+);").find(raw)?.groupValues?.get(1)?.replace('/', '.') ?: raw
+        }
         return when {
-            chain.any { it is ClassNotFoundException || it is NoClassDefFoundError } ->
-                "Extension classes are missing or use an unsupported API. Update the repository and retry."
+            missingClass != null -> "Missing extension runtime class: ${missingClass.take(160)}"
             message.contains("package does not match", ignoreCase = true) ->
                 "Downloaded APK package does not match the repository entry."
             message.contains("source", ignoreCase = true) && message.contains("declare", ignoreCase = true) ->
@@ -200,7 +212,7 @@ class ReaderExtensionsViewModel @Inject constructor(application: Application) : 
         if (extension == null) return showError("Extension is not installed.")
         mutableState.value = mutableState.value.copy(
             selectedPackage = pkg,
-            sources = extension.sources,
+            sources = emptyList(),
             selectedSourceId = null,
             selectedSourceName = null,
             mangas = emptyList(),
@@ -209,6 +221,27 @@ class ReaderExtensionsViewModel @Inject constructor(application: Application) : 
             chapters = emptyList(),
             error = null,
         )
+        viewModelScope.launch {
+            try {
+                val actualSources = withContext(Dispatchers.IO) {
+                    runtime.loadSources(repository.apkFile(pkg), pkg)
+                }.map { source ->
+                    ExtensionSourceMeta(
+                        name = source.name,
+                        lang = source.lang,
+                        id = source.id.toString(),
+                        baseUrl = source.baseUrl,
+                    )
+                }
+                if (mutableState.value.selectedPackage == pkg) {
+                    mutableState.value = mutableState.value.copy(sources = actualSources, error = null)
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Throwable) {
+                showError(sourceError(error))
+            }
+        }
     }
 
     fun selectSource(pkg: String, source: ExtensionSourceMeta) {
@@ -359,11 +392,14 @@ class ReaderExtensionsViewModel @Inject constructor(application: Application) : 
     private fun sourceError(error: Throwable): String {
         val chain = generateSequence(error) { it.cause }.toList()
         val message = chain.joinToString(" ") { it.message.orEmpty() }
+        val diagnostic = chain.take(3).joinToString(" <- ") { cause ->
+            "${cause::class.java.simpleName}: ${cause.message.orEmpty().take(180)}"
+        }
         return when {
             chain.any { it is ClassNotFoundException || it is NoClassDefFoundError } ->
-                "Extension classes are missing or use an unsupported API. Update Huni or refresh the repository."
+                "Extension classes are missing or use an unsupported API. Update Huni or refresh the repository.\n$diagnostic"
             message.contains("HTTP", ignoreCase = true) -> "Source could not be reached. Check your connection."
-            else -> "Source may be broken. Try updating."
+            else -> "Source may be broken. Try updating.\n$diagnostic"
         }
     }
 

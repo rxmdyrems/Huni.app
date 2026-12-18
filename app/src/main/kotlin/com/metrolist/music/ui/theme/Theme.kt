@@ -23,6 +23,35 @@ import androidx.compose.ui.unit.sp
 import androidx.palette.graphics.Palette
 import com.materialkolor.score.Score
 
+/**
+ * Official Huni brand tokens. Keep these in sync with branding/palette.
+ */
+object HuniBrandColors {
+    val DeepCharcoal = Color(0xFF141118)
+    val NearBlack = Color(0xFF0C0B0F)
+    val CharcoalSurface = Color(0xFF1A171F)
+    val CharcoalRaised = Color(0xFF27222F)
+    val WarmOrange = Color(0xFFF5822A)
+    val WarmOrangeDeep = Color(0xFFD9610F)
+    val OrangeSoft = Color(0xFFFFD9B8)
+    val Cream = Color(0xFFFFF1E0)
+    val CreamRaised = Color(0xFFF1E6D9)
+    val LightBackground = Color(0xFFFBF5EE)
+    val DarkPurple = Color(0xFF3B2B52)
+    val SoftPurple = Color(0xFF6B5786)
+    val Lavender = Color(0xFFB79CFF)
+}
+
+/** Spacing scale used across the redesign. */
+object HuniSpacing {
+    val xs = 4.dp
+    val sm = 8.dp
+    val md = 12.dp
+    val lg = 16.dp
+    val xl = 24.dp
+    val xxl = 32.dp
+}
+
 data class HuniPalette(
     val id: String,
     val label: String,
@@ -36,6 +65,7 @@ data class HuniPalette(
 )
 
 val HuniPalettes = listOf(
+    HuniPalette("huni", "Huni Orange", HuniBrandColors.WarmOrange, HuniBrandColors.WarmOrangeDeep, HuniBrandColors.DeepCharcoal, HuniBrandColors.CharcoalSurface, HuniBrandColors.CharcoalRaised, HuniBrandColors.LightBackground, HuniBrandColors.CreamRaised),
     HuniPalette("amber", "Amber", Color(0xFFFFB84D), Color(0xFFB36B00), Color(0xFF16121C), Color(0xFF211B2A), Color(0xFF2C2437), Color(0xFFFBF8FC), Color(0xFFF1EAF6)),
     HuniPalette("violet", "Violet", Color(0xFFB79CFF), Color(0xFF6B3FE0), Color(0xFF14111F), Color(0xFF1E1A2E), Color(0xFF2A2440), Color(0xFFF9F7FE), Color(0xFFEEE9FB)),
     HuniPalette("green", "Green", Color(0xFF6FD98B), Color(0xFF1E7A3C), Color(0xFF0F1A14), Color(0xFF17251C), Color(0xFF213227), Color(0xFFF6FBF7), Color(0xFFE6F3EA)),
@@ -53,19 +83,30 @@ val DefaultThemeColor = DefaultPalette.accentDark
 
 private val HuniTypography = Typography().let { base ->
     base.copy(
-        headlineLarge = base.headlineLarge.copy(fontFamily = bbhBartle, fontWeight = FontWeight.SemiBold, fontSize = 20.sp),
-        headlineMedium = base.headlineMedium.copy(fontFamily = bbhBartle, fontWeight = FontWeight.SemiBold, fontSize = 20.sp),
-        headlineSmall = base.headlineSmall.copy(fontFamily = bbhBartle, fontWeight = FontWeight.SemiBold, fontSize = 20.sp),
-        titleLarge = base.titleLarge.copy(fontFamily = bbhBartle, fontWeight = FontWeight.SemiBold, fontSize = 20.sp),
-        titleMedium = base.titleMedium.copy(fontSize = 16.sp), titleSmall = base.titleSmall.copy(fontSize = 16.sp),
-        bodyMedium = base.bodyMedium.copy(fontSize = 13.sp), bodySmall = base.bodySmall.copy(fontSize = 13.sp),
-        labelLarge = base.labelLarge.copy(fontSize = 16.sp), labelMedium = base.labelMedium.copy(fontSize = 16.sp), labelSmall = base.labelSmall.copy(fontSize = 13.sp),
+        displayLarge = base.displayLarge.copy(fontFamily = huniRounded, fontWeight = FontWeight.Bold, fontSize = 40.sp, lineHeight = 44.sp),
+        displayMedium = base.displayMedium.copy(fontFamily = huniRounded, fontWeight = FontWeight.Bold, fontSize = 34.sp, lineHeight = 38.sp),
+        displaySmall = base.displaySmall.copy(fontFamily = huniRounded, fontWeight = FontWeight.Bold, fontSize = 30.sp, lineHeight = 34.sp),
+        headlineLarge = base.headlineLarge.copy(fontFamily = huniRounded, fontWeight = FontWeight.Bold, fontSize = 28.sp, lineHeight = 34.sp),
+        headlineMedium = base.headlineMedium.copy(fontFamily = huniRounded, fontWeight = FontWeight.SemiBold, fontSize = 24.sp, lineHeight = 30.sp),
+        headlineSmall = base.headlineSmall.copy(fontFamily = huniRounded, fontWeight = FontWeight.SemiBold, fontSize = 20.sp, lineHeight = 26.sp),
+        titleLarge = base.titleLarge.copy(fontFamily = huniRounded, fontWeight = FontWeight.SemiBold, fontSize = 21.sp, lineHeight = 27.sp),
+        titleMedium = base.titleMedium.copy(fontFamily = huniRounded, fontWeight = FontWeight.Medium, fontSize = 16.sp, lineHeight = 22.sp),
+        titleSmall = base.titleSmall.copy(fontFamily = huniRounded, fontWeight = FontWeight.Medium, fontSize = 15.sp, lineHeight = 20.sp),
+        bodyLarge = base.bodyLarge.copy(fontSize = 15.sp, lineHeight = 22.sp),
+        bodyMedium = base.bodyMedium.copy(fontSize = 14.sp, lineHeight = 20.sp),
+        bodySmall = base.bodySmall.copy(fontSize = 13.sp, lineHeight = 18.sp),
+        labelLarge = base.labelLarge.copy(fontFamily = huniRounded, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, lineHeight = 20.sp),
+        labelMedium = base.labelMedium.copy(fontFamily = huniRounded, fontWeight = FontWeight.Medium, fontSize = 13.sp, lineHeight = 17.sp),
+        labelSmall = base.labelSmall.copy(fontFamily = huniRounded, fontWeight = FontWeight.Medium, fontSize = 12.sp, lineHeight = 16.sp),
     )
 }
 
 private val HuniShapes = Shapes(
-    extraSmall = RoundedCornerShape(12.dp), small = RoundedCornerShape(14.dp), medium = RoundedCornerShape(18.dp),
-    large = RoundedCornerShape(22.dp), extraLarge = RoundedCornerShape(28.dp),
+    extraSmall = RoundedCornerShape(14.dp),
+    small = RoundedCornerShape(18.dp),
+    medium = RoundedCornerShape(22.dp),
+    large = RoundedCornerShape(28.dp),
+    extraLarge = RoundedCornerShape(34.dp),
 )
 
 private fun Color.mix(other: Color, amount: Float): Color = Color(
@@ -78,20 +119,27 @@ fun HuniPalette.colorScheme(dark: Boolean): ColorScheme {
     val bg = if (dark) darkBg else lightBg
     val surface = if (dark) darkSurface else Color.White
     val raised = if (dark) darkRaised else lightRaised
-    val text = if (dark) Color(0xFFF4F1F7) else Color(0xFF1B1722)
-    val muted = if (dark) Color(0xFFA9A3B5) else Color(0xFF6B6475)
-    val outline = if (dark) raised.mix(Color.White, 0.08f) else raised.mix(Color.Black, 0.10f)
-    val onAccent = if (dark) Color(0xFF14110F) else Color.White
-    return if (dark) darkColorScheme(primary = accent, onPrimary = onAccent, primaryContainer = raised, onPrimaryContainer = text,
+    val text = if (dark) Color(0xFFFFF4EA) else Color(0xFF241B2F)
+    val muted = if (dark) Color(0xFFBDB4C9) else Color(0xFF6E6279)
+    val outline = if (dark) raised.mix(Color.White, 0.10f) else raised.mix(Color.Black, 0.12f)
+    val onAccent = if (dark) Color(0xFF1B1208) else Color.White
+    val tertiary = if (dark) Color(0xFFC4B0EC) else HuniBrandColors.SoftPurple
+    val tertiaryContainer = if (dark) HuniBrandColors.DarkPurple else Color(0xFFEDE3F8)
+    val onTertiaryContainer = if (dark) Color(0xFFF3ECFF) else Color(0xFF2B1E3E)
+    val primaryContainer = if (dark) Color(0xFF4A2E18) else HuniBrandColors.OrangeSoft
+    val onPrimaryContainer = if (dark) HuniBrandColors.Cream else Color(0xFF3A1E05)
+    return if (dark) darkColorScheme(primary = accent, onPrimary = onAccent, primaryContainer = primaryContainer, onPrimaryContainer = onPrimaryContainer,
         secondary = accent, onSecondary = onAccent, secondaryContainer = raised, onSecondaryContainer = text,
+        tertiary = tertiary, onTertiary = Color(0xFF1D1230), tertiaryContainer = tertiaryContainer, onTertiaryContainer = onTertiaryContainer,
         background = bg, onBackground = text, surface = surface, onSurface = text, surfaceVariant = raised, onSurfaceVariant = muted,
-        surfaceTint = accent, outline = outline, outlineVariant = outline, surfaceContainerLowest = bg, surfaceContainerLow = surface,
-        surfaceContainer = surface, surfaceContainerHigh = raised, surfaceContainerHighest = raised)
-    else lightColorScheme(primary = accent, onPrimary = onAccent, primaryContainer = lightRaised, onPrimaryContainer = text,
+        surfaceTint = accent, outline = outline, outlineVariant = outline.mix(bg, 0.4f), surfaceContainerLowest = bg, surfaceContainerLow = surface,
+        surfaceContainer = surface, surfaceContainerHigh = raised, surfaceContainerHighest = raised.mix(Color.White, 0.05f))
+    else lightColorScheme(primary = accent, onPrimary = onAccent, primaryContainer = primaryContainer, onPrimaryContainer = onPrimaryContainer,
         secondary = accent, onSecondary = onAccent, secondaryContainer = lightRaised, onSecondaryContainer = text,
+        tertiary = tertiary, onTertiary = Color.White, tertiaryContainer = tertiaryContainer, onTertiaryContainer = onTertiaryContainer,
         background = bg, onBackground = text, surface = surface, onSurface = text, surfaceVariant = lightRaised, onSurfaceVariant = muted,
-        surfaceTint = accent, outline = outline, outlineVariant = outline, surfaceContainerLowest = bg, surfaceContainerLow = surface,
-        surfaceContainer = surface, surfaceContainerHigh = lightRaised, surfaceContainerHighest = lightRaised)
+        surfaceTint = accent, outline = outline, outlineVariant = outline.mix(bg, 0.4f), surfaceContainerLowest = bg, surfaceContainerLow = surface,
+        surfaceContainer = surface, surfaceContainerHigh = lightRaised, surfaceContainerHighest = lightRaised.mix(Color.Black, 0.04f))
 }
 
 @Composable

@@ -21,6 +21,7 @@ import android.view.WindowManager
 import android.widget.Toast
 import androidx.fragment.app.FragmentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
@@ -30,6 +31,7 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -78,6 +80,7 @@ import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -107,7 +110,6 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.fastAny
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
 import androidx.core.util.Consumer
@@ -160,9 +162,9 @@ import com.metrolist.music.constants.NavigationBarAnimationSpec
 import com.metrolist.music.constants.NavigationBarHeight
 import com.metrolist.music.constants.NavigationTabsKey
 import com.metrolist.music.constants.GlassNavigationKey
-import com.metrolist.music.constants.CollapseNavigationOnScrollKey
-import com.metrolist.music.constants.KeepNavigationExpandedKey
-import com.metrolist.music.constants.FluidNavigationMotionKey
+import com.metrolist.music.constants.NavCollapseOnScrollKey
+import com.metrolist.music.constants.NavKeepExpandedKey
+import com.metrolist.music.constants.NavFluidInteractionKey
 import com.metrolist.music.constants.PauseListenHistoryKey
 import com.metrolist.music.constants.PauseSearchHistoryKey
 import com.metrolist.music.constants.PreferredLyricsProvider
@@ -201,6 +203,8 @@ import com.metrolist.music.ui.player.BottomSheetPlayer
 import com.metrolist.music.ui.screens.Screens
 import com.metrolist.music.ui.screens.CrashReportDialog
 import com.metrolist.music.ui.screens.OnboardingScreen
+import com.metrolist.music.ui.screens.FirstRunSetupContent
+import com.metrolist.music.ui.screens.rememberSystemAnimationsEnabled
 import com.metrolist.music.ui.screens.navigationBuilder
 import com.metrolist.music.ui.screens.settings.ChangelogScreen
 import com.metrolist.music.ui.screens.settings.DarkMode
@@ -219,6 +223,7 @@ import com.metrolist.music.utils.GreetingPeriod
 import com.metrolist.music.utils.currentGreetingPeriod
 import com.metrolist.music.utils.ArtistNameAliases
 import com.metrolist.music.utils.CrashReporter
+import com.metrolist.music.utils.ReleaseNotes
 import com.metrolist.music.utils.Updater
 import com.metrolist.music.utils.UpdateCheckScheduler
 import com.metrolist.music.utils.UpdateNotifications
@@ -241,8 +246,8 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import timber.log.Timber
 import java.util.Calendar
 import java.util.Locale
@@ -299,7 +304,12 @@ class MainActivity : FragmentActivity() {
 
     // This is the snapshot we pass to Compose - changes here trigger recomposition
     private var playerConnectionSnapshot by mutableStateOf<PlayerConnection?>(null)
-    private var initialThemeMode: DarkMode = DarkMode.ON
+    private var initialThemeMode: DarkMode = DarkMode.OFF
+    private val notificationPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        Timber.d("Notification permission result: granted=%s", granted)
+    }
     private var initialPaletteId: String = DefaultPalette.id
 
     private var isServiceBound = false
@@ -343,13 +353,6 @@ class MainActivity : FragmentActivity() {
 
     override fun onStart() {
         super.onStart()
-        // Request notification permission on Android 13+
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-                ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1000)
-            }
-        }
-
         // Start the playback service explicitly once so it can outlive binding.
         // Re-issuing startForegroundService() while an existing service instance is already
         // running can trigger "did not then call startForeground" on some Android 9 devices
@@ -502,10 +505,6 @@ class MainActivity : FragmentActivity() {
             }
         }
 
-        val initialSettings = runBlocking(Dispatchers.IO) { dataStore.data.first() }
-        initialThemeMode = initialSettings[DarkModeKey]?.toEnum(DarkMode.ON) ?: DarkMode.ON
-        initialPaletteId = initialSettings[ThemePaletteKey] ?: DefaultPalette.id
-
         val pendingCrashReport = CrashReporter.readPending(this)
         setContent {
             MetrolistApp(
@@ -542,14 +541,110 @@ class MainActivity : FragmentActivity() {
     ) {
         val checkForUpdates by rememberPreference(CheckForUpdatesKey, defaultValue = true)
         var onboardingDone by remember { mutableStateOf<Boolean?>(null) }
+        var welcomeFlowComplete by rememberSaveable { mutableStateOf(false) }
+        var resolvedInitialDarkMode by remember { mutableStateOf(initialDarkMode) }
+        var resolvedInitialPaletteId by remember { mutableStateOf(initialPaletteId) }
+        var showFirstRunSetup by rememberSaveable { mutableStateOf(false) }
+        var firstRunSetupStep by rememberSaveable { mutableIntStateOf(0) }
+        val animationsEnabled = rememberSystemAnimationsEnabled()
+        var showNotificationRationale by rememberSaveable { mutableStateOf(false) }
+        var notificationPromptShown by rememberSaveable { mutableStateOf(false) }
         LaunchedEffect(Unit) {
-            onboardingDone = dataStore.data.first()[OnboardingDoneKey] ?: false
+            val startupPreferences = runCatching {
+                withTimeoutOrNull(6_000L) { dataStore.data.first() }
+            }.getOrNull()
+            if (startupPreferences == null) {
+                Timber.w("Startup preference read timed out or failed; continuing with safe defaults")
+            }
+            val storedOnboardingDone = startupPreferences?.get(OnboardingDoneKey) ?: false
+            resolvedInitialDarkMode = startupPreferences?.get(DarkModeKey)?.toEnum(DarkMode.OFF) ?: DarkMode.OFF
+            resolvedInitialPaletteId = startupPreferences?.get(ThemePaletteKey) ?: DefaultPalette.id
+            onboardingDone = storedOnboardingDone
+            welcomeFlowComplete = storedOnboardingDone
         }
-        val startupPalette = HuniPalettes.find { it.id == initialPaletteId } ?: DefaultPalette
-        val startupDarkTheme = when (initialDarkMode) {
+        LaunchedEffect(showFirstRunSetup, animationsEnabled) {
+            if (showFirstRunSetup) {
+                if (animationsEnabled) {
+                    for (step in 0..2) {
+                        firstRunSetupStep = step
+                        kotlinx.coroutines.delay(680)
+                    }
+                } else {
+                    firstRunSetupStep = 2
+                    kotlinx.coroutines.delay(180)
+                }
+                showFirstRunSetup = false
+            }
+        }
+        LaunchedEffect(onboardingDone, welcomeFlowComplete, showFirstRunSetup) {
+            if (onboardingDone == true && welcomeFlowComplete && !showFirstRunSetup && !notificationPromptShown && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+            ) {
+                kotlinx.coroutines.delay(450)
+                notificationPromptShown = true
+                showNotificationRationale = true
+            }
+        }
+        val startupPalette = HuniPalettes.find { it.id == resolvedInitialPaletteId } ?: DefaultPalette
+        val startupDarkTheme = when (resolvedInitialDarkMode) {
             DarkMode.AUTO -> isSystemInDarkTheme()
             DarkMode.ON -> true
             DarkMode.OFF -> false
+        }
+        if (showNotificationRationale) {
+            MetrolistTheme(
+                darkTheme = startupDarkTheme,
+                pureBlack = false,
+                themeColor = if (startupDarkTheme) startupPalette.accentDark else startupPalette.accentLight,
+                palette = startupPalette,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(MaterialTheme.colorScheme.background),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(16.dp),
+                    ) {
+                        com.metrolist.music.ui.component.HuniMascot(
+                            expression = com.metrolist.music.ui.component.HuniExpression.CURIOUS,
+                            size = 144.dp,
+                        )
+                        Text(
+                            "Stay informed",
+                            style = MaterialTheme.typography.headlineMedium,
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                        )
+                        Text(
+                            "Allow Huni to send notifications about new updates. You can change this later in Android settings.",
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                        )
+                        com.metrolist.music.ui.component.HuniPrimaryButton(
+                            text = "Allow notifications",
+                            modifier = Modifier.fillMaxWidth(),
+                            onClick = {
+                                showNotificationRationale = false
+                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                                    notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                }
+                            },
+                        )
+                        com.metrolist.music.ui.component.HuniSecondaryButton(
+                            text = "Skip",
+                            modifier = Modifier.fillMaxWidth(),
+                            onClick = { showNotificationRationale = false },
+                        )
+                    }
+                }
+            }
+            return
         }
         if (onboardingDone == null) {
             MetrolistTheme(
@@ -574,12 +669,19 @@ class MainActivity : FragmentActivity() {
                 themeColor = if (startupDarkTheme) startupPalette.accentDark else startupPalette.accentLight,
                 palette = startupPalette,
             ) {
-                OnboardingScreen(onFinished = { onboardingDone = true })
+                OnboardingScreen(onFinished = {
+                    welcomeFlowComplete = true
+                    firstRunSetupStep = 0
+                    showFirstRunSetup = true
+                    onboardingDone = true
+                })
             }
             return
         }
         var availableUpdate by remember { mutableStateOf<AvailableUpdate?>(null) }
         var showCrashReport by remember { mutableStateOf(pendingCrashReport != null) }
+        // Defer the update prompt while music is playing so it never interrupts playback.
+        val isPlaybackActive = playerConnectionSnapshot?.isPlaying?.collectAsStateWithLifecycle()?.value == true
 
         LaunchedEffect(checkForUpdates) {
             UpdateCheckScheduler.sync(
@@ -607,7 +709,13 @@ class MainActivity : FragmentActivity() {
                 }
 
                 if (update != null && notificationsEnabled) {
-                    UpdateNotifications.post(this@MainActivity, update.release.versionName, update.downloadUrl)
+                    UpdateNotifications.post(
+                        this@MainActivity,
+                        update.release.versionName,
+                        update.downloadUrl,
+                        ReleaseNotes.summarize(update.release.description, update.release.versionName).summary,
+                        "https://github.com/rxmdyrems/Huni.app/releases/tag/${update.release.tagName}",
+                    )
                 }
             } else {
                 onLatestVersionNameChange(BuildConfig.BASE_VERSION_NAME)
@@ -647,7 +755,7 @@ class MainActivity : FragmentActivity() {
             }
         }
 
-        val darkTheme by rememberEnumPreference(DarkModeKey, defaultValue = initialDarkMode)
+        val darkTheme by rememberEnumPreference(DarkModeKey, defaultValue = resolvedInitialDarkMode)
         val isSystemInDarkTheme = isSystemInDarkTheme()
         val useDarkTheme = remember(darkTheme, isSystemInDarkTheme) {
             when (darkTheme) {
@@ -669,7 +777,7 @@ class MainActivity : FragmentActivity() {
                 pureBlackEnabled && useDarkTheme
             }
 
-        val selectedPaletteId by rememberPreference(ThemePaletteKey, defaultValue = initialPaletteId)
+        val selectedPaletteId by rememberPreference(ThemePaletteKey, defaultValue = resolvedInitialPaletteId)
         val selectedPalette = HuniPalettes.find { it.id == selectedPaletteId } ?: DefaultPalette
         val selectedThemeColor = if (useDarkTheme) selectedPalette.accentDark else selectedPalette.accentLight
         val showChangelog = rememberSaveable { mutableStateOf(false) }
@@ -742,9 +850,9 @@ class MainActivity : FragmentActivity() {
                 }
                 val (slimNav) = rememberPreference(SlimNavBarKey, defaultValue = false)
                 val (glassNavigation) = rememberPreference(GlassNavigationKey, defaultValue = true)
-                val (collapseNavigationOnScroll) = rememberPreference(CollapseNavigationOnScrollKey, defaultValue = true)
-                val (keepNavigationExpanded) = rememberPreference(KeepNavigationExpandedKey, defaultValue = false)
-                val (fluidNavigationMotion) = rememberPreference(FluidNavigationMotionKey, defaultValue = true)
+                val (navCollapseOnScroll) = rememberPreference(NavCollapseOnScrollKey, defaultValue = true)
+                val (navKeepExpanded) = rememberPreference(NavKeepExpandedKey, defaultValue = false)
+                val (navFluidInteraction) = rememberPreference(NavFluidInteractionKey, defaultValue = true)
                 val (defaultOpenTabInt) = rememberPreference(DefaultOpenTabKey, defaultValue = NavigationTab.HOME.name)
                 val defaultOpenTab = remember(defaultOpenTabInt) {
                     try {
@@ -1213,10 +1321,10 @@ class MainActivity : FragmentActivity() {
                                         menuExpanded = showAccountDialog,
                                         bottomInset = bottomInset,
                                         glassStyle = glassNavigation,
-                                        collapseFraction = topAppBarScrollBehavior.state.collapsedFraction,
-                                        collapseOnScroll = collapseNavigationOnScroll,
-                                        keepExpanded = keepNavigationExpanded,
-                                        fluidMotion = fluidNavigationMotion,
+                                        collapseOnScroll = navCollapseOnScroll,
+                                        keepExpanded = navKeepExpanded,
+                                        fluidInteraction = navFluidInteraction,
+                                        collapseProgress = topAppBarScrollBehavior.state.collapsedFraction,
                                         modifier =
                                             Modifier
                                                 .align(Alignment.BottomCenter)
@@ -1447,7 +1555,7 @@ class MainActivity : FragmentActivity() {
                         }
                     }
 
-                    if (!showChangelog.value) {
+                    if (!showChangelog.value && !isPlaybackActive) {
                         availableUpdate?.let { update ->
                             val dismissUpdate: () -> Unit = {
                                 availableUpdate = null
@@ -1457,66 +1565,42 @@ class MainActivity : FragmentActivity() {
                                     }
                                 }
                             }
-                            AlertDialog(
-                                onDismissRequest = dismissUpdate,
-                                title = { Text(stringResource(R.string.update_available_title)) },
-                                text = {
-                                    Column(
-                                        modifier =
-                                            Modifier
-                                                .heightIn(max = 480.dp)
-                                                .verticalScroll(rememberScrollState()),
-                                    ) {
-                                        Text(
-                                            text =
-                                                stringResource(
-                                                    if (update.isKmp) {
-                                                        R.string.kmp_upgrade_title
-                                                    } else {
-                                                        R.string.update_available_message
-                                                    },
-                                                    update.release.versionName,
-                                                ),
-                                            style = MaterialTheme.typography.bodyMedium,
-                                        )
-                                        if (update.isKmp) {
-                                            Text(
-                                                text = stringResource(R.string.kmp_upgrade_warning),
-                                                style = MaterialTheme.typography.bodyMedium,
-                                                color = MaterialTheme.colorScheme.error,
-                                                modifier = Modifier.padding(top = 12.dp),
-                                            )
-                                        }
-                                        Text(
-                                            text = stringResource(R.string.changelog),
-                                            style = MaterialTheme.typography.titleSmall,
-                                            modifier = Modifier.padding(top = 16.dp, bottom = 8.dp),
-                                        )
-                                        Text(
-                                            text = update.release.description.ifBlank { stringResource(R.string.changelog_empty) },
-                                            style = MaterialTheme.typography.bodySmall,
-                                        )
-                                    }
+                            val updateSummary = ReleaseNotes.summarize(
+                                description = update.release.description,
+                                versionName = update.release.versionName,
+                                isKmp = update.isKmp,
+                            )
+                            com.metrolist.music.ui.component.HuniUpdateDialog(
+                                summary = updateSummary,
+                                currentVersionName = BuildConfig.BASE_VERSION_NAME,
+                                isKmp = update.isKmp,
+                                onDismiss = dismissUpdate,
+                                onViewChangelog = {
+                                    availableUpdate = null
+                                    showChangelog.value = true
                                 },
-                                confirmButton = {
-                                    TextButton(
-                                        onClick = {
-                                            dismissUpdate()
-                                            startActivity(Intent(Intent.ACTION_VIEW, update.downloadUrl.toUri()))
-                                        },
-                                    ) {
-                                        Text(
-                                            stringResource(
-                                                if (update.isKmp) R.string.kmp_upgrade_action else R.string.update_action,
-                                            ),
-                                        )
-                                    }
+                                onUpdate = {
+                                    dismissUpdate()
+                                    startActivity(Intent(Intent.ACTION_VIEW, update.downloadUrl.toUri()))
                                 },
-                                dismissButton = {
-                                    TextButton(onClick = dismissUpdate) {
-                                        Text(stringResource(R.string.kmp_upgrade_later))
-                                    }
-                                },
+                            )
+                        }
+                    }
+
+                    AnimatedVisibility(
+                        visible = showFirstRunSetup,
+                        enter = fadeIn(tween(if (animationsEnabled) 160 else 0)),
+                        exit = fadeOut(tween(if (animationsEnabled) 260 else 0)),
+                        modifier = Modifier.fillMaxSize(),
+                    ) {
+                        Surface(
+                            modifier = Modifier.fillMaxSize(),
+                            color = MaterialTheme.colorScheme.background,
+                        ) {
+                            FirstRunSetupContent(
+                                step = firstRunSetupStep,
+                                animationsEnabled = animationsEnabled,
+                                modifier = Modifier.fillMaxSize(),
                             )
                         }
                     }
