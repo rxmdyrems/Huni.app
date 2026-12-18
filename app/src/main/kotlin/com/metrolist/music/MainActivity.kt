@@ -31,6 +31,7 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -584,27 +585,66 @@ class MainActivity : FragmentActivity() {
                 showNotificationRationale = true
             }
         }
-        if (showNotificationRationale) {
-            AlertDialog(
-                onDismissRequest = { showNotificationRationale = false },
-                title = { Text("Stay informed") },
-                text = { Text("Allow Huni to notify you when a new update is available. You can change this later in Android settings.") },
-                confirmButton = {
-                    TextButton(onClick = {
-                        showNotificationRationale = false
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                        }
-                    }) { Text("Allow") }
-                },
-                dismissButton = { TextButton(onClick = { showNotificationRationale = false }) { Text("Not now") } },
-            )
-        }
         val startupPalette = HuniPalettes.find { it.id == resolvedInitialPaletteId } ?: DefaultPalette
         val startupDarkTheme = when (resolvedInitialDarkMode) {
             DarkMode.AUTO -> isSystemInDarkTheme()
             DarkMode.ON -> true
             DarkMode.OFF -> false
+        }
+        if (showNotificationRationale) {
+            MetrolistTheme(
+                darkTheme = startupDarkTheme,
+                pureBlack = false,
+                themeColor = if (startupDarkTheme) startupPalette.accentDark else startupPalette.accentLight,
+                palette = startupPalette,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(MaterialTheme.colorScheme.background),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(16.dp),
+                    ) {
+                        com.metrolist.music.ui.component.HuniMascot(
+                            expression = com.metrolist.music.ui.component.HuniExpression.CURIOUS,
+                            size = 144.dp,
+                        )
+                        Text(
+                            "Stay informed",
+                            style = MaterialTheme.typography.headlineMedium,
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                        )
+                        Text(
+                            "Allow Huni to send notifications about new updates. You can change this later in Android settings.",
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                        )
+                        com.metrolist.music.ui.component.HuniPrimaryButton(
+                            text = "Allow notifications",
+                            modifier = Modifier.fillMaxWidth(),
+                            onClick = {
+                                showNotificationRationale = false
+                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                                    notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                }
+                            },
+                        )
+                        com.metrolist.music.ui.component.HuniSecondaryButton(
+                            text = "Skip",
+                            modifier = Modifier.fillMaxWidth(),
+                            onClick = { showNotificationRationale = false },
+                        )
+                    }
+                }
+            }
+            return
         }
         if (onboardingDone == null) {
             MetrolistTheme(

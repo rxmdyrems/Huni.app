@@ -47,6 +47,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -236,6 +237,16 @@ fun OnboardingScreen(onFinished: () -> Unit) {
                 .padding(horizontal = 24.dp, vertical = 20.dp),
             verticalArrangement = Arrangement.SpaceBetween,
         ) {
+            if (!settingUp) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                    TextButton(
+                        onClick = { finish(skip = true) },
+                        enabled = !transitioning && !avatarSaving,
+                    ) {
+                        Text("Skip")
+                    }
+                }
+            }
             Box(
                 Modifier
                     .fillMaxWidth()
