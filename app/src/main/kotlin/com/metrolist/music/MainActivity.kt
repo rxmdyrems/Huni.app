@@ -222,6 +222,7 @@ import com.metrolist.music.utils.GreetingPeriod
 import com.metrolist.music.utils.currentGreetingPeriod
 import com.metrolist.music.utils.ArtistNameAliases
 import com.metrolist.music.utils.CrashReporter
+import com.metrolist.music.utils.ReleaseNotes
 import com.metrolist.music.utils.Updater
 import com.metrolist.music.utils.UpdateCheckScheduler
 import com.metrolist.music.utils.UpdateNotifications
@@ -639,6 +640,8 @@ class MainActivity : FragmentActivity() {
         }
         var availableUpdate by remember { mutableStateOf<AvailableUpdate?>(null) }
         var showCrashReport by remember { mutableStateOf(pendingCrashReport != null) }
+        // Defer the update prompt while music is playing so it never interrupts playback.
+        val isPlaybackActive = playerConnectionSnapshot?.isPlaying?.collectAsStateWithLifecycle()?.value == true
 
         LaunchedEffect(checkForUpdates) {
             UpdateCheckScheduler.sync(
@@ -666,7 +669,13 @@ class MainActivity : FragmentActivity() {
                 }
 
                 if (update != null && notificationsEnabled) {
-                    UpdateNotifications.post(this@MainActivity, update.release.versionName, update.downloadUrl)
+                    UpdateNotifications.post(
+                        this@MainActivity,
+                        update.release.versionName,
+                        update.downloadUrl,
+                        ReleaseNotes.summarize(update.release.description, update.release.versionName).summary,
+                        "https://github.com/rxmdyrems/Huni.app/releases/tag/${update.release.tagName}",
+                    )
                 }
             } else {
                 onLatestVersionNameChange(BuildConfig.BASE_VERSION_NAME)
@@ -1506,7 +1515,7 @@ class MainActivity : FragmentActivity() {
                         }
                     }
 
-                    if (!showChangelog.value) {
+                    if (!showChangelog.value && !isPlaybackActive) {
                         availableUpdate?.let { update ->
                             val dismissUpdate: () -> Unit = {
                                 availableUpdate = null
@@ -1516,65 +1525,23 @@ class MainActivity : FragmentActivity() {
                                     }
                                 }
                             }
-                            AlertDialog(
-                                onDismissRequest = dismissUpdate,
-                                title = { Text(stringResource(R.string.update_available_title)) },
-                                text = {
-                                    Column(
-                                        modifier =
-                                            Modifier
-                                                .heightIn(max = 480.dp)
-                                                .verticalScroll(rememberScrollState()),
-                                    ) {
-                                        Text(
-                                            text =
-                                                stringResource(
-                                                    if (update.isKmp) {
-                                                        R.string.kmp_upgrade_title
-                                                    } else {
-                                                        R.string.update_available_message
-                                                    },
-                                                    update.release.versionName,
-                                                ),
-                                            style = MaterialTheme.typography.bodyMedium,
-                                        )
-                                        if (update.isKmp) {
-                                            Text(
-                                                text = stringResource(R.string.kmp_upgrade_warning),
-                                                style = MaterialTheme.typography.bodyMedium,
-                                                color = MaterialTheme.colorScheme.error,
-                                                modifier = Modifier.padding(top = 12.dp),
-                                            )
-                                        }
-                                        Text(
-                                            text = stringResource(R.string.changelog),
-                                            style = MaterialTheme.typography.titleSmall,
-                                            modifier = Modifier.padding(top = 16.dp, bottom = 8.dp),
-                                        )
-                                        Text(
-                                            text = update.release.description.ifBlank { stringResource(R.string.changelog_empty) },
-                                            style = MaterialTheme.typography.bodySmall,
-                                        )
-                                    }
+                            val updateSummary = ReleaseNotes.summarize(
+                                description = update.release.description,
+                                versionName = update.release.versionName,
+                                isKmp = update.isKmp,
+                            )
+                            com.metrolist.music.ui.component.HuniUpdateDialog(
+                                summary = updateSummary,
+                                currentVersionName = BuildConfig.BASE_VERSION_NAME,
+                                isKmp = update.isKmp,
+                                onDismiss = dismissUpdate,
+                                onViewChangelog = {
+                                    availableUpdate = null
+                                    showChangelog.value = true
                                 },
-                                confirmButton = {
-                                    TextButton(
-                                        onClick = {
-                                            dismissUpdate()
-                                            startActivity(Intent(Intent.ACTION_VIEW, update.downloadUrl.toUri()))
-                                        },
-                                    ) {
-                                        Text(
-                                            stringResource(
-                                                if (update.isKmp) R.string.kmp_upgrade_action else R.string.update_action,
-                                            ),
-                                        )
-                                    }
-                                },
-                                dismissButton = {
-                                    TextButton(onClick = dismissUpdate) {
-                                        Text(stringResource(R.string.kmp_upgrade_later))
-                                    }
+                                onUpdate = {
+                                    dismissUpdate()
+                                    startActivity(Intent(Intent.ACTION_VIEW, update.downloadUrl.toUri()))
                                 },
                             )
                         }

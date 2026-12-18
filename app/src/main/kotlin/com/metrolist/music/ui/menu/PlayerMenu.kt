@@ -109,6 +109,7 @@ import kotlin.math.log2
 import kotlin.math.pow
 import kotlin.math.round
 import androidx.navigation.NavController
+import timber.log.Timber
 
 @Composable
 fun PlayerMenu(
@@ -364,9 +365,10 @@ fun PlayerMenu(
                     value = if (isCasting) castVolume else playerVolume.value,
                     onValueChange = { volume ->
                         if (isCasting) {
-                            castHandler?.setVolume(volume)
+                            runCatching { castHandler?.setVolume(volume) }
                         } else {
-                            playerConnection.service.playerVolume.value = volume
+                            runCatching { playerConnection.service.playerVolume.value = volume }
+                                .onFailure { Timber.w(it, "Could not update player volume from menu") }
                         }
                     },
                     modifier = Modifier.weight(1f),
@@ -843,7 +845,8 @@ fun PlayerMenu(
                                         )
                                     },
                                     onClick = {
-                                        val audioSessionId = playerConnection.player.audioSessionId
+                                        val audioSessionId = runCatching { playerConnection.player.audioSessionId }
+                                            .getOrDefault(C.AUDIO_SESSION_ID_UNSET)
                                         if (audioSessionId != C.AUDIO_SESSION_ID_UNSET && audioSessionId > 0) {
                                             val intent = Intent(AudioEffect.ACTION_DISPLAY_AUDIO_EFFECT_CONTROL_PANEL).apply {
                                                 putExtra(AudioEffect.EXTRA_AUDIO_SESSION, audioSessionId)

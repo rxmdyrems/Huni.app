@@ -382,6 +382,18 @@
     <string name="kmp_upgrade_warning">Metrolist KMP is still in development. You may encounter bugs or incomplete features.</string>
     <string name="kmp_upgrade_action">Try KMP</string>
     <string name="kmp_upgrade_later">Not now</string>
+    <string name="update_dialog_available">Huni %1$s is available!</string>
+    <string name="update_dialog_new">New: %1$s</string>
+    <string name="update_dialog_current">Installed: %1$s</string>
+    <string name="update_dialog_whats_new">What\'s new</string>
+    <string name="update_dialog_fixes">Important fixes</string>
+    <string name="update_dialog_update_now">Update now</string>
+    <string name="update_dialog_not_now">Not now</string>
+    <string name="update_dialog_fallback_summary">Huni %1$s includes improvements, bug fixes, and stability updates.</string>
+    <string name="home_banner_title_playing">Now playing with Huni</string>
+    <string name="home_banner_subtitle_playing">Keep exploring. Your music keeps playing.</string>
+    <string name="home_banner_title_idle">Discover something new</string>
+    <string name="home_banner_subtitle_idle">Fresh picks, familiar favorites, and more await.</string>
 
     <!-- Offload -->
     <string name="audio_offload">Enable audio offload</string>

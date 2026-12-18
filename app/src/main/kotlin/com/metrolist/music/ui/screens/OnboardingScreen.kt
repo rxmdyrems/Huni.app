@@ -78,6 +78,11 @@ import com.metrolist.music.R
 import com.metrolist.music.constants.OnboardingDoneKey
 import com.metrolist.music.constants.UserAvatarKey
 import com.metrolist.music.constants.UserNameKey
+import com.metrolist.music.ui.component.HuniExpression
+import com.metrolist.music.ui.component.HuniMascot
+import com.metrolist.music.ui.component.HuniPrimaryButton
+import com.metrolist.music.ui.component.HuniSecondaryButton
+import com.metrolist.music.ui.component.HuniWordmark
 import com.metrolist.music.ui.theme.bbhBartle
 import com.metrolist.music.utils.AvatarStore
 import com.metrolist.music.utils.UserAvatarImage
@@ -276,10 +281,10 @@ fun OnboardingScreen(onFinished: () -> Unit) {
                 ) { targetPage ->
                     when (targetPage) {
                         0 -> WelcomePage()
-                        1 -> StepPage {
+                        1 -> StepPage(HuniExpression.CURIOUS) {
                             NamePage(name, currentGreeting, onChange = { name = sanitizeProfileName(it) })
                         }
-                        2 -> StepPage {
+                        2 -> StepPage(HuniExpression.HAPPY) {
                             AvatarPage(
                                 selected = avatarId,
                                 enabled = !avatarSaving,
@@ -300,7 +305,7 @@ fun OnboardingScreen(onFinished: () -> Unit) {
                                 },
                             )
                         }
-                        else -> StepPage { FinishPage(currentGreeting) }
+                        else -> StepPage(HuniExpression.HAPPY) { FinishPage(currentGreeting) }
                     }
                 }
             }
@@ -322,19 +327,19 @@ fun OnboardingScreen(onFinished: () -> Unit) {
                         }
                     }
                     Spacer(Modifier.height(16.dp))
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        OutlinedButton(
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        HuniSecondaryButton(
+                            text = if (page == 0) "Skip" else "Back",
+                            modifier = Modifier.weight(1f),
                             enabled = !transitioning && !avatarSaving,
                             onClick = { if (page > 0) goToPage(page - 1) else finish(skip = true) },
-                        ) {
-                            Text(if (page == 0) "Skip" else "Back")
-                        }
-                        Button(
+                        )
+                        HuniPrimaryButton(
+                            text = if (page == 2) "Finish" else if (page == 3) "Enjoy Huni" else "Next",
+                            modifier = Modifier.weight(1f),
                             enabled = !transitioning && !avatarSaving,
                             onClick = { if (page < 3) goToPage(page + 1) else finish() },
-                        ) {
-                            Text(if (page == 2) "Finish" else if (page == 3) "Enjoy Huni" else "Next")
-                        }
+                        )
                     }
                 }
             } else {
@@ -349,18 +354,21 @@ fun OnboardingScreen(onFinished: () -> Unit) {
 }
 
 @Composable
-private fun StepPage(content: @Composable () -> Unit) {
+private fun StepPage(mascot: HuniExpression, content: @Composable () -> Unit) {
     Column(
         Modifier
             .fillMaxWidth()
             .padding(top = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(22.dp),
+        verticalArrangement = Arrangement.spacedBy(18.dp),
     ) {
-        Text(
-            "HUNI",
-            style = MaterialTheme.typography.headlineLarge.copy(fontFamily = bbhBartle),
-            color = MaterialTheme.colorScheme.primary,
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            HuniWordmark(fontSize = 28)
+            Spacer(Modifier.weight(1f))
+            HuniMascot(expression = mascot, size = 64.dp)
+        }
         HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
         content()
     }
@@ -373,19 +381,17 @@ private fun WelcomePage() {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        Image(
-            painter = painterResource(R.drawable.app_logo),
-            contentDescription = "Huni app logo",
-            modifier = Modifier.size(132.dp),
-            contentScale = ContentScale.Fit,
+        HuniMascot(
+            expression = HuniExpression.SINGING,
+            size = 188.dp,
+            contentDescription = "Huni mascot",
         )
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(4.dp))
+        HuniWordmark(fontSize = 42)
+        Spacer(Modifier.height(8.dp))
         Text(
             "Welcome to Huni",
-            style = MaterialTheme.typography.headlineMedium.copy(
-                fontFamily = bbhBartle,
-                fontWeight = FontWeight.Bold,
-            ),
+            style = MaterialTheme.typography.headlineSmall,
             textAlign = TextAlign.Center,
         )
         Spacer(Modifier.height(8.dp))
@@ -528,6 +534,7 @@ private fun FinishPage(greeting: String) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
+        HuniMascot(expression = HuniExpression.HAPPY, size = 164.dp)
         Text(greeting, style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
         Text(
             "You’re all set. Thanks for choosing Huni — enjoy the app.",

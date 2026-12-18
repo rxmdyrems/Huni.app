@@ -1316,6 +1316,14 @@ fun HomeScreen(
                 state = lazylistState,
                 contentPadding = LocalPlayerAwareWindowInsets.current.asPaddingValues(),
             ) {
+                item(key = "huni_banner") {
+                    com.metrolist.music.ui.component.HuniMascotBanner(
+                        expression = if (isPlaying) com.metrolist.music.ui.component.HuniExpression.SINGING else com.metrolist.music.ui.component.HuniExpression.HAPPY,
+                        title = if (isPlaying) stringResource(R.string.home_banner_title_playing) else stringResource(R.string.home_banner_title_idle),
+                        subtitle = if (isPlaying) stringResource(R.string.home_banner_subtitle_playing) else stringResource(R.string.home_banner_subtitle_idle),
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                    )
+                }
                 item(key = "local_profile") {
                     NavigationTitle(
                         label = "Local profile",

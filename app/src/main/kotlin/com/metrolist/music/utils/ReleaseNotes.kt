@@ -1,0 +1,151 @@
+/**
+ * Huni release-note summaries for update notifications.
+ *
+ * Release notes normally come from the GitHub Releases API. When that text is
+ * missing or unreadable, a bundled summary of the current release is used so
+ * the update prompt is never empty.
+ */
+package com.metrolist.music.utils
+
+data class ReleaseSummary(
+    val versionName: String,
+    val title: String,
+    val summary: String,
+    val highlights: List<String>,
+    val fixes: List<String>,
+    val fromBundledNotes: Boolean = false,
+)
+
+object ReleaseNotes {
+    private val bundled: Map<String, ReleaseSummary> = mapOf(
+        "0.9.23" to ReleaseSummary(
+            versionName = "0.9.23",
+            title = "Meet the new Huni",
+            summary = "Huni 0.9.23 brings the new Huni bird mascot, a warm charcoal, orange, and cream design system, redesigned screens, and a clearer update prompt.",
+            highlights = listOf(
+                "New Huni bird mascot with six expressions across the app.",
+                "Charcoal, orange, cream, and purple palette with rounded Fredoka headings.",
+                "Redesigned Home, Search, Library, Player, Settings, Onboarding, and Login screens.",
+                "New branded app icon, adaptive icon, and loading artwork.",
+                "Update dialog now shows highlights, fixes, and a changelog button.",
+            ),
+            fixes = listOf(
+                "Made the player Details (More info) flow safe when the menu and sheet change together.",
+                "Guarded media info loading and player volume controls against service race conditions.",
+            ),
+            fromBundledNotes = true,
+        ),
+    )
+
+    fun bundledFor(versionName: String): ReleaseSummary? =
+        bundled[versionName.trim().removePrefix("v")]
+
+    /** Fallback description used when a GitHub release has no body text. */
+    fun fallbackDescription(versionName: String): String {
+        val cleanVersion = versionName.trim().removePrefix("v")
+        return bundledFor(cleanVersion)?.let { summary ->
+            buildString {
+                appendLine(summary.title)
+                appendLine()
+                appendLine(summary.summary)
+                appendLine()
+                summary.highlights.forEach { appendLine("- $it") }
+                summary.fixes.forEach { appendLine("- $it") }
+            }.trim()
+        } ?: "Huni $cleanVersion includes improvements, bug fixes, and stability updates. Open the changelog for the full list of changes."
+    }
+
+    /**
+     * Build a readable summary from GitHub release markdown.
+     * Falls back to the bundled v0.9.23 notes, then to a short generic message.
+     */
+    fun summarize(
+        description: String?,
+        versionName: String,
+        isKmp: Boolean = false,
+    ): ReleaseSummary {
+        val cleanVersion = versionName.trim().removePrefix("v")
+        val body = description.orEmpty().trim()
+        val parsed = if (body.isNotEmpty()) parse(body, cleanVersion, isKmp) else null
+        if (parsed != null && (parsed.summary.isNotBlank() || parsed.highlights.isNotEmpty() || parsed.fixes.isNotEmpty())) {
+            return parsed
+        }
+        val bundled = bundledFor(cleanVersion)
+        if (bundled != null) return bundled
+        return ReleaseSummary(
+            versionName = cleanVersion,
+            title = if (isKmp) "Huni KMP $cleanVersion is available" else "Huni $cleanVersion is available",
+            summary = "A new Huni update is ready with improvements, bug fixes, and stability updates.",
+            highlights = emptyList(),
+            fixes = emptyList(),
+            fromBundledNotes = true,
+        )
+    }
+
+    private fun parse(body: String, versionName: String, isKmp: Boolean): ReleaseSummary? {
+        var title = if (isKmp) "Huni KMP $versionName is available" else "Huni $versionName is available"
+        val summaryLines = mutableListOf<String>()
+        val highlights = mutableListOf<String>()
+        val fixes = mutableListOf<String>()
+        val other = mutableListOf<String>()
+        var section = ""
+        var sawContent = false
+
+        for (raw in body.lineSequence()) {
+            val line = raw.trim()
+            if (line.isEmpty()) continue
+            when {
+                line.startsWith("### ") || line.startsWith("## ") -> {
+                    section = line.removePrefix("### ").removePrefix("## ").trim().lowercase()
+                }
+                line.startsWith("# ") -> {
+                    val heading = line.removePrefix("# ").trim()
+                    if (heading.isNotBlank() && !heading.contains("changelog", ignoreCase = true)) title = heading
+                }
+                line.startsWith("- ") || line.startsWith("* ") || line.startsWith("• ") -> {
+                    sawContent = true
+                    val item = cleanBullet(line.removePrefix("- ").removePrefix("* ").removePrefix("• "))
+                    if (item.isNotBlank()) {
+                        when {
+                            section.contains("fix") || section.contains("bug") || section.contains("known issue") -> fixes += item
+                            section.contains("new") || section.contains("feature") || section.contains("ui") ||
+                                section.contains("design") || section.contains("highlight") || section.contains("improve") -> highlights += item
+                            else -> other += item
+                        }
+                    }
+                }
+                !line.startsWith("<!--") && !line.startsWith(">") && !line.startsWith("|") -> {
+                    val clean = line.replace(Regex("\\*\\*|__|`"), "").trim()
+                    if (clean.length > 1) {
+                        sawContent = true
+                        if (summaryLines.size < 3 && highlights.isEmpty() && fixes.isEmpty() && section.isEmpty()) {
+                            summaryLines += clean
+                        } else if (section.contains("fix") || section.contains("bug")) {
+                            fixes += clean.removePrefix("- ").trim()
+                        } else if (clean.length <= 220) {
+                            highlights += clean.removePrefix("- ").trim()
+                        }
+                    }
+                }
+            }
+        }
+        if (!sawContent) return null
+        val mergedHighlights = (highlights + other).distinct().take(6)
+        val summary = summaryLines.joinToString(" ").takeIf { it.isNotBlank() }
+            ?: mergedHighlights.firstOrNull()
+            ?: "Huni $versionName is ready with the changes below."
+        return ReleaseSummary(
+            versionName = versionName,
+            title = title,
+            summary = summary.take(320),
+            highlights = mergedHighlights,
+            fixes = fixes.distinct().take(6),
+            fromBundledNotes = false,
+        )
+    }
+
+    private fun cleanBullet(text: String): String =
+        text.replace(Regex("^[\\p{So}\\p{Sk}\\uFE0F\\u200D]+\\s*"), "")
+            .replace(Regex("\\*\\*|__|`"), "")
+            .trim()
+}

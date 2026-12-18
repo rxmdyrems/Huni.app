@@ -265,10 +265,10 @@ fun ShowMediaInfo(videoId: String) {
             }
         } else if (infoError != null) {
             item(contentType = "MediaInfoError") {
-                Text(
-                    text = infoError.orEmpty(),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(24.dp),
+                com.metrolist.music.ui.component.HuniErrorState(
+                    title = stringResource(R.string.details),
+                    message = infoError.orEmpty(),
+                    modifier = Modifier.fillMaxWidth(),
                 )
             }
         } else {

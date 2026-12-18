@@ -11,6 +11,10 @@ import android.os.Build
 import android.provider.Settings
 import android.widget.Toast
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.height
@@ -74,6 +78,35 @@ fun SettingsScreen(
                 )
             )
         )
+
+        com.metrolist.music.ui.component.HuniCard(
+            modifier = Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 4.dp),
+            contentPadding = 16.dp,
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                com.metrolist.music.ui.component.HuniMascot(
+                    expression = if (BuildConfig.UPDATER_AVAILABLE && latestVersionCode > BuildConfig.VERSION_CODE)
+                        com.metrolist.music.ui.component.HuniExpression.HAPPY
+                    else com.metrolist.music.ui.component.HuniExpression.SINGING,
+                    size = 76.dp,
+                )
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    com.metrolist.music.ui.component.HuniWordmark(fontSize = 26)
+                    Text(
+                        text = stringResource(R.string.update_dialog_current, BuildConfig.BASE_VERSION_NAME),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    if (BuildConfig.UPDATER_AVAILABLE && latestVersionCode > BuildConfig.VERSION_CODE) {
+                        Spacer(Modifier.height(6.dp))
+                        com.metrolist.music.ui.component.HuniPill(
+                            text = stringResource(R.string.new_version_available) + " · " + latestVersionName,
+                        )
+                    }
+                }
+            }
+        }
 
         // User Interface Section
         Material3SettingsGroup(

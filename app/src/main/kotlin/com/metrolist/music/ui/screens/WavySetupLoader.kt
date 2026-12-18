@@ -12,6 +12,8 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -102,10 +104,18 @@ fun FirstRunSetupContent(
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
     ) {
+        com.metrolist.music.ui.component.HuniMascot(
+            expression = com.metrolist.music.ui.component.HuniExpression.SINGING,
+            size = 136.dp,
+        )
+        Spacer(Modifier.height(8.dp))
         WavySetupLoader(animate = animationsEnabled)
+        Spacer(Modifier.height(12.dp))
+        com.metrolist.music.ui.component.HuniWordmark(fontSize = 28)
+        Spacer(Modifier.height(6.dp))
         Text(
             message,
-            style = MaterialTheme.typography.bodyLarge,
+            style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
         )

@@ -1950,6 +1950,17 @@ fun BottomSheetPlayer(
                                 )
                             }
                         }
+                        if (!showInlineLyrics) {
+                            com.metrolist.music.ui.component.HuniMascot(
+                                expression = if (effectiveIsPlaying) {
+                                    com.metrolist.music.ui.component.HuniExpression.SINGING
+                                } else {
+                                    com.metrolist.music.ui.component.HuniExpression.SLEEPING
+                                },
+                                size = 64.dp,
+                                modifier = Modifier.align(Alignment.BottomEnd).padding(end = 20.dp, bottom = 4.dp),
+                            )
+                        }
                     }
 
                     mediaMetadata?.let {
