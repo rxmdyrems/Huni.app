@@ -1,6 +1,17 @@
 # Huni Changelog
 > Every notable change to Huni, newest first. New release-text emoji prefixes follow CONTRIBUTING.md.
 
+## v0.9.24 (2026-12-20)
+### ✨ New Features
+- ✨ Added the official Huni SVG wordmark as a vector drawable and used it in the Home header, Settings header, Wrapped intro, lyrics image card, and the share-image footer.
+### 🐛 Bug Fixes
+- 🐛 Fixed “This track is unavailable” playback errors by updating the stream resolver to innertubex v0.13.2 and allowing the progressive stream fallback when adaptive streams fail.
+- 🐛 Fixed a crash that could happen when opening track details (More info) from the player menu. Track info now opens in the shared bottom-sheet host without dismissing the player sheet.
+- 🐛 Media info loading is now cancellation-safe and falls back to a default icon when an icon is missing.
+### 🛠 Internal Changes
+- 🛠 Bumped `versionName` to `0.9.24` and `versionCode` to `50`.
+- 🛠 Updated `innertubex` from `v0.11.9` to `v0.13.2`.
+
 ## v0.9.23 (2026-12-18)
 ### ✨ New Features
 - ✨ Added the Huni bird mascot with six expressions (happy, curious, singing, sleeping, surprised, concerned) across onboarding, Home, the player, Settings, login, loading, empty, and error states.
