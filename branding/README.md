@@ -7,15 +7,16 @@ Official visual identity for Huni (v0.9.23 redesign). All assets are individual 
 | Path | Contents |
 | --- | --- |
 | `mascot/` | Transparent 512×512 mascot PNGs: `huni-mascot-singing.png`, `huni-mascot-happy.png`, `huni-mascot-curious.png`, `huni-mascot-sleeping.png`, `huni-mascot-surprised.png`, `huni-mascot-concerned.png` |
-| `wordmark/` | `huni-wordmark-cream.png` (dark backgrounds) and `huni-wordmark-dark.png` (light backgrounds), 1400×520 |
+| `wordmark/` | `huni-wordmark.svg` (the official wordmark used by the app), plus older `huni-wordmark-cream.png` and `huni-wordmark-dark.png` samples |
 | `app-icon/` | `huni-app-icon-512.png`, `huni-adaptive-foreground.png` (432×432), `huni-adaptive-background.png` (432×432) |
 | `palette/` | `huni-brand-palette.png` colour swatch |
 | `icons/` | Music and UI vector icons used by the app (music note, home, search, library, settings, download, queue, favorite, playback controls, shuffle, repeat, mic, equalizer). Styled with the palette at runtime. |
-| `tools/build_assets.py` | Reproduces mascot cleanup, wordmarks, palette swatch, and Android launcher icons |
+| `tools/build_assets.py` | Reproduces mascot cleanup, legacy wordmark samples, palette swatch, and Android launcher icons |
 
 Android resources live in:
 
 - `app/src/main/res/drawable-nodpi/huni_mascot_*.png` (also `app_logo.png`, `huni_avatar.png`)
+- `app/src/main/res/drawable/huni_wordmark.xml` (vector drawable converted from `branding/wordmark/huni-wordmark.svg`)
 - `app/src/main/res/mipmap-*/ic_launcher*.png` (legacy, round, adaptive foreground/background, monochrome for mdpi–xxxhdpi)
 - `app/src/main/res/font/fredoka_{medium,semibold,bold}.ttf`
 

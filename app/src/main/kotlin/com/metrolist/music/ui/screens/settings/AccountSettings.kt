@@ -121,11 +121,7 @@ fun AccountSettings(
                 .padding(start = 8.dp, end = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(
-                text = stringResource(id = R.string.app_name),
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                modifier = Modifier.padding(start = 4.dp)
-            )
+            com.metrolist.music.ui.component.HuniWordmark(fontSize = 22)
             Spacer(modifier = Modifier.weight(1f))
             IconButton(onClick = onClose) {
                 Icon(painterResource(R.drawable.close), contentDescription = null)

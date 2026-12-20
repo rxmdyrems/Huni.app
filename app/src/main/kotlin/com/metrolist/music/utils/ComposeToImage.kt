@@ -299,20 +299,27 @@ object ComposeToImage {
                 canvas.drawBitmap(it, null, logoRect, logoPaint)
             }
 
-            // Draw App Name
-            val appName = context.getString(R.string.app_name)
-            val appNamePaint =
-                TextPaint().apply {
-                    color = secondaryTxtColor
-                    textSize = 14f * scale
-                    typeface = Typeface.DEFAULT_BOLD
-                    isAntiAlias = true
-                }
-
-            val appNameX = padding + logoBoxSize + (8f * scale)
-            // Center text vertically relative to logo box
-            val appNameY = footerY + logoBoxSize / 2f - (appNamePaint.descent() + appNamePaint.ascent()) / 2f
-            canvas.drawText(appName, appNameX, appNameY, appNamePaint)
+            // Draw Huni wordmark (vector drawable)
+            val wordmark = ContextCompat.getDrawable(context, R.drawable.huni_wordmark)
+            if (wordmark != null) {
+                val markHeight = logoBoxSize * 1.15f
+                val aspect =
+                    if (wordmark.intrinsicHeight > 0) {
+                        wordmark.intrinsicWidth.toFloat() / wordmark.intrinsicHeight
+                    } else {
+                        3f
+                    }
+                val markWidth = markHeight * aspect
+                val markLeft = padding + logoBoxSize + (8f * scale)
+                val markTop = footerY + (logoBoxSize - markHeight) / 2f
+                wordmark.setBounds(
+                    markLeft.toInt(),
+                    markTop.toInt(),
+                    (markLeft + markWidth).toInt(),
+                    (markTop + markHeight).toInt(),
+                )
+                wordmark.draw(canvas)
+            }
 
             // --- Lyrics Section ---
             // Calculate available space
