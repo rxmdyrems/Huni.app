@@ -72,6 +72,9 @@ object InnerTubeXPlayer {
                     allowHls = false,
                     allowSabr = false,
                     allowBoundedRange = allowBoundedRange,
+                    // ExoPlayer can play audio from muxed progressive files. This lets the
+                    // extractor fall back to progressive clients when direct audio is blocked.
+                    allowProgressive = true,
                 )
             val excludedClients = failedStreamClients(videoId)
             val stream =
