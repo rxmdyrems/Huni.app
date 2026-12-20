@@ -194,8 +194,10 @@ import com.metrolist.music.ui.component.AppNavigationBar
 import com.metrolist.music.ui.component.AppNavigationRail
 import com.metrolist.music.ui.component.BottomSheetMenu
 import com.metrolist.music.ui.component.BottomSheetPage
+import com.metrolist.music.ui.component.BottomSheetPageState
 import com.metrolist.music.ui.component.LocalBottomSheetPageState
 import com.metrolist.music.ui.component.LocalMenuState
+import com.metrolist.music.ui.component.MenuState
 import com.metrolist.music.ui.component.rememberBottomSheetState
 import com.metrolist.music.ui.component.shimmer.ShimmerTheme
 import com.metrolist.music.ui.menu.YouTubeSongMenu
@@ -1150,9 +1152,14 @@ class MainActivity : FragmentActivity() {
 
                 val artistNameAliases by ArtistNameAliases.aliases.collectAsStateWithLifecycle()
 
+                val menuState = remember { MenuState() }
+                val bottomSheetPageState = remember { BottomSheetPageState() }
+
                 CompositionLocalProvider(
                     LocalDatabase provides database,
                     LocalNavController provides navController,
+                    LocalMenuState provides menuState,
+                    LocalBottomSheetPageState provides bottomSheetPageState,
                     LocalContentColor provides if (pureBlack) Color.White else contentColorFor(MaterialTheme.colorScheme.surface),
                     LocalPlayerConnection provides playerConnection,
                     LocalPlayerAwareWindowInsets provides playerAwareWindowInsets,
@@ -1504,12 +1511,12 @@ class MainActivity : FragmentActivity() {
                     }
 
                     BottomSheetMenu(
-                        state = LocalMenuState.current,
+                        state = menuState,
                         modifier = Modifier.align(Alignment.BottomCenter),
                     )
 
                     BottomSheetPage(
-                        state = LocalBottomSheetPageState.current,
+                        state = bottomSheetPageState,
                         modifier = Modifier.align(Alignment.BottomCenter),
                     )
 
