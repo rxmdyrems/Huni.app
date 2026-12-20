@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -77,35 +78,20 @@ fun HuniMascot(
     )
 }
 
-/** Rounded "Huni" wordmark with the orange music note accent. */
+/** Huni wordmark image with the orange music note accent. */
 @Composable
 fun HuniWordmark(
     modifier: Modifier = Modifier,
-    text: String = "Huni",
-    color: Color = MaterialTheme.colorScheme.onSurface,
-    noteColor: Color = MaterialTheme.colorScheme.primary,
     fontSize: Int = 30,
 ) {
-    Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            text = text,
-            style = MaterialTheme.typography.headlineMedium.copy(
-                fontFamily = huniRounded,
-                fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-                fontSize = fontSize.sp,
-            ),
-            color = color,
-            maxLines = 1,
-            softWrap = false,
-        )
-        Spacer(Modifier.width(3.dp))
-        Icon(
-            painter = painterResource(R.drawable.music_note),
-            contentDescription = null,
-            tint = noteColor,
-            modifier = Modifier.size((fontSize * 0.62f).dp),
-        )
-    }
+    Image(
+        painter = painterResource(R.drawable.huni_wordmark),
+        contentDescription = "Huni",
+        modifier = modifier
+            .height((fontSize * 1.5f).dp)
+            .aspectRatio(2172f / 724f),
+        contentScale = ContentScale.Fit,
+    )
 }
 
 /** Soft rounded card used for grouped content across the redesigned screens. */

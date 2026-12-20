@@ -15,8 +15,10 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -413,11 +415,13 @@ fun LyricsImageCard(
 
                     Spacer(modifier = Modifier.width(8.dp))
 
-                    Text(
-                        text = stringResource(R.string.app_name),
-                        color = secondaryColor,
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Bold
+                    Image(
+                        painter = painterResource(R.drawable.huni_wordmark),
+                        contentDescription = stringResource(R.string.app_name),
+                        modifier = Modifier
+                            .height(24.dp)
+                            .aspectRatio(2172f / 724f),
+                        contentScale = ContentScale.Fit,
                     )
                 }
             }
