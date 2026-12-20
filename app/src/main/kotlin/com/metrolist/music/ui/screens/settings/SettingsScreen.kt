@@ -114,6 +114,11 @@ fun SettingsScreen(
             items = listOf(
                 Material3SettingsItem(
                     icon = painterResource(R.drawable.palette),
+                    title = { Text(stringResource(R.string.personalization), maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) },
+                    onClick = { navController.navigate("settings/personalization") }
+                ),
+                Material3SettingsItem(
+                    icon = painterResource(R.drawable.tune),
                     title = { Text(stringResource(R.string.appearance), maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) },
                     onClick = { navController.navigate("settings/appearance") }
                 )

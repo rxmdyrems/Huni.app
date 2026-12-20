@@ -20,6 +20,16 @@ class StringExtTest {
     }
 
     @Test
+    fun `normalizeForSearch folds Greek final sigma`() {
+        assertEquals("οδυσσευσ", "ΟΔΥΣΣΕΎΣ".normalizeForSearch())
+    }
+
+    @Test
+    fun `normalizeForSearch keeps Hangul syllables composed`() {
+        assertEquals("한글", "한글".normalizeForSearch())
+    }
+
+    @Test
     fun `matchesNormalizedQuery returns true when any field contains the normalized query`() {
         val query = "bjo"
         assertTrue(matchesNormalizedQuery(query, "Björk", "Debut"))

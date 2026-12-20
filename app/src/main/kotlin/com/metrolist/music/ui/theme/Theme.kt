@@ -13,6 +13,7 @@ import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.SaverScope
 import androidx.compose.ui.graphics.Color
@@ -81,23 +82,32 @@ val HuniPalettes = listOf(
 val DefaultPalette = HuniPalettes.first()
 val DefaultThemeColor = DefaultPalette.accentDark
 
-private val HuniTypography = Typography().let { base ->
+private fun buildHuniTypography(
+    font: HuniFont,
+    weight: HuniFontWeight,
+): Typography = Typography().let { base ->
+    val family = font.family
+    val displayWeight = weight.override ?: FontWeight.Bold
+    val headlineWeight = weight.override ?: FontWeight.SemiBold
+    val titleWeight = weight.override ?: FontWeight.Medium
+    val labelLargeWeight = weight.override ?: FontWeight.SemiBold
+    val labelWeight = weight.override ?: FontWeight.Medium
     base.copy(
-        displayLarge = base.displayLarge.copy(fontFamily = huniRounded, fontWeight = FontWeight.Bold, fontSize = 40.sp, lineHeight = 44.sp),
-        displayMedium = base.displayMedium.copy(fontFamily = huniRounded, fontWeight = FontWeight.Bold, fontSize = 34.sp, lineHeight = 38.sp),
-        displaySmall = base.displaySmall.copy(fontFamily = huniRounded, fontWeight = FontWeight.Bold, fontSize = 30.sp, lineHeight = 34.sp),
-        headlineLarge = base.headlineLarge.copy(fontFamily = huniRounded, fontWeight = FontWeight.Bold, fontSize = 28.sp, lineHeight = 34.sp),
-        headlineMedium = base.headlineMedium.copy(fontFamily = huniRounded, fontWeight = FontWeight.SemiBold, fontSize = 24.sp, lineHeight = 30.sp),
-        headlineSmall = base.headlineSmall.copy(fontFamily = huniRounded, fontWeight = FontWeight.SemiBold, fontSize = 20.sp, lineHeight = 26.sp),
-        titleLarge = base.titleLarge.copy(fontFamily = huniRounded, fontWeight = FontWeight.SemiBold, fontSize = 21.sp, lineHeight = 27.sp),
-        titleMedium = base.titleMedium.copy(fontFamily = huniRounded, fontWeight = FontWeight.Medium, fontSize = 16.sp, lineHeight = 22.sp),
-        titleSmall = base.titleSmall.copy(fontFamily = huniRounded, fontWeight = FontWeight.Medium, fontSize = 15.sp, lineHeight = 20.sp),
-        bodyLarge = base.bodyLarge.copy(fontSize = 15.sp, lineHeight = 22.sp),
-        bodyMedium = base.bodyMedium.copy(fontSize = 14.sp, lineHeight = 20.sp),
-        bodySmall = base.bodySmall.copy(fontSize = 13.sp, lineHeight = 18.sp),
-        labelLarge = base.labelLarge.copy(fontFamily = huniRounded, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, lineHeight = 20.sp),
-        labelMedium = base.labelMedium.copy(fontFamily = huniRounded, fontWeight = FontWeight.Medium, fontSize = 13.sp, lineHeight = 17.sp),
-        labelSmall = base.labelSmall.copy(fontFamily = huniRounded, fontWeight = FontWeight.Medium, fontSize = 12.sp, lineHeight = 16.sp),
+        displayLarge = base.displayLarge.copy(fontFamily = family, fontWeight = displayWeight, fontSize = 40.sp, lineHeight = 44.sp),
+        displayMedium = base.displayMedium.copy(fontFamily = family, fontWeight = displayWeight, fontSize = 34.sp, lineHeight = 38.sp),
+        displaySmall = base.displaySmall.copy(fontFamily = family, fontWeight = displayWeight, fontSize = 30.sp, lineHeight = 34.sp),
+        headlineLarge = base.headlineLarge.copy(fontFamily = family, fontWeight = displayWeight, fontSize = 28.sp, lineHeight = 34.sp),
+        headlineMedium = base.headlineMedium.copy(fontFamily = family, fontWeight = headlineWeight, fontSize = 24.sp, lineHeight = 30.sp),
+        headlineSmall = base.headlineSmall.copy(fontFamily = family, fontWeight = headlineWeight, fontSize = 20.sp, lineHeight = 26.sp),
+        titleLarge = base.titleLarge.copy(fontFamily = family, fontWeight = headlineWeight, fontSize = 21.sp, lineHeight = 27.sp),
+        titleMedium = base.titleMedium.copy(fontFamily = family, fontWeight = titleWeight, fontSize = 16.sp, lineHeight = 22.sp),
+        titleSmall = base.titleSmall.copy(fontFamily = family, fontWeight = titleWeight, fontSize = 15.sp, lineHeight = 20.sp),
+        bodyLarge = base.bodyLarge.copy(fontFamily = family, fontSize = 15.sp, lineHeight = 22.sp),
+        bodyMedium = base.bodyMedium.copy(fontFamily = family, fontSize = 14.sp, lineHeight = 20.sp),
+        bodySmall = base.bodySmall.copy(fontFamily = family, fontSize = 13.sp, lineHeight = 18.sp),
+        labelLarge = base.labelLarge.copy(fontFamily = family, fontWeight = labelLargeWeight, fontSize = 15.sp, lineHeight = 20.sp),
+        labelMedium = base.labelMedium.copy(fontFamily = family, fontWeight = labelWeight, fontSize = 13.sp, lineHeight = 17.sp),
+        labelSmall = base.labelSmall.copy(fontFamily = family, fontWeight = labelWeight, fontSize = 12.sp, lineHeight = 16.sp),
     )
 }
 
@@ -148,10 +158,13 @@ fun MetrolistTheme(
     pureBlack: Boolean = false,
     themeColor: Color = DefaultThemeColor,
     palette: HuniPalette = HuniPalettes.find { it.accentDark == themeColor || it.accentLight == themeColor } ?: DefaultPalette,
+    fontFamily: HuniFont = HuniFont.FREDOKA,
+    fontWeight: HuniFontWeight = HuniFontWeight.DEFAULT,
     content: @Composable () -> Unit,
 ) {
     val colorScheme = palette.colorScheme(darkTheme).let { if (pureBlack && darkTheme) it.pureBlack(true) else it }
-    MaterialTheme(colorScheme = colorScheme, typography = HuniTypography, shapes = HuniShapes, content = content)
+    val typography = remember(fontFamily, fontWeight) { buildHuniTypography(fontFamily, fontWeight) }
+    MaterialTheme(colorScheme = colorScheme, typography = typography, shapes = HuniShapes, content = content)
 }
 
 fun Bitmap.extractThemeColor(): Color = Color(Palette.from(this).maximumColorCount(8).generate().rankedColors(1, DefaultThemeColor.toArgb()).first())

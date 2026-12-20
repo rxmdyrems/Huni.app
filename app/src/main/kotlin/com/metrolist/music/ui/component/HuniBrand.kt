@@ -47,20 +47,19 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.metrolist.music.R
 import com.metrolist.music.ui.theme.HuniBrandColors
-import com.metrolist.music.ui.theme.huniRounded
 
 /**
- * The Huni bird mascot expressions. Use them contextually:
- * happy for success, curious for discovery, singing for playback,
- * sleeping for idle/empty, surprised for new finds, concerned for errors.
+ * The Huni bird mascot expressions. The three supplied poses are reused by context:
+ * the flying singer for playback/success, the pointing bird for discovery and alerts,
+ * and the sleeping bird for idle and empty states.
  */
 enum class HuniExpression(@DrawableRes val res: Int) {
-    HAPPY(R.drawable.huni_mascot_happy),
+    HAPPY(R.drawable.huni_mascot_singing),
     CURIOUS(R.drawable.huni_mascot_curious),
     SINGING(R.drawable.huni_mascot_singing),
     SLEEPING(R.drawable.huni_mascot_sleeping),
-    SURPRISED(R.drawable.huni_mascot_surprised),
-    CONCERNED(R.drawable.huni_mascot_concerned),
+    SURPRISED(R.drawable.huni_mascot_curious),
+    CONCERNED(R.drawable.huni_mascot_curious),
 }
 
 @Composable
@@ -308,4 +307,4 @@ fun HuniIconBadge(
 
 /** Text style helper for brand headings. */
 val HuniBrandTitleStyle: TextStyle
-    @Composable get() = MaterialTheme.typography.headlineSmall.copy(fontFamily = huniRounded)
+    @Composable get() = MaterialTheme.typography.headlineSmall

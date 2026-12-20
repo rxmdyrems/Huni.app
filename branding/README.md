@@ -1,17 +1,18 @@
 # Huni Brand Assets
 
-Official visual identity for Huni (v0.9.23 redesign). All assets are individual files; the complete brand sheet is not used in the app.
+Official visual identity for Huni (v0.9.25 update). All assets are individual files; the complete brand sheet is not used in the app.
 
 ## Folder layout
 
 | Path | Contents |
 | --- | --- |
-| `mascot/` | Transparent 512×512 mascot PNGs: `huni-mascot-singing.png`, `huni-mascot-happy.png`, `huni-mascot-curious.png`, `huni-mascot-sleeping.png`, `huni-mascot-surprised.png`, `huni-mascot-concerned.png` |
+| `source/` | Canonical 1024×1024 source artwork for the three mascot poses: `huni-mascot-singing.png`, `huni-mascot-sleeping.png`, `huni-mascot-curious.png` |
+| `mascot/` | Transparent 512×512 mascot PNGs: `huni-mascot-singing.png`, `huni-mascot-sleeping.png`, `huni-mascot-curious.png` |
 | `wordmark/` | `huni-wordmark.svg` (the official wordmark used by the app), plus older `huni-wordmark-cream.png` and `huni-wordmark-dark.png` samples |
 | `app-icon/` | `huni-app-icon-512.png`, `huni-adaptive-foreground.png` (432×432), `huni-adaptive-background.png` (432×432) |
 | `palette/` | `huni-brand-palette.png` colour swatch |
 | `icons/` | Music and UI vector icons used by the app (music note, home, search, library, settings, download, queue, favorite, playback controls, shuffle, repeat, mic, equalizer). Styled with the palette at runtime. |
-| `tools/build_assets.py` | Reproduces mascot cleanup, legacy wordmark samples, palette swatch, and Android launcher icons |
+| `tools/build_assets.py` | Rebuilds mascots and default launcher icons from `source/`; run `scripts/generate_launcher_icons.py` for palette-matched icons |
 
 Android resources live in:
 
@@ -37,32 +38,32 @@ Android resources live in:
 
 The same tokens are defined in `app/src/main/kotlin/com/metrolist/music/ui/theme/Theme.kt` (`HuniBrandColors`).
 
-## Mascot expressions
+## Mascot poses and mapping
 
-| Expression | Asset | Where it is used |
+| Pose | Asset | Where it is used |
 | --- | --- | --- |
-| Singing | `huni_mascot_singing.png` | Active playback (player, Home banner, update dialog, onboarding welcome, loading) |
-| Happy | `huni_mascot_happy.png` | Successful interactions, Home idle banner, onboarding finish, Settings |
-| Curious | `huni_mascot_curious.png` | Discovery and search, onboarding name step, login banner |
+| Singing / flying | `huni_mascot_singing.png` | Active playback, Home, player, onboarding welcome/finish, login, loading, update dialog, Settings, success states |
 | Sleeping | `huni_mascot_sleeping.png` | Idle, empty lists, paused player |
-| Surprised | `huni_mascot_surprised.png` | New discoveries (available for future use) |
-| Concerned | `huni_mascot_concerned.png` | Errors, failed loads, media-info failures |
+| Curious / pointing | `huni_mascot_curious.png` | Discovery and search, onboarding name/avatar, login banner, alerts and error states |
 
 ## Character rules
 
 - Orange feathers with cream face and belly, dark plum feather tips, dark purple over-ear headphones with an orange music note on the earcup.
 - Bold dark-purple outline, flat-shaded illustration style.
 - Keep proportions and colours consistent; do not stretch or crop the assets.
+- Launcher icon: full-bleed deep plum background with a soft centre ring and the flying singing mascot centred inside the adaptive safe zone.
 
 ## Font
 
 Fredoka (Medium 500, SemiBold 600, Bold 700) — SIL Open Font License 1.1. Source: https://github.com/google/fonts/tree/main/ofl/fredoka. Licensed under the OFL; the app bundles the static instances as `fredoka_medium.ttf`, `fredoka_semibold.ttf`, and `fredoka_bold.ttf`.
 
+Personalization also offers System Sans, Serif, Monospace, and the bundled BBH Bartle display face. These use platform font families (no extra dependency).
+
 ## Rebuilding assets
 
 ```bash
-# Inputs expected in $HUNI_BRAND_SRC (default /tmp/huni-brand): mascot_<name>.jpg, fonts/Fredoka-Bold.ttf, fonts/Fredoka.ttf
 python3 branding/tools/build_assets.py
+python3 scripts/generate_launcher_icons.py
 ```
 
-The mascot sources are recreations matching the supplied brand reference (see `docs/redesign-report-v0.9.23.md` for the limitation).
+Sources are the three files in `branding/source/`. The build script removes the white background, rebuilds the 512 px transparent mascots, and regenerates the default legacy/adaptive launcher icons and store icon.

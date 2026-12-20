@@ -10,7 +10,7 @@ import java.net.InetSocketAddress
 import java.net.InetSocketAddress.createUnresolved
 import java.text.Normalizer
 
-private val combiningDiacriticalMarksRegex = "\\p{Mn}+".toRegex()
+private val combiningDiacriticalMarksRegex = "\\p{M}+".toRegex()
 
 inline fun <reified T : Enum<T>> String?.toEnum(defaultValue: T): T =
     if (this == null) {
@@ -25,11 +25,16 @@ inline fun <reified T : Enum<T>> String?.toEnum(defaultValue: T): T =
 
 fun String.toSQLiteQuery(): SimpleSQLiteQuery = SimpleSQLiteQuery(this)
 
-fun String.normalizeForSearch(): String =
-    Normalizer
+fun String.normalizeForSearch(): String {
+    // Decompose accents, drop every combining mark, fold case and Greek final sigma,
+    // then recompose so scripts such as Hangul keep their syllable boundaries.
+    val folded = Normalizer
         .normalize(this.trim(), Normalizer.Form.NFD)
         .replace(combiningDiacriticalMarksRegex, "")
         .lowercase()
+        .replace('\u03C2', '\u03C3')
+    return Normalizer.normalize(folded, Normalizer.Form.NFC)
+}
 
 fun matchesNormalizedQuery(normalizedQuery: String, vararg values: String?): Boolean {
     val q = normalizedQuery.trim()

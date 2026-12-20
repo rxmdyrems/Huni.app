@@ -1,6 +1,21 @@
 # Huni Changelog
 > Every notable change to Huni, newest first. New release-text emoji prefixes follow CONTRIBUTING.md.
 
+## v0.9.25 (2026-12-20)
+### ✨ New Features
+- ✨ Updated the Huni mascot to the supplied flying singer, sleeping, and pointing poses, and reused them across onboarding, Home, the player, Settings, login, loading, empty, and error states.
+- ✨ Replaced the launcher icon with the new deep-plum icon and flying mascot, including adaptive foreground/background, monochrome, store, and palette-matched variants.
+- ✨ Added Settings → Personalization with font family and text-weight choices, a live preview, Light/Dark/System appearance, and a curated accent-color set.
+### 🎨 UI & Design
+- 🎨 Reworked onboarding avatar selection: each frame is a centred equal-size circle, the selected avatar gets a stronger Huni-orange ring, and a small orange badge with a white checkmark sits cleanly at the bottom-right without clipping.
+- 🎨 Font choices are applied across the app and restored after restart; Fredoka stays the default.
+- 🎨 Huni orange stays the default accent; additional accessible accents are available in Personalization.
+### 🐛 Bug Fixes
+- 🐛 Local search normalization now folds Greek final sigma, strips all combining marks, and keeps Hangul syllables composed.
+### 🛠 Internal Changes
+- 🛠 Bumped `versionName` to `0.9.25` and `versionCode` to `51`.
+- 🛠 Refreshed brand sources and the asset build script under `branding/`.
+
 ## v0.9.24 (2026-12-20)
 ### ✨ New Features
 - ✨ Added the official Huni SVG wordmark as a vector drawable and used it in the Home header, Settings header, Wrapped intro, lyrics image card, and the share-image footer.

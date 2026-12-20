@@ -136,6 +136,8 @@ import com.metrolist.innertube.YouTube
 import com.metrolist.innertube.models.SongItem
 import com.metrolist.innertube.models.WatchEndpoint
 import com.metrolist.music.constants.AppBarHeight
+import com.metrolist.music.constants.AppFontFamilyKey
+import com.metrolist.music.constants.AppFontWeightKey
 import com.metrolist.music.constants.AppLanguageKey
 import com.metrolist.music.constants.CheckForUpdatesKey
 import com.metrolist.music.constants.ChannelSwitchCompletedKey
@@ -214,6 +216,8 @@ import com.metrolist.music.ui.screens.settings.NavigationTab
 import com.metrolist.music.ui.screens.settings.NavigationConfig
 import com.metrolist.music.ui.screens.placeholderForEmptyName
 import com.metrolist.music.ui.theme.DefaultPalette
+import com.metrolist.music.ui.theme.HuniFont
+import com.metrolist.music.ui.theme.HuniFontWeight
 import com.metrolist.music.ui.theme.HuniPalettes
 import com.metrolist.music.ui.theme.MetrolistTheme
 import com.metrolist.music.ui.utils.appBarScrollBehavior
@@ -546,6 +550,8 @@ class MainActivity : FragmentActivity() {
         var welcomeFlowComplete by rememberSaveable { mutableStateOf(false) }
         var resolvedInitialDarkMode by remember { mutableStateOf(initialDarkMode) }
         var resolvedInitialPaletteId by remember { mutableStateOf(initialPaletteId) }
+        var resolvedInitialFont by remember { mutableStateOf(HuniFont.FREDOKA) }
+        var resolvedInitialFontWeight by remember { mutableStateOf(HuniFontWeight.DEFAULT) }
         var showFirstRunSetup by rememberSaveable { mutableStateOf(false) }
         var firstRunSetupStep by rememberSaveable { mutableIntStateOf(0) }
         val animationsEnabled = rememberSystemAnimationsEnabled()
@@ -561,6 +567,8 @@ class MainActivity : FragmentActivity() {
             val storedOnboardingDone = startupPreferences?.get(OnboardingDoneKey) ?: false
             resolvedInitialDarkMode = startupPreferences?.get(DarkModeKey)?.toEnum(DarkMode.OFF) ?: DarkMode.OFF
             resolvedInitialPaletteId = startupPreferences?.get(ThemePaletteKey) ?: DefaultPalette.id
+            resolvedInitialFont = startupPreferences?.get(AppFontFamilyKey)?.toEnum(HuniFont.FREDOKA) ?: HuniFont.FREDOKA
+            resolvedInitialFontWeight = startupPreferences?.get(AppFontWeightKey)?.toEnum(HuniFontWeight.DEFAULT) ?: HuniFontWeight.DEFAULT
             onboardingDone = storedOnboardingDone
             welcomeFlowComplete = storedOnboardingDone
         }
@@ -599,6 +607,8 @@ class MainActivity : FragmentActivity() {
                 pureBlack = false,
                 themeColor = if (startupDarkTheme) startupPalette.accentDark else startupPalette.accentLight,
                 palette = startupPalette,
+                fontFamily = resolvedInitialFont,
+                fontWeight = resolvedInitialFontWeight,
             ) {
                 Box(
                     modifier = Modifier
@@ -654,6 +664,8 @@ class MainActivity : FragmentActivity() {
                 pureBlack = false,
                 themeColor = if (startupDarkTheme) startupPalette.accentDark else startupPalette.accentLight,
                 palette = startupPalette,
+                fontFamily = resolvedInitialFont,
+                fontWeight = resolvedInitialFontWeight,
             ) {
                 Box(
                     modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
@@ -670,6 +682,8 @@ class MainActivity : FragmentActivity() {
                 pureBlack = false,
                 themeColor = if (startupDarkTheme) startupPalette.accentDark else startupPalette.accentLight,
                 palette = startupPalette,
+                fontFamily = resolvedInitialFont,
+                fontWeight = resolvedInitialFontWeight,
             ) {
                 OnboardingScreen(onFinished = {
                     welcomeFlowComplete = true
@@ -782,12 +796,16 @@ class MainActivity : FragmentActivity() {
         val selectedPaletteId by rememberPreference(ThemePaletteKey, defaultValue = resolvedInitialPaletteId)
         val selectedPalette = HuniPalettes.find { it.id == selectedPaletteId } ?: DefaultPalette
         val selectedThemeColor = if (useDarkTheme) selectedPalette.accentDark else selectedPalette.accentLight
+        val appFont by rememberEnumPreference(AppFontFamilyKey, defaultValue = resolvedInitialFont)
+        val appFontWeight by rememberEnumPreference(AppFontWeightKey, defaultValue = resolvedInitialFontWeight)
         val showChangelog = rememberSaveable { mutableStateOf(false) }
         MetrolistTheme(
             darkTheme = useDarkTheme,
             pureBlack = pureBlack,
             themeColor = selectedThemeColor,
             palette = selectedPalette,
+            fontFamily = appFont,
+            fontWeight = appFontWeight,
         ) {
             val currentDensity = LocalDensity.current
             val windowInfo = LocalWindowInfo.current

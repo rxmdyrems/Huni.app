@@ -21,6 +21,7 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -62,6 +63,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -84,7 +86,6 @@ import com.metrolist.music.ui.component.HuniMascot
 import com.metrolist.music.ui.component.HuniPrimaryButton
 import com.metrolist.music.ui.component.HuniSecondaryButton
 import com.metrolist.music.ui.component.HuniWordmark
-import com.metrolist.music.ui.theme.bbhBartle
 import com.metrolist.music.utils.AvatarStore
 import com.metrolist.music.utils.UserAvatarImage
 import com.metrolist.music.utils.dataStore
@@ -508,28 +509,41 @@ private fun AvatarChoice(
 ) {
     Box(
         Modifier
-            .size(76.dp)
-            .clip(CircleShape)
-            .border(
-                width = if (selected) 3.dp else 1.dp,
-                color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
-                shape = CircleShape,
-            )
+            .fillMaxWidth()
+            .aspectRatio(1f)
             .selectable(selected = selected, enabled = enabled, role = Role.RadioButton, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Box(Modifier.fillMaxSize().padding(3.dp).clip(CircleShape)) { image() }
+        Box(
+            Modifier
+                .fillMaxSize()
+                .padding(4.dp)
+                .clip(CircleShape)
+                .border(
+                    width = if (selected) 3.dp else 1.dp,
+                    color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
+                    shape = CircleShape,
+                )
+                .padding(if (selected) 3.dp else 2.dp)
+                .clip(CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Box(Modifier.fillMaxSize().clip(CircleShape)) { image() }
+        }
         if (selected) {
             Surface(
-                modifier = Modifier.align(Alignment.BottomEnd).padding(1.dp).size(22.dp),
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .size(22.dp),
                 shape = CircleShape,
                 color = MaterialTheme.colorScheme.primary,
+                shadowElevation = 2.dp,
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
                         painter = painterResource(R.drawable.check),
                         contentDescription = "$label selected",
-                        tint = MaterialTheme.colorScheme.onPrimary,
+                        tint = Color.White,
                         modifier = Modifier.size(14.dp),
                     )
                 }
