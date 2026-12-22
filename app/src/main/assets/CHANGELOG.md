@@ -1,6 +1,20 @@
 # Huni Changelog
 > Every notable change to Huni, newest first. New release-text emoji prefixes follow CONTRIBUTING.md.
 
+## v0.9.28 (2026-12-22)
+### ✨ New Features
+- ✨ Added two bottom navigation styles in Appearance → Layout: Dock (compact floating frosted dock with labels) and Liquid Glass (glass capsule with glossy rim, refraction highlights and a sliding lens). Both keep the current tabs, icons, three-dot menu and mini-player spacing.
+- ✨ Added Inter, Manrope and DM Sans fonts with their OFL licence files. Removed Serif, Monospace and BBH Bartle; saved users of those fonts move to Fredoka.
+### 🎨 UI & Design
+- 🎨 Merged Personalization into Appearance and grouped its options under Theme, Text and Layout. Removed the Personalization row and the Interface heading; old links open Appearance.
+- 🎨 Made font rows one line, shortened the font preview, removed extra helper text, and matched weight choices to the four bundled weights of every font.
+- 🎨 Removed the Huni wordmark from the post-setup loading screen and centred the mascot, a smaller wave and the status text as one compact group with 16dp spacing.
+### 🐛 Bug Fixes
+- 🐛 Fixed white status bar icons on light cream screens: all dark-mode fallbacks now match, the player restores the app theme on collapse, and the theme re-applies when returning to the app.
+### 🛠 Internal Changes
+- 🛠 Ported useful Metrolist upstream fixes on a separate branch (`ref/metrolist-upstream-legacy`): OpenAI GPT-5 request parameters, playlist artist/album sorting, queue start song after filtering, playlist sync label layout, and empty cast queue handling.
+- 🛠 Bumped `versionName` to `0.9.28` and `versionCode` to `54`.
+
 ## v0.9.27 (2026-12-22)
 ### ✨ New Features
 - ✨ Added in-app updates: Huni checks the latest stable GitHub release at most once a day and from Settings → Updates, shows the version and release notes, and offers Update or Later.
