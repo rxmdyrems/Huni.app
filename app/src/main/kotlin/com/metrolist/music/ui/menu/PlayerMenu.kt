@@ -250,19 +250,21 @@ fun PlayerMenu(
         ActivityResultContracts.StartActivityForResult()
     ) { }
 
-    AddToPlaylistDialog(
-        isVisible = showChoosePlaylistDialog,
-        onGetSong = {
-            database.withTransaction {
-                insert(mediaMetadata)
-            }
-            listOf(mediaMetadata.id)
-        },
-        onGetSongIds = { listOf(mediaMetadata.id) },
-        onDismiss = {
-            showChoosePlaylistDialog = false
-        },
-    )
+    if (showChoosePlaylistDialog) {
+        AddToPlaylistDialog(
+            isVisible = true,
+            onGetSong = {
+                database.withTransaction {
+                    insert(mediaMetadata)
+                }
+                listOf(mediaMetadata.id)
+            },
+            onGetSongIds = { listOf(mediaMetadata.id) },
+            onDismiss = {
+                showChoosePlaylistDialog = false
+            },
+        )
+    }
 
     ListenTogetherDialog(
         visible = showListenTogetherDialog,

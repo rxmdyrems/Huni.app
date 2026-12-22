@@ -1,6 +1,22 @@
 # Huni Changelog
 > Every notable change to Huni, newest first. New release-text emoji prefixes follow CONTRIBUTING.md.
 
+## v0.9.27 (2026-12-22)
+### ✨ New Features
+- ✨ Added in-app updates: Huni checks the latest stable GitHub release at most once a day and from Settings → Updates, shows the version and release notes, and offers Update or Later.
+- ✨ Updates download inside Huni with progress, cancel and retry. Huni selects the APK for the installed flavor and ABI, verifies the checksum, package name, signing certificate and higher version code, then opens the Android install confirmation with PackageInstaller.
+- ✨ The Updates screen explains how to allow installs from Huni, handles offline, rate-limit, low-storage and failed-install cases, and opens system settings when permission is needed.
+- ✨ The IzzyOnDroid build disables self-update and says that the store handles updates.
+### 🐛 Bug Fixes
+- 🐛 Fixed crash reports that started mid-word and lost the exception. Reports now keep the exception type, message, top frames and every `Caused by:` block, and trim only from the middle.
+- 🐛 Crash reports now include the thread, time, device, flavor and R8 map ID. The full redacted report is saved in app storage, with Copy and Share as file; GitHub and email bodies stay within their limits, and sharing stays user-initiated.
+- 🐛 Fixed the player three-dot menu crash caused by the hidden Add to playlist dialog creating its ViewModel while the bottom sheet was still starting.
+- 🐛 Update notifications now open Huni instead of a browser.
+- 🐛 Fixed the `NoSuchMethodError` crash when opening the player three-dot menu: the app now compiles against the same Compose Material 3 version (1.5.0-beta02) that ships at runtime, and the volume slider and slim player slider use the current `SliderState` API.
+### 🛠 Internal Changes
+- 🛠 Each release build archives its R8 `mapping.txt` and reports the R8 map ID, so obfuscated crash reports can be retraced.
+- 🛠 Bumped `versionName` to `0.9.27` and `versionCode` to `53`.
+
 ## v0.9.26 (2026-12-22)
 ### ✨ New Features
 - ✨ Replaced the Huni mascot artwork with seven coordinated transparent poses: singing, happy, curious, sleeping, surprised, concerned, and thumbs-up.

@@ -13,13 +13,16 @@ import android.content.ComponentName
 import android.content.Intent
 import android.content.ServiceConnection
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.IBinder
+import android.provider.Settings
 import android.view.View
 import android.view.WindowManager
 import android.widget.Toast
 import androidx.fragment.app.FragmentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
@@ -200,6 +203,7 @@ import com.metrolist.music.ui.component.BottomSheetPageState
 import com.metrolist.music.ui.component.LocalBottomSheetPageState
 import com.metrolist.music.ui.component.LocalMenuState
 import com.metrolist.music.ui.component.MenuState
+import com.metrolist.music.ui.component.UpdateInstallDialog
 import com.metrolist.music.ui.component.rememberBottomSheetState
 import com.metrolist.music.ui.component.shimmer.ShimmerTheme
 import com.metrolist.music.ui.menu.YouTubeSongMenu
@@ -232,6 +236,8 @@ import com.metrolist.music.utils.CrashReporter
 import com.metrolist.music.utils.ReleaseNotes
 import com.metrolist.music.utils.Updater
 import com.metrolist.music.utils.UpdateCheckScheduler
+import com.metrolist.music.utils.UpdateInstallState
+import com.metrolist.music.utils.UpdateInstaller
 import com.metrolist.music.utils.UpdateNotifications
 import com.metrolist.music.utils.dataStore
 import com.metrolist.music.utils.safeDataStoreEdit
@@ -695,6 +701,12 @@ class MainActivity : FragmentActivity() {
             return
         }
         var availableUpdate by remember { mutableStateOf<AvailableUpdate?>(null) }
+        val installState by UpdateInstaller.state.collectAsStateWithLifecycle()
+        val unknownSourcesLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+            if (UpdateInstaller.canInstallPackages(this@MainActivity)) {
+                UpdateInstaller.installDownloaded(this@MainActivity)
+            }
+        }
         var showCrashReport by remember { mutableStateOf(pendingCrashReport != null) }
         // Defer the update prompt while music is playing so it never interrupts playback.
         val isPlaybackActive = playerConnectionSnapshot?.isPlaying?.collectAsStateWithLifecycle()?.value == true
@@ -728,9 +740,7 @@ class MainActivity : FragmentActivity() {
                     UpdateNotifications.post(
                         this@MainActivity,
                         update.release.versionName,
-                        update.downloadUrl,
                         ReleaseNotes.summarize(update.release.description, update.release.versionName).summary,
-                        "https://github.com/rxmdyrems/Huni.app/releases/tag/${update.release.tagName}",
                     )
                 }
             } else {
@@ -1606,10 +1616,30 @@ class MainActivity : FragmentActivity() {
                                 },
                                 onUpdate = {
                                     dismissUpdate()
-                                    startActivity(Intent(Intent.ACTION_VIEW, update.downloadUrl.toUri()))
+                                    UpdateInstaller.startDownload(this@MainActivity, update.release)
                                 },
                             )
                         }
+                    }
+
+                    if (installState !is UpdateInstallState.Idle) {
+                        UpdateInstallDialog(
+                            state = installState,
+                            onCancel = UpdateInstaller::cancelDownload,
+                            onRetry = { UpdateInstaller.retry(this@MainActivity) },
+                            onInstall = { UpdateInstaller.installDownloaded(this@MainActivity) },
+                            onOpenSettings = {
+                                runCatching {
+                                    unknownSourcesLauncher.launch(
+                                        Intent(
+                                            Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                                            Uri.parse("package:${packageName}"),
+                                        ),
+                                    )
+                                }
+                            },
+                            onDismiss = UpdateInstaller::dismiss,
+                        )
                     }
 
                     AnimatedVisibility(

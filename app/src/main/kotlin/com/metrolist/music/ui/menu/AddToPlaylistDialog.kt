@@ -86,8 +86,13 @@ fun AddToPlaylistDialog(
     onGetSong: suspend () -> List<String>, // list of song ids. Songs should be inserted to database in this function.
     onGetSongIds: (suspend () -> List<String>)? = null,
     onDismiss: () -> Unit,
-    viewModel: PlaylistsViewModel = hiltViewModel()
+    viewModel: PlaylistsViewModel? = null
 ) {
+    // Hidden menus must not create a ViewModel. PlayerMenu composes this dialog inside a
+    // ModalBottomSheet; resolving hiltViewModel() while the sheet is still starting caused
+    // the three-dot player menu crash.
+    if (!isVisible) return
+    val playlistsViewModel = viewModel ?: hiltViewModel()
     val database = LocalDatabase.current
     val syncUtils = LocalSyncUtils.current
     val coroutineScope = rememberCoroutineScope()
@@ -103,7 +108,7 @@ fun AddToPlaylistDialog(
         AddToPlaylistSortDescendingKey,
         false
     )
-    val playlists by viewModel.allPlaylists.collectAsStateWithLifecycle()
+    val playlists by playlistsViewModel.allPlaylists.collectAsStateWithLifecycle()
     val (innerTubeCookie) = rememberPreference(InnerTubeCookieKey, "")
     val isLoggedIn = remember(innerTubeCookie) {
         "SAPISID" in parseCookieString(innerTubeCookie)

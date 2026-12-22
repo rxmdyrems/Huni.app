@@ -274,9 +274,9 @@ fun SettingsScreen(
                 )
                 if (BuildConfig.UPDATER_AVAILABLE && latestVersionCode > BuildConfig.VERSION_CODE) {
                     val releaseInfo = Updater.getCachedLatestRelease()
-                    val downloadUrl = releaseInfo?.let { Updater.getDownloadUrlForCurrentVariant(it) }
+                    val matchingAsset = releaseInfo?.let { Updater.selectAssetForCurrentDevice(it) }
 
-                    if (downloadUrl != null) {
+                    if (matchingAsset != null) {
                         add(
                             Material3SettingsItem(
                                 icon = painterResource(R.drawable.update),
@@ -293,7 +293,7 @@ fun SettingsScreen(
                                     )
                                 },
                                 showBadge = true,
-                                onClick = { uriHandler.openUri(downloadUrl) }
+                                onClick = { navController.navigate("settings/updater") }
                             )
                         )
                     }

@@ -429,15 +429,15 @@ fun AccountSettings(
 
                 if (BuildConfig.UPDATER_AVAILABLE && latestVersionCode > BuildConfig.VERSION_CODE) {
                     val releaseInfo = Updater.getCachedLatestRelease()
-                    val downloadUrl = releaseInfo?.let { Updater.getDownloadUrlForCurrentVariant(it) }
-                    if (downloadUrl != null) {
+                    val matchingAsset = releaseInfo?.let { Updater.selectAssetForCurrentDevice(it) }
+                    if (matchingAsset != null) {
                         add(
                             Material3SettingsItem(
                                 title = { Text(stringResource(R.string.new_version_available), maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) },
                                 description = { Text(latestVersionName) },
                                 icon = painterResource(R.drawable.update),
                                 showBadge = true,
-                                onClick = { uriHandler.openUri(downloadUrl) }
+                                onClick = { navController.navigate("settings/updater") }
                             )
                         )
                     }
