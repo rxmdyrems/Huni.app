@@ -1,251 +1,189 @@
 #!/usr/bin/env python3
-"""Build Huni mascot and default launcher assets from the canonical source art.
+"""Build Huni mascot and launcher assets from canonical transparent source art.
 
-Inputs live in branding/source/. Run from the repository root:
+Run from the repository root:
     python3 branding/tools/build_assets.py
     python3 scripts/generate_launcher_icons.py
+
+The current Huni wordmark is intentionally not generated or modified here.
 """
 import math
 import os
-from collections import deque
+from pathlib import Path
 
 from PIL import Image, ImageDraw
 
-ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
-SRC = f"{ROOT}/branding/source"
-RES = f"{ROOT}/app/src/main/res"
-BRAND = f"{ROOT}/branding"
+ROOT = Path(__file__).resolve().parents[2]
+SRC = ROOT / "branding/source"
+RES = ROOT / "app/src/main/res"
+BRAND = ROOT / "branding"
+POSES = (
+    "singing",
+    "happy",
+    "curious",
+    "sleeping",
+    "surprised",
+    "concerned",
+    "thumbs-up",
+)
 
 
-def remove_white_bg(path, out_path, size=512, pad_ratio=0.04):
-    img = Image.open(path).convert("RGBA")
-    w, h = img.size
-    px = img.load()
-    seen = bytearray(w * h)
-    q = deque()
-
-    def is_bg(x, y):
-        r, g, b, a = px[x, y]
-        return r > 242 and g > 242 and b > 242
-
-    for x in range(w):
-        for y in (0, h - 1):
-            if is_bg(x, y) and not seen[y * w + x]:
-                seen[y * w + x] = 1
-                q.append((x, y))
-    for y in range(h):
-        for x in (0, w - 1):
-            if is_bg(x, y) and not seen[y * w + x]:
-                seen[y * w + x] = 1
-                q.append((x, y))
-    while q:
-        x, y = q.popleft()
-        for nx, ny in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
-            if 0 <= nx < w and 0 <= ny < h and not seen[ny * w + nx] and is_bg(nx, ny):
-                seen[ny * w + nx] = 1
-                q.append((nx, ny))
-
-    # Closed white gaps (such as the space under the headphone band) are background too.
-    for sy in range(h):
-        for sx in range(w):
-            if seen[sy * w + sx]:
-                continue
-            r, g, b, _ = px[sx, sy]
-            if not (r > 240 and g > 240 and b > 240):
-                continue
-            qq = deque([(sx, sy)])
-            seen[sy * w + sx] = 2
-            comp = []
-            while qq:
-                cx, cy = qq.popleft()
-                comp.append((cx, cy))
-                for nx, ny in ((cx + 1, cy), (cx - 1, cy), (cx, cy + 1), (cx, cy - 1)):
-                    if 0 <= nx < w and 0 <= ny < h and not seen[ny * w + nx]:
-                        r2, g2, b2, _ = px[nx, ny]
-                        if r2 > 240 and g2 > 240 and b2 > 240:
-                            seen[ny * w + nx] = 2
-                            qq.append((nx, ny))
-            value = 1 if len(comp) > 1000 else 0
-            for cx, cy in comp:
-                seen[cy * w + cx] = value
-
-    # Turn the anti-aliased white fringe around the artwork into soft transparency.
-    near = bytearray(w * h)
-    for y in range(1, h - 1):
-        for x in range(1, w - 1):
-            if seen[y * w + x]:
-                continue
-            for dy in (-2, -1, 0, 1, 2):
-                for dx in (-2, -1, 0, 1, 2):
-                    nx, ny = x + dx, y + dy
-                    if 0 <= nx < w and 0 <= ny < h and seen[ny * w + nx]:
-                        near[y * w + x] = 1
-                        break
-                if near[y * w + x]:
-                    break
-    for y in range(h):
-        for x in range(w):
-            if seen[y * w + x]:
-                px[x, y] = (0, 0, 0, 0)
-            elif near[y * w + x]:
-                r, g, b, _ = px[x, y]
-                low = min(r, g, b)
-                alpha = max(0.0, min(1.0, (255.0 - low) / 150.0))
-                if alpha < 0.99:
-                    if alpha <= 0.01:
-                        px[x, y] = (0, 0, 0, 0)
-                    else:
-                        nr = int(max(0, min(255, round((r - 255.0 * (1.0 - alpha)) / alpha))))
-                        ng = int(max(0, min(255, round((g - 255.0 * (1.0 - alpha)) / alpha))))
-                        nb = int(max(0, min(255, round((b - 255.0 * (1.0 - alpha)) / alpha))))
-                        px[x, y] = (nr, ng, nb, int(round(alpha * 255)))
-
-    bbox = img.getbbox()
-    img = img.crop(bbox)
-    iw, ih = img.size
-    side = int(max(iw, ih) * (1 + 2 * pad_ratio))
-    canvas = Image.new("RGBA", (side, side), (0, 0, 0, 0))
-    img = img.resize(
-        (max(1, round(iw * side / max(iw, ih))), max(1, round(ih * side / max(iw, ih)))),
-        Image.LANCZOS,
-    )
-    canvas.alpha_composite(img, ((side - img.width) // 2, (side - img.height) // 2))
-    canvas = canvas.resize((size, size), Image.LANCZOS)
-    canvas.save(out_path, "PNG")
+def prepare_art(path: Path, size: int, pad_ratio: float = 0.055) -> Image.Image:
+    """Trim transparent source padding and fit the complete art to a square canvas."""
+    image = Image.open(path).convert("RGBA")
+    bounds = image.getchannel("A").getbbox()
+    if bounds is None:
+        raise ValueError(f"Source artwork has no visible pixels: {path}")
+    image = image.crop(bounds)
+    target = max(1, round(size * (1 - 2 * pad_ratio)))
+    scale = min(target / image.width, target / image.height)
+    width = max(1, round(image.width * scale))
+    height = max(1, round(image.height * scale))
+    image = image.resize((width, height), Image.Resampling.LANCZOS)
+    canvas = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    canvas.alpha_composite(image, ((size - width) // 2, (size - height) // 2))
     return canvas
 
 
-def make_background(size):
-    # Deep plum with a soft lighter center disc and one subtle ring.
-    img = Image.new("RGB", (size, size), (47, 31, 44))
-    px = img.load()
-    cx = cy = (size - 1) / 2
-    maxd = math.hypot(cx, cy)
+def make_background(size: int) -> Image.Image:
+    """Current deep-plum Huni app-icon background with its restrained center glow."""
+    image = Image.new("RGB", (size, size), (47, 31, 44))
+    pixels = image.load()
+    center = (size - 1) / 2
+    maximum = math.hypot(center, center)
     for y in range(size):
         for x in range(size):
-            d = math.hypot(x - cx, y - cy) / maxd
-            t = max(0.0, min(1.0, (d - 0.10) / 0.83))
-            t = t * t * (3 - 2 * t)
-            r = round(73 + (37 - 73) * t)
-            g = round(49 + (24 - 49) * t)
-            b = round(69 + (36 - 69) * t)
-            ring = math.exp(-((d - 0.67) / 0.055) ** 2)
-            px[x, y] = (
-                min(255, round(r + 9 * ring)),
-                min(255, round(g + 7 * ring)),
-                min(255, round(b + 10 * ring)),
+            distance = math.hypot(x - center, y - center) / maximum
+            blend = max(0.0, min(1.0, (distance - 0.10) / 0.83))
+            blend = blend * blend * (3 - 2 * blend)
+            ring = math.exp(-((distance - 0.67) / 0.055) ** 2)
+            pixels[x, y] = (
+                round(73 + (37 - 73) * blend + 9 * ring),
+                round(49 + (24 - 49) * blend + 7 * ring),
+                round(69 + (37 - 69) * blend + 10 * ring),
             )
-    return img
+    return image
 
 
-def rounded_mask(size, radius_ratio=0.225):
-    s = size * 4
-    mask = Image.new("L", (s, s), 0)
-    ImageDraw.Draw(mask).rounded_rectangle((0, 0, s - 1, s - 1), radius=int(s * radius_ratio), fill=255)
-    return mask.resize((size, size), Image.LANCZOS)
+def rounded_mask(size: int, radius_ratio: float = 0.225) -> Image.Image:
+    scale = 4
+    mask = Image.new("L", (size * scale, size * scale), 0)
+    ImageDraw.Draw(mask).rounded_rectangle(
+        (0, 0, size * scale - 1, size * scale - 1),
+        radius=round(size * scale * radius_ratio),
+        fill=255,
+    )
+    return mask.resize((size, size), Image.Resampling.LANCZOS)
 
 
-def circle_mask(size):
-    s = size * 4
-    mask = Image.new("L", (s, s), 0)
-    ImageDraw.Draw(mask).ellipse((0, 0, s - 1, s - 1), fill=255)
-    return mask.resize((size, size), Image.LANCZOS)
+def circle_mask(size: int) -> Image.Image:
+    scale = 4
+    mask = Image.new("L", (size * scale, size * scale), 0)
+    ImageDraw.Draw(mask).ellipse((0, 0, size * scale - 1, size * scale - 1), fill=255)
+    return mask.resize((size, size), Image.Resampling.LANCZOS)
 
 
-def paste_centered(canvas, art, width_ratio):
-    target = round(canvas.width * width_ratio)
-    scale = min(target / art.width, target / art.height)
-    w = max(1, round(art.width * scale))
-    h = max(1, round(art.height * scale))
-    art = art.resize((w, h), Image.LANCZOS)
-    canvas.alpha_composite(art, ((canvas.width - w) // 2, (canvas.height - h) // 2 + round(canvas.height * 0.015)))
-
-
-def make_foreground(size, mascot, width_ratio=0.50):
-    layer = Image.new("RGBA", (size, size), (0, 0, 0, 0))
-    art = mascot.copy()
-    bbox = art.getbbox()
-    if bbox:
-        art = art.crop(bbox)
-    paste_centered(layer, art, width_ratio)
-    return layer
-
-
-def make_monochrome(size, mascot, width_ratio=0.50):
-    art = mascot.copy()
-    bbox = art.getbbox()
-    if bbox:
-        art = art.crop(bbox)
+def fit_foreground(size: int, art: Image.Image, width_ratio: float) -> Image.Image:
+    bounds = art.getchannel("A").getbbox()
+    if bounds is None:
+        raise ValueError("Launcher art has no visible pixels")
+    art = art.crop(bounds)
     target = round(size * width_ratio)
     scale = min(target / art.width, target / art.height)
-    w = max(1, round(art.width * scale))
-    h = max(1, round(art.height * scale))
-    art = art.resize((w, h), Image.LANCZOS)
-    alpha = art.getchannel("A")
+    width = max(1, round(art.width * scale))
+    height = max(1, round(art.height * scale))
+    art = art.resize((width, height), Image.Resampling.LANCZOS)
     layer = Image.new("RGBA", (size, size), (0, 0, 0, 0))
-    white = Image.new("RGBA", (w, h), (255, 255, 255, 255))
-    layer.paste(white, ((size - w) // 2, (size - h) // 2), alpha)
+    layer.alpha_composite(art, ((size - width) // 2, (size - height) // 2 + round(size * 0.015)))
     return layer
 
 
-def make_legacy_icon(size, background, foreground, round_icon=False):
-    composed = background.copy()
-    composed.alpha_composite(foreground)
-    side = round(size * 1.5)
-    big = composed.resize((side, side), Image.LANCZOS)
-    x = (side - size) // 2
-    icon = big.crop((x, x, x + size, x + size))
-    icon.putalpha(rounded_mask(size) if not round_icon else circle_mask(size))
+def monochrome(size: int, art: Image.Image, width_ratio: float) -> Image.Image:
+    foreground = fit_foreground(size, art, width_ratio)
+    alpha = foreground.getchannel("A")
+    mark = Image.new("RGBA", (size, size), (255, 255, 255, 0))
+    mark.putalpha(alpha)
+    return mark
+
+
+def legacy_icon(size: int, background: Image.Image, foreground: Image.Image, circular: bool) -> Image.Image:
+    canvas = background.convert("RGBA")
+    canvas.alpha_composite(foreground)
+    expanded = round(size * 1.5)
+    canvas = canvas.resize((expanded, expanded), Image.Resampling.LANCZOS)
+    offset = (expanded - size) // 2
+    icon = canvas.crop((offset, offset, offset + size, offset + size))
+    icon.putalpha(circle_mask(size) if circular else rounded_mask(size))
     return icon
 
 
-def main():
-    os.makedirs(f"{BRAND}/mascot", exist_ok=True)
-    os.makedirs(f"{BRAND}/app-icon", exist_ok=True)
-    os.makedirs(f"{RES}/drawable-nodpi", exist_ok=True)
-    mascots = {}
-    for key in ("singing", "sleeping", "curious"):
-        m = remove_white_bg(f"{SRC}/huni-mascot-{key}.png", f"{BRAND}/mascot/huni-mascot-{key}.png")
-        m.save(f"{RES}/drawable-nodpi/huni_mascot_{key}.png")
-        mascots[key] = m
-        print("mascot:", key, m.size)
+def save_png(image: Image.Image, path: Path) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    image.save(path, "PNG", optimize=True, compress_level=9)
 
-    for old in ("happy", "surprised", "concerned"):
-        for path in (f"{BRAND}/mascot/huni-mascot-{old}.png", f"{RES}/drawable-nodpi/huni_mascot_{old}.png"):
-            if os.path.exists(path):
-                os.remove(path)
 
-    mascots["singing"].save(f"{RES}/drawable-nodpi/app_logo.png")
-    mascots["singing"].save(f"{RES}/drawable-nodpi/huni_avatar.png")
+def main() -> None:
+    mascot_dir = BRAND / "mascot"
+    resource_dir = RES / "drawable-nodpi"
+    mascot_dir.mkdir(parents=True, exist_ok=True)
+    resource_dir.mkdir(parents=True, exist_ok=True)
 
-    hero_bg = make_background(1024).convert("RGBA")
-    hero_fg = make_foreground(1024, mascots["singing"], 0.66)
-    hero = hero_bg.copy()
-    hero.alpha_composite(hero_fg)
+    mascots: dict[str, Image.Image] = {}
+    expected_brand_files: set[Path] = set()
+    expected_resource_files: set[Path] = set()
+    for pose in POSES:
+        art = prepare_art(SRC / f"huni-mascot-{pose}.png", 512)
+        mascots[pose] = art
+        brand_path = mascot_dir / f"huni-mascot-{pose}.png"
+        resource_path = resource_dir / f"huni_mascot_{pose.replace('-', '_')}.png"
+        save_png(art, brand_path)
+        save_png(art, resource_path)
+        expected_brand_files.add(brand_path)
+        expected_resource_files.add(resource_path)
+
+    # Remove only obsolete Huni expression exports; app_logo remains used by Wrapped.
+    for directory, expected, pattern in (
+        (mascot_dir, expected_brand_files, "huni-mascot-*.png"),
+        (resource_dir, expected_resource_files, "huni_mascot_*.png"),
+    ):
+        for path in directory.glob(pattern):
+            if path not in expected:
+                path.unlink()
+    save_png(mascots["singing"], resource_dir / "app_logo.png")
+    (resource_dir / "huni_avatar.png").unlink(missing_ok=True)
+    (RES / "drawable/ic_launcher_static_foreground.png").unlink(missing_ok=True)
+
+    launcher_art = prepare_art(SRC / "huni-launcher-mark.png", 1024)
+    save_png(launcher_art, ROOT / "scripts/assets/huni_bird_transparent.png")
+
+    background = make_background(1024).convert("RGBA")
+    foreground = fit_foreground(1024, launcher_art, 0.70)
+    hero = background.copy()
+    hero.alpha_composite(foreground)
     rounded = hero.copy()
     rounded.putalpha(rounded_mask(1024))
-    rounded.resize((512, 512), Image.LANCZOS).save(f"{BRAND}/app-icon/huni-app-icon-512.png")
-    rounded.resize((512, 512), Image.LANCZOS).save(f"{ROOT}/assets/ic_launcher-playstore.png")
-    rounded.resize((512, 512), Image.LANCZOS).save(f"{ROOT}/app/src/main/ic_launcher-playstore.png")
-    hero.resize((432, 432), Image.LANCZOS).save(f"{BRAND}/app-icon/huni-adaptive-foreground.png")
-    make_background(432).save(f"{BRAND}/app-icon/huni-adaptive-background.png")
+    save_png(rounded.resize((512, 512), Image.Resampling.LANCZOS), BRAND / "app-icon/huni-app-icon-512.png")
+    save_png(rounded.resize((512, 512), Image.Resampling.LANCZOS), ROOT / "assets/ic_launcher-playstore.png")
+    save_png(rounded.resize((512, 512), Image.Resampling.LANCZOS), ROOT / "app/src/main/ic_launcher-playstore.png")
+    save_png(fit_foreground(432, launcher_art, 0.66), BRAND / "app-icon/huni-adaptive-foreground.png")
+    save_png(make_background(432), BRAND / "app-icon/huni-adaptive-background.png")
 
     densities = {"mdpi": 1.0, "hdpi": 1.5, "xhdpi": 2.0, "xxhdpi": 3.0, "xxxhdpi": 4.0}
-    for name, scale in densities.items():
-        directory = f"{RES}/mipmap-{name}"
-        os.makedirs(directory, exist_ok=True)
-        fg_size = round(108 * scale)
-        legacy_size = round(48 * scale)
-        bg = make_background(fg_size).convert("RGBA")
-        fg = make_foreground(fg_size, mascots["singing"], 0.50)
-        bg.save(f"{directory}/ic_launcher_background.png")
-        fg.save(f"{directory}/ic_launcher_foreground.png")
-        make_legacy_icon(legacy_size, bg, fg, False).save(f"{directory}/ic_launcher.png")
-        make_legacy_icon(legacy_size, bg, fg, True).save(f"{directory}/ic_launcher_round.png")
-        make_monochrome(fg_size, mascots["singing"], 0.50).save(f"{directory}/ic_launcher_monochrome.png")
+    for density, scale in densities.items():
+        directory = RES / f"mipmap-{density}"
+        directory.mkdir(parents=True, exist_ok=True)
+        foreground_size = round(108 * scale)
+        icon_size = round(48 * scale)
+        icon_background = make_background(foreground_size).convert("RGBA")
+        icon_foreground = fit_foreground(foreground_size, launcher_art, 0.66)
+        save_png(icon_background, directory / "ic_launcher_background.png")
+        save_png(icon_foreground, directory / "ic_launcher_foreground.png")
+        save_png(legacy_icon(icon_size, icon_background, icon_foreground, False), directory / "ic_launcher.png")
+        save_png(legacy_icon(icon_size, icon_background, icon_foreground, True), directory / "ic_launcher_round.png")
+        save_png(monochrome(foreground_size, launcher_art, 0.66), directory / "ic_launcher_monochrome.png")
 
-    mascots["singing"].save(f"{ROOT}/scripts/assets/huni_bird_transparent.png")
-    print("done")
+    print(f"Built {len(POSES)} mascot poses, default/adaptive launcher resources, and store icon.")
+    print("The current Huni wordmark was left unchanged.")
 
 
 if __name__ == "__main__":

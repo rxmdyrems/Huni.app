@@ -18,6 +18,18 @@ data class ReleaseSummary(
 
 object ReleaseNotes {
     private val bundled: Map<String, ReleaseSummary> = mapOf(
+        "0.9.26" to ReleaseSummary(
+            versionName = "0.9.26",
+            title = "A fresh look for Huni",
+            summary = "Huni 0.9.26 refreshes the mascot expressions and app icon artwork while keeping the current wordmark and app behavior.",
+            highlights = listOf(
+                "Seven coordinated mascot poses across the existing Huni states.",
+                "Updated adaptive, monochrome, store, and palette-selectable launcher icons.",
+                "Current Huni wordmark and brand palette preserved.",
+            ),
+            fixes = emptyList(),
+            fromBundledNotes = true,
+        ),
         "0.9.23" to ReleaseSummary(
             versionName = "0.9.23",
             title = "Meet the new Huni",

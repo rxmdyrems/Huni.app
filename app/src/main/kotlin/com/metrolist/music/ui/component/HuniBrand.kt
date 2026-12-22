@@ -49,17 +49,16 @@ import com.metrolist.music.R
 import com.metrolist.music.ui.theme.HuniBrandColors
 
 /**
- * The Huni bird mascot expressions. The three supplied poses are reused by context:
- * the flying singer for playback/success, the pointing bird for discovery and alerts,
- * and the sleeping bird for idle and empty states.
+ * Huni's distinct mascot illustrations, selected by the existing presentation states.
  */
 enum class HuniExpression(@DrawableRes val res: Int) {
-    HAPPY(R.drawable.huni_mascot_singing),
+    HAPPY(R.drawable.huni_mascot_happy),
     CURIOUS(R.drawable.huni_mascot_curious),
     SINGING(R.drawable.huni_mascot_singing),
     SLEEPING(R.drawable.huni_mascot_sleeping),
-    SURPRISED(R.drawable.huni_mascot_curious),
-    CONCERNED(R.drawable.huni_mascot_curious),
+    SURPRISED(R.drawable.huni_mascot_surprised),
+    CONCERNED(R.drawable.huni_mascot_concerned),
+    THUMBS_UP(R.drawable.huni_mascot_thumbs_up),
 }
 
 @Composable

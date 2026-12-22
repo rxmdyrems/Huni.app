@@ -1,6 +1,16 @@
 # Huni Changelog
 > Every notable change to Huni, newest first. New release-text emoji prefixes follow CONTRIBUTING.md.
 
+## v0.9.26 (2026-12-22)
+### ✨ New Features
+- ✨ Replaced the Huni mascot artwork with seven coordinated transparent poses: singing, happy, curious, sleeping, surprised, concerned, and thumbs-up.
+- ✨ Refreshed the launcher mark across default, adaptive, monochrome, Play Store, and all existing palette-selectable icon variants.
+### 🎨 UI & Design
+- 🎨 Assigned distinct mascot expressions to the existing app states and used the thumbs-up pose on onboarding completion; interactions and app functionality are unchanged.
+- 🎨 Preserved the current Huni wordmark and brand palette.
+### 🛠 Internal Changes
+- 🛠 Bumped `versionName` to `0.9.26` and `versionCode` to `52`.
+
 ## v0.9.25 (2026-12-20)
 ### ✨ New Features
 - ✨ Updated the Huni mascot to the supplied flying singer, sleeping, and pointing poses, and reused them across onboarding, Home, the player, Settings, login, loading, empty, and error states.

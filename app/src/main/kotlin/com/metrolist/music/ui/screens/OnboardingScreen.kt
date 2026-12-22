@@ -559,7 +559,7 @@ private fun FinishPage(greeting: String) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        HuniMascot(expression = HuniExpression.HAPPY, size = 164.dp)
+        HuniMascot(expression = HuniExpression.THUMBS_UP, size = 164.dp)
         Text(greeting, style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
         Text(
             "You’re all set. Thanks for choosing Huni — enjoy the app.",
