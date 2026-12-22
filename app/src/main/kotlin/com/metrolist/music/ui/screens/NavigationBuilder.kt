@@ -23,6 +23,7 @@ import androidx.navigation.NavType
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.dialog
 import androidx.navigation.navArgument
+import androidx.compose.runtime.LaunchedEffect
 import com.metrolist.music.constants.DarkModeKey
 import com.metrolist.music.constants.PureBlackKey
 import com.metrolist.music.ui.screens.artist.ArtistAlbumsScreen
@@ -53,7 +54,6 @@ import com.metrolist.music.ui.screens.settings.AboutScreen
 import com.metrolist.music.ui.screens.settings.AiSettings
 import com.metrolist.music.ui.screens.settings.AndroidAutoSettings
 import com.metrolist.music.ui.screens.settings.AppearanceSettings
-import com.metrolist.music.ui.screens.settings.PersonalizationSettings
 import com.metrolist.music.ui.screens.settings.BackupAndRestore
 import com.metrolist.music.ui.screens.settings.ContentSettings
 import com.metrolist.music.ui.screens.settings.DarkMode
@@ -394,7 +394,12 @@ fun NavGraphBuilder.navigationBuilder(
     }
 
     composable("settings/personalization") {
-        PersonalizationSettings(navController)
+        // Old link: keep it working by opening the merged Appearance screen.
+        LaunchedEffect(Unit) {
+            navController.navigate("settings/appearance") {
+                popUpTo("settings/personalization") { inclusive = true }
+            }
+        }
     }
 
     composable("settings/appearance") {

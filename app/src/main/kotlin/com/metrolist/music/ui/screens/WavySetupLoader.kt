@@ -49,7 +49,7 @@ fun WavySetupLoader(modifier: Modifier = Modifier, animate: Boolean = true) {
     }
     val primary = MaterialTheme.colorScheme.primary
     val secondary = MaterialTheme.colorScheme.tertiary
-    Canvas(modifier.size(width = 72.dp, height = 44.dp).then(modifier).semantics { contentDescription = "Loading" }) {
+    Canvas(modifier.size(width = 56.dp, height = 30.dp).then(modifier).semantics { contentDescription = "Loading" }) {
         val center = size.height / 2f
         val amplitude = size.height * .22f
         val cycles = 1.7f
@@ -101,18 +101,14 @@ fun FirstRunSetupContent(
     }
     Column(
         modifier = modifier.fillMaxSize().padding(24.dp),
-        verticalArrangement = Arrangement.Center,
+        verticalArrangement = Arrangement.spacedBy(16.dp, androidx.compose.ui.Alignment.CenterVertically),
         horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
     ) {
         com.metrolist.music.ui.component.HuniMascot(
             expression = com.metrolist.music.ui.component.HuniExpression.SINGING,
-            size = 136.dp,
+            size = 112.dp,
         )
-        Spacer(Modifier.height(8.dp))
         WavySetupLoader(animate = animationsEnabled)
-        Spacer(Modifier.height(12.dp))
-        com.metrolist.music.ui.component.HuniWordmark(fontSize = 28)
-        Spacer(Modifier.height(6.dp))
         Text(
             message,
             style = MaterialTheme.typography.titleMedium,

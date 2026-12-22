@@ -172,7 +172,7 @@ fun AppNavigationRail(
 }
 
 @Composable
-fun AppNavigationBar(
+internal fun ClassicNavigationBar(
     navigationItems: List<Screens>,
     currentRoute: String?,
     onItemClick: (Screens, Boolean) -> Unit,
