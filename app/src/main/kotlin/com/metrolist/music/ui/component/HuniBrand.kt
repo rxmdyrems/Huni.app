@@ -52,13 +52,13 @@ import com.metrolist.music.ui.theme.HuniBrandColors
  * Huni's distinct mascot illustrations, selected by the existing presentation states.
  */
 enum class HuniExpression(@DrawableRes val res: Int) {
-    HAPPY(R.drawable.huni_mascot_happy),
-    CURIOUS(R.drawable.huni_mascot_curious),
-    SINGING(R.drawable.huni_mascot_singing),
-    SLEEPING(R.drawable.huni_mascot_sleeping),
-    SURPRISED(R.drawable.huni_mascot_surprised),
-    CONCERNED(R.drawable.huni_mascot_concerned),
-    THUMBS_UP(R.drawable.huni_mascot_thumbs_up),
+    HAPPY(R.drawable.huni_bird_happy),
+    CURIOUS(R.drawable.huni_bird_curious),
+    SINGING(R.drawable.huni_bird_singing),
+    SLEEPING(R.drawable.huni_bird_sleeping),
+    SURPRISED(R.drawable.huni_bird_surprised),
+    CONCERNED(R.drawable.huni_bird_concerned),
+    THUMBS_UP(R.drawable.huni_bird_thumbs_up),
 }
 
 @Composable
@@ -71,7 +71,7 @@ fun HuniMascot(
     Image(
         painter = painterResource(expression.res),
         contentDescription = contentDescription,
-        modifier = modifier.size(size),
+        modifier = modifier.size(size).clip(RoundedCornerShape(28)),
         contentScale = ContentScale.Fit,
     )
 }

@@ -183,6 +183,7 @@ import com.metrolist.music.constants.SimpMusicMigrationDoneKey
 import com.metrolist.music.constants.SlimNavBarHeight
 import com.metrolist.music.constants.SlimNavBarKey
 import com.metrolist.music.constants.StopMusicOnTaskClearKey
+import com.metrolist.music.constants.NotificationPromptSeenKey
 import com.metrolist.music.constants.UpdateNotificationsEnabledKey
 import com.metrolist.music.constants.UserNameKey
 import com.metrolist.music.constants.VideoThumbnailMigrationDoneKey
@@ -213,8 +214,6 @@ import com.metrolist.music.ui.player.BottomSheetPlayer
 import com.metrolist.music.ui.screens.Screens
 import com.metrolist.music.ui.screens.CrashReportDialog
 import com.metrolist.music.ui.screens.OnboardingScreen
-import com.metrolist.music.ui.screens.FirstRunSetupContent
-import com.metrolist.music.ui.screens.rememberSystemAnimationsEnabled
 import com.metrolist.music.ui.screens.navigationBuilder
 import com.metrolist.music.ui.screens.settings.ChangelogScreen
 import com.metrolist.music.ui.screens.settings.DarkMode
@@ -555,17 +554,13 @@ class MainActivity : FragmentActivity() {
         initialPaletteId: String,
     ) {
         val checkForUpdates by rememberPreference(CheckForUpdatesKey, defaultValue = true)
+        val updateNotificationsEnabled by rememberPreference(UpdateNotificationsEnabledKey, defaultValue = true)
         var onboardingDone by remember { mutableStateOf<Boolean?>(null) }
-        var welcomeFlowComplete by rememberSaveable { mutableStateOf(false) }
         var resolvedInitialDarkMode by remember { mutableStateOf(initialDarkMode) }
         var resolvedInitialPaletteId by remember { mutableStateOf(initialPaletteId) }
         var resolvedInitialFont by remember { mutableStateOf(HuniFont.FREDOKA) }
         var resolvedInitialFontWeight by remember { mutableStateOf(HuniFontWeight.DEFAULT) }
-        var showFirstRunSetup by rememberSaveable { mutableStateOf(false) }
-        var firstRunSetupStep by rememberSaveable { mutableIntStateOf(0) }
-        val animationsEnabled = rememberSystemAnimationsEnabled()
         var showNotificationRationale by rememberSaveable { mutableStateOf(false) }
-        var notificationPromptShown by rememberSaveable { mutableStateOf(false) }
         LaunchedEffect(Unit) {
             val startupPreferences = runCatching {
                 withTimeoutOrNull(6_000L) { dataStore.data.first() }
@@ -579,30 +574,6 @@ class MainActivity : FragmentActivity() {
             resolvedInitialFont = startupPreferences?.get(AppFontFamilyKey)?.toEnum(HuniFont.FREDOKA) ?: HuniFont.FREDOKA
             resolvedInitialFontWeight = startupPreferences?.get(AppFontWeightKey)?.toEnum(HuniFontWeight.DEFAULT) ?: HuniFontWeight.DEFAULT
             onboardingDone = storedOnboardingDone
-            welcomeFlowComplete = storedOnboardingDone
-        }
-        LaunchedEffect(showFirstRunSetup, animationsEnabled) {
-            if (showFirstRunSetup) {
-                if (animationsEnabled) {
-                    for (step in 0..2) {
-                        firstRunSetupStep = step
-                        kotlinx.coroutines.delay(680)
-                    }
-                } else {
-                    firstRunSetupStep = 2
-                    kotlinx.coroutines.delay(180)
-                }
-                showFirstRunSetup = false
-            }
-        }
-        LaunchedEffect(onboardingDone, welcomeFlowComplete, showFirstRunSetup) {
-            if (onboardingDone == true && welcomeFlowComplete && !showFirstRunSetup && !notificationPromptShown && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-                ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-            ) {
-                kotlinx.coroutines.delay(450)
-                notificationPromptShown = true
-                showNotificationRationale = true
-            }
         }
         val startupPalette = HuniPalettes.find { it.id == resolvedInitialPaletteId } ?: DefaultPalette
         val startupDarkTheme = when (resolvedInitialDarkMode) {
@@ -637,12 +608,12 @@ class MainActivity : FragmentActivity() {
                             size = 144.dp,
                         )
                         Text(
-                            "Stay informed",
+                            "Hear about updates?",
                             style = MaterialTheme.typography.headlineMedium,
                             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                         )
                         Text(
-                            "Allow Huni to send notifications about new updates. You can change this later in Android settings.",
+                            "Get a note when a new Huni is ready.",
                             style = MaterialTheme.typography.bodyLarge,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
@@ -658,7 +629,7 @@ class MainActivity : FragmentActivity() {
                             },
                         )
                         com.metrolist.music.ui.component.HuniSecondaryButton(
-                            text = "Skip",
+                            text = "Not now",
                             modifier = Modifier.fillMaxWidth(),
                             onClick = { showNotificationRationale = false },
                         )
@@ -694,12 +665,7 @@ class MainActivity : FragmentActivity() {
                 fontFamily = resolvedInitialFont,
                 fontWeight = resolvedInitialFontWeight,
             ) {
-                OnboardingScreen(onFinished = {
-                    welcomeFlowComplete = true
-                    firstRunSetupStep = 0
-                    showFirstRunSetup = true
-                    onboardingDone = true
-                })
+                OnboardingScreen(onFinished = { onboardingDone = true })
             }
             return
         }
@@ -713,6 +679,16 @@ class MainActivity : FragmentActivity() {
         var showCrashReport by remember { mutableStateOf(pendingCrashReport != null) }
         // Defer the update prompt while music is playing so it never interrupts playback.
         val isPlaybackActive = playerConnectionSnapshot?.isPlaying?.collectAsStateWithLifecycle()?.value == true
+
+        LaunchedEffect(availableUpdate, isPlaybackActive, updateNotificationsEnabled) {
+            if (availableUpdate == null || !updateNotificationsEnabled || isPlaybackActive || Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return@LaunchedEffect
+            val preferences = dataStore.data.first()
+            if (preferences[NotificationPromptSeenKey] == true) return@LaunchedEffect
+            if (ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                safeDataStoreEdit { it[NotificationPromptSeenKey] = true }
+                showNotificationRationale = true
+            }
+        }
 
         LaunchedEffect(checkForUpdates) {
             UpdateCheckScheduler.sync(
@@ -1649,23 +1625,6 @@ class MainActivity : FragmentActivity() {
                         )
                     }
 
-                    AnimatedVisibility(
-                        visible = showFirstRunSetup,
-                        enter = fadeIn(tween(if (animationsEnabled) 160 else 0)),
-                        exit = fadeOut(tween(if (animationsEnabled) 260 else 0)),
-                        modifier = Modifier.fillMaxSize(),
-                    ) {
-                        Surface(
-                            modifier = Modifier.fillMaxSize(),
-                            color = MaterialTheme.colorScheme.background,
-                        ) {
-                            FirstRunSetupContent(
-                                step = firstRunSetupStep,
-                                animationsEnabled = animationsEnabled,
-                                modifier = Modifier.fillMaxSize(),
-                            )
-                        }
-                    }
                 }
             }
             }

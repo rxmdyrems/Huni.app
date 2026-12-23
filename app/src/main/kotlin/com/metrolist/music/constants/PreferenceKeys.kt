@@ -116,6 +116,7 @@ val CheckForUpdatesKey = booleanPreferencesKey("checkForUpdates")
 val DismissedStandaloneUpdateKey = stringPreferencesKey("dismissedStandaloneUpdate")
 val DismissedKmpUpdateKey = stringPreferencesKey("dismissedKmpUpdate")
 val UpdateNotificationsEnabledKey = booleanPreferencesKey("updateNotifications")
+val NotificationPromptSeenKey = booleanPreferencesKey("notificationPromptSeen")
 
 val AudioQualityKey = stringPreferencesKey("audioQuality")
 

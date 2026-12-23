@@ -153,6 +153,7 @@ import com.metrolist.music.ui.component.LocalBottomSheetPageState
 import com.metrolist.music.ui.component.LocalMenuState
 import com.metrolist.music.ui.menu.SpotifyPlaylistMenu
 import com.metrolist.music.ui.component.NavigationTitle
+import com.metrolist.music.ui.component.HuniWordmark
 import com.metrolist.music.ui.component.RandomizeGridItem
 import com.metrolist.music.ui.component.SpotifyAlbumSectionRow
 import com.metrolist.music.ui.component.SpotifyArtistSectionRow
@@ -569,7 +570,7 @@ fun DailyDiscoverCard(
                 model =
                     ImageRequest
                         .Builder(LocalContext.current)
-                        .data(dailyDiscover.recommendation.thumbnail?.resize(1080, 1080))
+                        .data(dailyDiscover.recommendation.thumbnail?.resize(720, 720))
                         .crossfade(true)
                         .build(),
                 contentDescription = null,
@@ -741,41 +742,39 @@ fun HomeScreen(
     // Cache the podcasts to prevent them from disappearing during refresh
     var cachedPodcasts by remember { mutableStateOf<List<PodcastItem>>(emptyList()) }
 
-    val featuredPodcasts =
-        remember(homePage, selectedChip) {
-            if (selectedChip == null) {
-                cachedPodcasts = emptyList()
-                emptyList()
-            } else {
-                val newPodcasts =
-                    homePage
-                        ?.sections
-                        ?.flatMap { it.items }
-                        ?.filterIsInstance<EpisodeItem>()
-                        ?.mapNotNull { episode ->
-                            episode.podcast?.let { podcast ->
-                                PodcastItem(
-                                    id = podcast.id,
-                                    title = podcast.name,
-                                    author = episode.author,
-                                    episodeCountText = null,
-                                    thumbnail = episode.thumbnail,
-                                    playEndpoint = null,
-                                    shuffleEndpoint = null,
-                                )
-                            }
-                        }?.distinctBy { it.id }
-                        ?.shuffled()
-                        ?.take(10)
-                        ?: emptyList()
-
-                // Only update cache if we got valid data; keep old data during refresh
-                if (newPodcasts.isNotEmpty()) {
-                    cachedPodcasts = newPodcasts
-                }
-                cachedPodcasts
+    LaunchedEffect(homePage, selectedChip) {
+        if (selectedChip == null) {
+            cachedPodcasts = emptyList()
+        } else {
+            val newPodcasts = withContext(Dispatchers.Default) {
+                homePage?.sections
+                    ?.asSequence()
+                    ?.flatMap { it.items.asSequence() }
+                    ?.filterIsInstance<EpisodeItem>()
+                    ?.mapNotNull { episode ->
+                        episode.podcast?.let { podcast ->
+                            PodcastItem(
+                                id = podcast.id,
+                                title = podcast.name,
+                                author = episode.author,
+                                episodeCountText = null,
+                                thumbnail = episode.thumbnail,
+                                playEndpoint = null,
+                                shuffleEndpoint = null,
+                            )
+                        }
+                    }
+                    ?.distinctBy { it.id }
+                    ?.shuffled()
+                    ?.take(10)
+                    ?.toList()
+                    .orEmpty()
             }
+            // Retain the last non-empty row during refresh, matching the former cache behavior.
+            if (newPodcasts.isNotEmpty()) cachedPodcasts = newPodcasts
         }
+    }
+    val featuredPodcasts = if (selectedChip == null) emptyList() else cachedPodcasts
 
     val scope = rememberCoroutineScope()
 
@@ -1325,20 +1324,33 @@ fun HomeScreen(
                     )
                 }
                 item(key = "local_profile") {
-                    NavigationTitle(
-                        label = "Local profile",
-                        title = profileName.ifBlank { "Music lover" },
-                        thumbnail = {
-                            UserAvatarImage(
-                                avatarId = profileAvatar,
-                                modifier = Modifier.size(ListThumbnailSize).clip(CircleShape),
-                                contentDescription = "Your local profile avatar",
+                    Row(
+                        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
+                            .clip(RoundedCornerShape(24.dp))
+                            .background(MaterialTheme.colorScheme.surfaceVariant)
+                            .combinedClickable(onClick = { navController.navigate("settings/about") })
+                            .padding(horizontal = 18.dp, vertical = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    ) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            HuniWordmark(fontSize = 24)
+                            Text(
+                                "Time to unwind, ${profileName.ifBlank { "Music lover" }}",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
                             )
-                        },
-                        onClick = { navController.navigate("settings/about") },
-                    )
+                        }
+                        UserAvatarImage(
+                            avatarId = profileAvatar,
+                            modifier = Modifier.size(48.dp).clip(CircleShape),
+                            contentDescription = "Your local profile avatar",
+                        )
+                    }
                 }
-                item {
+                item(key = "home_chips_row") {
                     ChipsRow(
                         chips = listOf<Pair<com.metrolist.innertube.pages.HomePage.Chip?, String>>(null to "All") + (homePage?.chips?.map { it to it.title } ?: emptyList()),
                         currentValue = selectedChip,
@@ -1636,6 +1648,11 @@ fun HomeScreen(
                                     ) {
                                         HorizontalPager(
                                             state = pagerState,
+                                            key = { page ->
+                                                items.drop(page * itemsPerPage).take(itemsPerPage)
+                                                    .joinToString(separator = "|") { it.id }
+                                                    .ifEmpty { "speed_dial_page_$page" }
+                                            },
                                             contentPadding = PaddingValues(horizontal = 16.dp),
                                             pageSpacing = 16.dp,
                                             modifier =
@@ -2049,7 +2066,7 @@ fun HomeScreen(
                                         contentPadding = PaddingValues(horizontal = 16.dp),
                                         horizontalArrangement = Arrangement.spacedBy(16.dp),
                                     ) {
-                                        items(playlists) { item ->
+                                        items(playlists, key = { it.playlist.id }) { item ->
                                             CommunityPlaylistCard(
                                                 item = item,
                                                 onClick = {

@@ -1,6 +1,14 @@
 # Huni Changelog
 > Every notable change to Huni, newest first. New release-text emoji prefixes follow CONTRIBUTING.md.
 
+## v0.9.30 (2026-12-23)
+### 🎨 UI & Design
+- 🎨 Reworked onboarding, profile presentation, mascots, avatars, loading state, update-notification prompt and launcher art in native Compose and Android vector drawables, following the Full redesign while retaining the existing wordmark and avatar choices.
+### 🛠 Internal Changes
+- 🛠 Removed the “All set” onboarding step and artificial setup delays; the notification rationale now appears at the first eligible update availability.
+- 🛠 Added stable identities to dynamic Home content and moved featured-podcast extraction off the main thread; reduced Daily Discover thumbnail decode size.
+- 🛠 Bumped `versionName` to `0.9.30` and `versionCode` to `56`.
+
 ## v0.9.29 (2026-12-23)
 ### 🐛 Bug Fixes
 - 🐛 Fixed the in-app update install failing with “Need to declare android.permission.REQUEST_INSTALL_PACKAGES”. Huni now declares the permission it needs to open Android's install screen.
