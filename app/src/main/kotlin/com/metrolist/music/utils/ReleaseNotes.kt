@@ -18,6 +18,19 @@ data class ReleaseSummary(
 
 object ReleaseNotes {
     private val bundled: Map<String, ReleaseSummary> = mapOf(
+        "0.9.29" to ReleaseSummary(
+            versionName = "0.9.29",
+            title = "In-app update fix",
+            summary = "Huni 0.9.29 fixes the in-app update install that failed with a missing install-packages permission.",
+            highlights = listOf(
+                "In-app updates can now open Android's install screen.",
+            ),
+            fixes = listOf(
+                "Declared the install-packages permission that Android requires.",
+                "If you are on 0.9.27 or 0.9.28, install this version once from the GitHub release page, then in-app updates work again.",
+            ),
+            fromBundledNotes = true,
+        ),
         "0.9.28" to ReleaseSummary(
             versionName = "0.9.28",
             title = "Clearer settings and new navigation",

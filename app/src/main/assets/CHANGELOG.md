@@ -1,6 +1,13 @@
 # Huni Changelog
 > Every notable change to Huni, newest first. New release-text emoji prefixes follow CONTRIBUTING.md.
 
+## v0.9.29 (2026-12-23)
+### 🐛 Bug Fixes
+- 🐛 Fixed the in-app update install failing with “Need to declare android.permission.REQUEST_INSTALL_PACKAGES”. Huni now declares the permission it needs to open Android's install screen.
+### 🛠 Internal Changes
+- 🛠 Bumped `versionName` to `0.9.29` and `versionCode` to `55`.
+- 🛠 Removed the install-packages permission from the IzzyOnDroid build, since that build leaves updates to the store.
+
 ## v0.9.28 (2026-12-22)
 ### ✨ New Features
 - ✨ Added two bottom navigation styles in Appearance → Layout: Dock (compact floating frosted dock with labels) and Liquid Glass (glass capsule with glossy rim, refraction highlights and a sliding lens). Both keep the current tabs, icons, three-dot menu and mini-player spacing.
