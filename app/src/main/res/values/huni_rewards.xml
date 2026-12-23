@@ -7,7 +7,14 @@
     <string name="reward_listening_streak">%1$d-day streak</string>
     <string name="reward_current_streak">Current streak</string>
     <string name="reward_best_streak">Best streak</string>
-    <string name="reward_days">%1$d days</string>
+    <plurals name="reward_days">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
+    <plurals name="reward_days_remaining">
+        <item quantity="one">%1$d day to go</item>
+        <item quantity="other">%1$d days to go</item>
+    </plurals>
     <string name="reward_next_trophy">Next trophy</string>
     <string name="reward_trophy_progress">%1$d of %2$d days</string>
     <string name="reward_all_trophies">Trophy collection</string>
@@ -44,4 +51,20 @@
     <string name="trophy_365_day">365-day streak</string>
     <string name="trophy_requirement_365_day">Qualify listening on 365 consecutive local days.</string>
     <string name="onboarding_photo_unavailable">That image could not be used. Please choose another photo.</string>
+    <string name="achievement_roadmap">Achievement Roadmap</string>
+    <string name="achievement_roadmap_tagline">Every listen moves you forward.</string>
+    <string name="achievement_roadmap_subtitle">Follow the path from your first listen to a full year of music.</string>
+    <string name="achievement_roadmap_progress">%1$d of %2$d medals unlocked</string>
+    <string name="reward_open_roadmap">Open roadmap</string>
+    <string name="reward_medal_progress_value">Progress: %1$s</string>
+    <string name="reward_medal_bonus_value">Bonus points: +%1$d points</string>
+    <string name="reward_medal_progress_days">%1$d of %2$d days</string>
+    <string name="reward_medal_not_started">Not started</string>
+    <string name="reward_medal_completed">Completed</string>
+    <string name="reward_medal_done">Done</string>
+    <string name="achievement_unlocked_title">Achievement unlocked!</string>
+    <string name="achievement_awesome">Awesome!</string>
+    <string name="achievement_bonus_points">+%1$d bonus points</string>
+    <string name="achievement_celebration_description">Achievement unlocked! %1$s. %2$s +%3$d bonus points. Tap Awesome! to continue.</string>
+    <string name="reward_preview_celebration">Preview celebration (debug)</string>
 </resources>

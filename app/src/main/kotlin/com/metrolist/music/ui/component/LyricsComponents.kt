@@ -233,7 +233,7 @@ internal fun LyricsShareDialog(
     onShareAsImage: () -> Unit
 ) {
     val context = LocalContext.current
-    BasicAlertDialog(onDismissRequest = onDismiss) {
+    HuniModalDialog(onDismissRequest = onDismiss) {
         Card(
             shape = MaterialTheme.shapes.medium,
             elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
@@ -339,7 +339,7 @@ internal fun LyricsColorPickerDialog(
         }
     }
 
-    BasicAlertDialog(onDismissRequest = onDismiss) {
+    HuniModalDialog(onDismissRequest = onDismiss) {
         Card(shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth().padding(20.dp)) {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,

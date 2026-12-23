@@ -44,17 +44,18 @@ fun HuniUpdateDialog(
     onViewChangelog: () -> Unit,
     onUpdate: () -> Unit,
 ) {
-    Dialog(onDismissRequest = onDismiss) {
+    HuniModalDialog(onDismissRequest = onDismiss) {
         Surface(
-            shape = RoundedCornerShape(32.dp),
-            color = MaterialTheme.colorScheme.surface,
-            tonalElevation = 6.dp,
+            shape = RoundedCornerShape(28.dp),
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            tonalElevation = 4.dp,
+            shadowElevation = 12.dp,
             modifier = Modifier.fillMaxWidth(),
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(max = 640.dp)
+                    .heightIn(max = LocalHuniModalMaxHeight.current)
                     .padding(24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {

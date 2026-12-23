@@ -1,6 +1,40 @@
 # Huni Changelog
 > Every notable change to Huni, newest first. New release-text emoji prefixes follow CONTRIBUTING.md.
 
+## v0.9.32 (2026-12-23)
+### ✨ New Features
+- ✨ Added the Achievement Roadmap screen with the "Every listen moves you forward." headline, unlocked-medal progress and a milestone path for all eight medals. Tapping a medal opens a details modal with the medal, requirement, current progress and bonus points.
+- ✨ Medal unlocks now open a full-screen celebration over a 75% dimmed screen: a bouncing medal with a glow and light rays, a one-time confetti burst, the achievement name, description and real bonus points, a short haptic tick and an orange "Awesome!" button. Dismiss it with Awesome!, a tap outside or Back. Each unlock plays once and is remembered locally.
+### 🎨 UI & Design
+- 🎨 All dialogs and bottom sheets now use one shared floating card: at least 24 dp of dimmed space on each side, at most 400 dp wide, 28 dp rounded corners, soft shadow, 50% dim and 24 dp inner padding. Long content scrolls inside the card and the action buttons stay visible.
+- 🎨 Rewrote the medal details modal as a centered floating card with a 120 dp medal (greyscale with a lock when locked) and an orange "Done" button.
+### 🐛 Bug Fixes
+- 🐛 Fixed the day counter showing "1 days"; it now shows "1 day".
+### 🛠 Internal Changes
+- 🛠 Added a local acknowledgment record for medal unlocks so celebrations do not replay after they are dismissed. Existing points, streaks, medals and history are unchanged.
+- 🛠 Bumped `versionName` to `0.9.32` and `versionCode` to `58`.
+
+## v0.9.31 (2026-12-24)
+### ✨ New Features
+- ✨ Added a local Trophies & Rewards system with listening points, completed-download points, local-day streaks, milestone bonuses, categorized history, and duplicate-event protection.
+- ✨ Added eight original trophy illustrations for first listen and streak milestones, with an editable SVG collection, preview gallery, and ZIP.
+### 🎨 UI & Design
+- 🎨 Replaced the duplicate Home greeting card with a clickable Local Profile row and added a live Trophies & Rewards card and dedicated themed screen.
+- 🎨 Added additional Home bottom scroll clearance while retaining the existing player-aware insets.
+### 🐛 Bug Fixes
+- 🐛 Fixed first-time onboarding photo selection when no custom avatar file exists; failed or unsupported selections now show an error while keeping the Android Photo Picker and private avatar storage.
+### 🛠 Internal Changes
+- 🛠 Rewards persist locally, qualify listening after at least 30 seconds of actual playback, and reward only newly queued downloads that complete successfully.
+- 🛠 Bumped `versionName` to `0.9.31` and `versionCode` to `57`.
+
+## v0.9.30 (2026-12-23)
+### 🎨 UI & Design
+- 🎨 Reworked onboarding, profile presentation, mascots, avatars, loading state, update-notification prompt and launcher art in native Compose and Android vector drawables, following the Full redesign while retaining the existing wordmark and avatar choices.
+### 🛠 Internal Changes
+- 🛠 Removed the “All set” onboarding step and artificial setup delays; the notification rationale now appears at the first eligible update availability.
+- 🛠 Added stable identities to dynamic Home content and moved featured-podcast extraction off the main thread; reduced Daily Discover thumbnail decode size.
+- 🛠 Bumped `versionName` to `0.9.30` and `versionCode` to `56`.
+
 ## v0.9.29 (2026-12-23)
 ### 🐛 Bug Fixes
 - 🐛 Fixed the in-app update install failing with “Need to declare android.permission.REQUEST_INSTALL_PACKAGES”. Huni now declares the permission it needs to open Android's install screen.
@@ -109,28 +143,59 @@
 
 ## v0.9.22 (2026-11-20)
 ### 🐛 Fixes
-- 🐛 Fixed CI APK jobs by checking out the pinned MihonKit submodule recursively.
-- 🐛 Moved notification permission prompting after onboarding and bounded first-run setup.
+- 🐛 Delayed notification permission until onboarding completes and added a bounded first-run setup transition.
 - 🐛 Replaced the synchronous startup preference read with a bounded asynchronous load so activity recreation cannot block first paint.
 - 🐛 Serialized the player menu-to-More info sheet handoff to prevent two modal sheets from opening at once.
 - 🐛 Prevented More info from reading player state while the expanded player sheet is still active.
 - 🐛 Added direct access to every stored reader chapter from each story card and aligned Blocks cards to equal row heights.
 - 🐛 Removed the duplicate Reader header and the bird logo from the setup loader.
-- 🐛 Preserved safe diagnostics for extension and More info failures.
+- 🐛 Improved onboarding insets, greeting/avatar feedback, light-theme defaults, extension diagnostics, and CI submodule checkout.
 ### 🎨 UI
-- 🎨 Made new installations default to light appearance and reserved the display font for HUNI branding.
 - 🎨 Refined welcome spacing and avatar selection feedback while keeping greetings aligned with the current time.
 - 🎨 Made bottom-navigation drag magnification continuous instead of snapping between tabs.
 ### 📚 Reader
 - 📚 Added cover-led story cards, selectable Blocks/Big type layouts, one-tap resume, automatic/manual next chapter, and offline chapter downloads.
+
+## v0.9.21 (2026-11-18)
+### 🔐 Release
+- 🔐 Published production-signed FOSS, Google Cast, and Izzy APKs with the stable package ID so existing users can receive the update.
+- 🔐 Verified the production signing certificate and release APK identity in CI.
+
+## v0.9.20 (2026-11-18)
 ---
-## Unreleased
+### 🎨 UI
+- 🎨 Restored the floating liquid-glass navigation treatment with theme-aware tint, accent-aware selection motion, drag interaction, and scroll-responsive compact mode.
+- 🎨 Added Appearance controls for glass navigation, collapse-on-scroll, keeping the dock expanded, fluid tab interaction, slim sizing, and visible tabs.
+### 🐛 Fixes
+- 🐛 Hardened Appearance slider previews and custom player-slider drawing against invalid ranges and non-finite values.
+- 🐛 Updated InnerTubeX to v0.11.9 to improve stream-client fallback and playback reliability.
+
+## v0.9.18 (2026-11-16)
+### 🐛 Fixes
+- 🐛 Preserved the Kotlin, serialization, Mihon source API, OkHttp/Okio, Jsoup, Injekt, and Zstandard runtime classes required by dynamically loaded Mihon extensions in minified release builds.
+- 🐛 Added release DEX ABI checks for extension-only runtime classes and exposed the missing class name when dynamic extension loading fails.
+- 🐛 Added regression coverage for JSON and compressed protobuf extension catalogs.
+---
+## v0.9.17 (2026-11-16)
+### 🐛 Fixes
+- 🐛 Fixed release-build extension loading by preserving the Mihon HttpSource lazy delegate against R8 optimization.
+---
+## v0.9.16 (2026-11-16)
+### 🎨 UI
+- 🎨 Refined the floating navigation into a brighter glass pill with swipe magnification, and animated the Menu button into a close icon while the modal is open.
+- 🎨 Added a glass-navigation preference in Appearance and fixed Home navigation after changing themes.
+### 📚 Reader
+- 📚 Added compressed `.pb` extension-index support, language filtering, catalog artwork, and top-positioned editable repository links.
+- 📚 Added story-type filtering for extension sources.
+### 🐛 Fixes
+- 🐛 Fixed extension APK loading by ensuring downloaded packages are not writable when loaded as DEX.
+---
+## v0.9.15 (2026-11-16)
 ### 🐛 Fixes
 - 🐛 Restored a discoverable Settings entry for update checks and compare GitHub releases by versionCode.
 - 🐛 Added scheduled background release checks with network constraints and permission-aware update notifications.
 - 🐛 Consolidated About photo controls into one action sheet for gallery, presets, and removal.
 - 🐛 Fixed extension-install failure handling so loader and save errors are reported accurately and downloaded APKs are retained for retry.
-
 ---
 ## v0.9.14 (2026-11-15)
 ### ✨ New

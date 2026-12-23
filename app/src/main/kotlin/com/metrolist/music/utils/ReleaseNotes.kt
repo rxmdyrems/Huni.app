@@ -18,6 +18,22 @@ data class ReleaseSummary(
 
 object ReleaseNotes {
     private val bundled: Map<String, ReleaseSummary> = mapOf(
+        "0.9.32" to ReleaseSummary(
+            versionName = "0.9.32",
+            title = "Achievement roadmap and celebrations",
+            summary = "Huni 0.9.32 adds the Achievement Roadmap, a full-screen medal celebration and roomier floating cards for every dialog.",
+            highlights = listOf(
+                "The Achievement Roadmap shows every medal on one path with the line \"Every listen moves you forward.\"",
+                "Tap a medal to open its details card with the medal, requirement, progress and bonus points.",
+                "New medals open a full-screen celebration with a bouncing medal, glow, confetti and an Awesome! button.",
+                "Every dialog and bottom sheet is now a floating card with space on both sides.",
+            ),
+            fixes = listOf(
+                "Day counts now use the correct singular form: 1 day, not 1 days.",
+                "Acknowledged celebrations do not replay after they are closed.",
+            ),
+            fromBundledNotes = true,
+        ),
         "0.9.31" to ReleaseSummary(
             versionName = "0.9.31",
             title = "Local rewards and photo profiles",

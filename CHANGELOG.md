@@ -1,6 +1,19 @@
 # Huni Changelog
 > Every notable change to Huni, newest first. New release-text emoji prefixes follow CONTRIBUTING.md.
 
+## v0.9.32 (2026-12-23)
+### ✨ New Features
+- ✨ Added the Achievement Roadmap screen with the "Every listen moves you forward." headline, unlocked-medal progress and a milestone path for all eight medals. Tapping a medal opens a details modal with the medal, requirement, current progress and bonus points.
+- ✨ Medal unlocks now open a full-screen celebration over a 75% dimmed screen: a bouncing medal with a glow and light rays, a one-time confetti burst, the achievement name, description and real bonus points, a short haptic tick and an orange "Awesome!" button. Dismiss it with Awesome!, a tap outside or Back. Each unlock plays once and is remembered locally.
+### 🎨 UI & Design
+- 🎨 All dialogs and bottom sheets now use one shared floating card: at least 24 dp of dimmed space on each side, at most 400 dp wide, 28 dp rounded corners, soft shadow, 50% dim and 24 dp inner padding. Long content scrolls inside the card and the action buttons stay visible.
+- 🎨 Rewrote the medal details modal as a centered floating card with a 120 dp medal (greyscale with a lock when locked) and an orange "Done" button.
+### 🐛 Bug Fixes
+- 🐛 Fixed the day counter showing "1 days"; it now shows "1 day".
+### 🛠 Internal Changes
+- 🛠 Added a local acknowledgment record for medal unlocks so celebrations do not replay after they are dismissed. Existing points, streaks, medals and history are unchanged.
+- 🛠 Bumped `versionName` to `0.9.32` and `versionCode` to `58`.
+
 ## v0.9.31 (2026-12-24)
 ### ✨ New Features
 - ✨ Added a local Trophies & Rewards system with listening points, completed-download points, local-day streaks, milestone bonuses, categorized history, and duplicate-event protection.

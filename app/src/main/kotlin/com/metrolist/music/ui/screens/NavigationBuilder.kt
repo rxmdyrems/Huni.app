@@ -92,6 +92,10 @@ fun NavGraphBuilder.navigationBuilder(
         TrophiesRewardsScreen(navController)
     }
 
+    composable("rewards/roadmap") {
+        AchievementRoadmapScreen(navController)
+    }
+
     composable(Screens.Search.route) { backStackEntry ->
         val pureBlackEnabled by rememberPreference(PureBlackKey, defaultValue = false)
         val darkTheme by rememberEnumPreference(DarkModeKey, defaultValue = DarkMode.AUTO)

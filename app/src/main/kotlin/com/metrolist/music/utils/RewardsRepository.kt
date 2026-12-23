@@ -36,6 +36,7 @@ private val DownloadRewardedSongIds = stringSetPreferencesKey("huni_reward_downl
 private val PendingDownloadSongIds = stringSetPreferencesKey("huni_reward_download_pending_v1")
 private val PaidStreakMilestones = stringSetPreferencesKey("huni_reward_paid_streak_milestones_v1")
 private val UnlockedTrophyIds = stringSetPreferencesKey("huni_reward_unlocked_trophies_v1")
+private val AcknowledgedTrophyIds = stringSetPreferencesKey("huni_reward_acknowledged_trophies_v1")
 private val RecentRewardHistoryKey = stringPreferencesKey("huni_reward_recent_history_v1")
 
 /** Reward values are intentionally centralized so the balance can be tuned without changing UI logic. */
@@ -79,6 +80,7 @@ data class RewardsSnapshot(
     val currentStreak: Int = 0,
     val bestStreak: Int = 0,
     val unlockedTrophies: Set<String> = emptySet(),
+    val pendingTrophies: List<String> = emptyList(),
     val recentHistory: List<RewardHistoryEntry> = emptyList(),
 )
 
@@ -285,6 +287,14 @@ class RewardsRepository @Inject constructor(
         return if (saved) awarded else RewardAwardResult()
     }
 
+    /** Persist that an unlock celebration was shown so it never plays again. */
+    suspend fun acknowledgeTrophy(trophyId: String) {
+        if (trophyId.isBlank()) return
+        context.safeDataStoreEdit { preferences ->
+            preferences[AcknowledgedTrophyIds] = preferences[AcknowledgedTrophyIds].orEmpty() + trophyId
+        }
+    }
+
     private fun unlockTrophy(
         preferences: androidx.datastore.preferences.core.MutablePreferences,
         trophyId: String,
@@ -334,16 +344,21 @@ class RewardsRepository @Inject constructor(
         preferences[RecentRewardHistoryKey] = encodeHistory(history.take(RewardPolicy.RECENT_HISTORY_LIMIT))
     }
 
-    private fun toSnapshot(preferences: Preferences) = RewardsSnapshot(
-        points = preferences[RewardPointsKey] ?: 0,
-        listeningPoints = preferences[ListeningPointsKey] ?: 0,
-        downloadPoints = preferences[DownloadPointsKey] ?: 0,
-        streakPoints = preferences[StreakPointsKey] ?: 0,
-        currentStreak = preferences[CurrentStreakKey] ?: 0,
-        bestStreak = preferences[BestStreakKey] ?: 0,
-        unlockedTrophies = preferences[UnlockedTrophyIds].orEmpty(),
-        recentHistory = decodeHistory(preferences[RecentRewardHistoryKey].orEmpty()),
-    )
+    private fun toSnapshot(preferences: Preferences): RewardsSnapshot {
+        val unlocked = preferences[UnlockedTrophyIds].orEmpty()
+        val acknowledged = preferences[AcknowledgedTrophyIds].orEmpty()
+        return RewardsSnapshot(
+            points = preferences[RewardPointsKey] ?: 0,
+            listeningPoints = preferences[ListeningPointsKey] ?: 0,
+            downloadPoints = preferences[DownloadPointsKey] ?: 0,
+            streakPoints = preferences[StreakPointsKey] ?: 0,
+            currentStreak = preferences[CurrentStreakKey] ?: 0,
+            bestStreak = preferences[BestStreakKey] ?: 0,
+            unlockedTrophies = unlocked,
+            pendingTrophies = HuniTrophies.all.map { it.id }.filter { it in unlocked && it !in acknowledged },
+            recentHistory = decodeHistory(preferences[RecentRewardHistoryKey].orEmpty()),
+        )
+    }
 
     private fun safePointAdd(current: Int, amount: Int): Int = (current.toLong() + amount).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
 
@@ -383,6 +398,9 @@ fun nextRewardTrophy(snapshot: RewardsSnapshot): TrophyDefinition? =
     } else {
         HuniTrophies.nextForStreak(snapshot.currentStreak)
     }
+
+fun rewardTrophyBonus(trophy: TrophyDefinition): Int =
+    trophy.streakDays?.let { RewardPolicy.streakPoints[it] } ?: 0
 
 fun rewardTrophyProgress(snapshot: RewardsSnapshot, trophy: TrophyDefinition): Float =
     when {

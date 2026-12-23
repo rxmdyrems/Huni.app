@@ -12,9 +12,12 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -88,34 +91,32 @@ fun AnimatedBottomSheet(
         }
     }
 
-    LaunchedEffect(isVisible) {
-        if (isVisible) {
-            sheetState.show()
-        } else if (sheetState.isVisible) {
-            sheetState.hide()
+    if (!isVisible) {
+        LaunchedEffect(Unit) {
+            kotlinx.coroutines.delay(40)
             onHidden()
         }
-    }
-
-    if (!sheetState.isVisible && !isVisible) {
         return
     }
 
-    ModalBottomSheet(
-        onDismissRequest = onDismissRequest,
-        modifier = modifier,
-        sheetState = sheetState,
-        sheetMaxWidth = sheetMaxWidth,
-        shape = shape,
-        containerColor = containerColor,
-        contentColor = contentColor,
-        tonalElevation = tonalElevation,
-        scrimColor = scrimColor,
-        dragHandle = dragHandle,
-        contentWindowInsets = contentWindowInsets,
-        properties = properties,
-        content = lastContent,
-    )
+    // Bottom sheets now use the shared centered modal card with 24 dp side margins.
+    HuniModalDialog(onDismissRequest = onDismissRequest) {
+        HuniModalCard(
+            color = containerColor,
+            contentColor = contentColor,
+            tonalElevation = tonalElevation,
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = LocalHuniModalMaxHeight.current)
+                    .verticalScroll(rememberScrollState())
+                    .padding(24.dp),
+            ) {
+                lastContent()
+            }
+        }
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

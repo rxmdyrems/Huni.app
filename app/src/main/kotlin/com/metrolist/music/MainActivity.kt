@@ -57,7 +57,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
+import com.metrolist.music.ui.component.AlertDialog
 import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
@@ -205,6 +205,9 @@ import com.metrolist.music.ui.component.BottomSheetPage
 import com.metrolist.music.ui.component.BottomSheetPageState
 import com.metrolist.music.ui.component.LocalBottomSheetPageState
 import com.metrolist.music.ui.component.LocalMenuState
+import com.metrolist.music.ui.component.AchievementCelebrationHost
+import com.metrolist.music.ui.component.HuniModalCard
+import com.metrolist.music.ui.component.HuniModalDialog
 import com.metrolist.music.ui.component.MenuState
 import com.metrolist.music.ui.component.UpdateInstallDialog
 import com.metrolist.music.ui.component.rememberBottomSheetState
@@ -1145,6 +1148,7 @@ class MainActivity : FragmentActivity() {
                             Screens.Reader.route -> R.string.reader
                             Screens.ListenTogether.route -> R.string.together
                             "rewards" -> R.string.trophies_rewards
+                            "rewards/roadmap" -> R.string.achievement_roadmap
                             else -> null
                         }
                     }
@@ -1551,17 +1555,10 @@ class MainActivity : FragmentActivity() {
 
                     sharedSong?.let { song ->
                         playerConnection?.let {
-                            Dialog(
-                                onDismissRequest = { sharedSong = null },
-                                properties = DialogProperties(usePlatformDefaultWidth = false),
-                            ) {
-                                Surface(
-                                    modifier = Modifier.padding(24.dp),
-                                    shape = RoundedCornerShape(16.dp),
-                                    color = AlertDialogDefaults.containerColor,
-                                    tonalElevation = AlertDialogDefaults.TonalElevation,
-                                ) {
+                            HuniModalDialog(onDismissRequest = { sharedSong = null }) {
+                                HuniModalCard {
                                     Column(
+                                        modifier = Modifier.fillMaxWidth().padding(20.dp),
                                         horizontalAlignment = Alignment.CenterHorizontally,
                                     ) {
                                         YouTubeSongMenu(
@@ -1625,6 +1622,8 @@ class MainActivity : FragmentActivity() {
                             onDismiss = UpdateInstaller::dismiss,
                         )
                     }
+
+                    AchievementCelebrationHost()
 
                 }
             }

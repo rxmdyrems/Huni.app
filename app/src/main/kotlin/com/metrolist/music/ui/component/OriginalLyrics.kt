@@ -1776,7 +1776,7 @@ fun OriginalLyrics(
         }
 
         if (showProgressDialog) {
-            BasicAlertDialog(onDismissRequest = { /* Don't dismiss */ }) {
+            HuniModalDialog(onDismissRequest = { /* Don't dismiss */ }) {
                 Card( // Use Card for better styling
                     shape = MaterialTheme.shapes.medium,
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -1794,7 +1794,7 @@ fun OriginalLyrics(
 
         if (showShareDialog && shareDialogData != null) {
             val (lyricsText, songTitle, artists) = shareDialogData!! // Renamed 'lyrics' to 'lyricsText' for clarity
-            BasicAlertDialog(onDismissRequest = { showShareDialog = false }) {
+            HuniModalDialog(onDismissRequest = { showShareDialog = false }) {
                 Card(
                     shape = MaterialTheme.shapes.medium,
                     elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
@@ -1978,7 +1978,7 @@ fun OriginalLyrics(
                 }
             }
 
-            BasicAlertDialog(onDismissRequest = { showColorPickerDialog = false }) {
+            HuniModalDialog(onDismissRequest = { showColorPickerDialog = false }) {
                 Card(
                     shape = RoundedCornerShape(20.dp),
                     modifier =

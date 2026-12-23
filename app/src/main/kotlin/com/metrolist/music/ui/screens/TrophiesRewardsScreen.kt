@@ -2,6 +2,7 @@ package com.metrolist.music.ui.screens
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,23 +22,31 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
+import com.metrolist.music.BuildConfig
 import com.metrolist.music.LocalPlayerAwareWindowInsets
 import com.metrolist.music.R
+import com.metrolist.music.ui.component.AchievementCelebrationOverlay
 import com.metrolist.music.ui.component.HuniSectionHeader
 import com.metrolist.music.utils.HuniTrophies
 import com.metrolist.music.utils.RewardCategory
@@ -59,7 +68,10 @@ fun TrophiesRewardsScreen(
     val contentPadding = LocalPlayerAwareWindowInsets.current.asPaddingValues()
     val nextTrophy = nextRewardTrophy(rewards)
     val progress = nextTrophy?.let { rewardTrophyProgress(rewards, it) } ?: 1f
+    var selectedTrophy by remember { mutableStateOf<TrophyDefinition?>(null) }
+    var previewTrophy by remember { mutableStateOf<TrophyDefinition?>(null) }
 
+    Box(Modifier.fillMaxSize()) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(
@@ -73,6 +85,9 @@ fun TrophiesRewardsScreen(
         item(key = "rewards_overview") {
             RewardsOverview(rewards)
         }
+        item(key = "rewards_roadmap") {
+            RoadmapEntryCard(rewards) { navController.navigate("rewards/roadmap") }
+        }
         item(key = "rewards_next_trophy") {
             NextTrophyCard(nextTrophy, progress, rewards)
         }
@@ -83,7 +98,11 @@ fun TrophiesRewardsScreen(
             HuniSectionHeader(text = stringResource(R.string.reward_all_trophies))
         }
         items(HuniTrophies.all, key = { "trophy_${it.id}" }) { trophy ->
-            TrophyRow(trophy, unlocked = trophy.id in rewards.unlockedTrophies)
+            TrophyRow(
+                trophy = trophy,
+                unlocked = trophy.id in rewards.unlockedTrophies,
+                onClick = { selectedTrophy = trophy },
+            )
         }
         item(key = "rewards_history_heading") {
             HuniSectionHeader(text = stringResource(R.string.reward_recent_activity))
@@ -110,6 +129,69 @@ fun TrophiesRewardsScreen(
                 modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
             )
         }
+        if (BuildConfig.DEBUG) {
+            item(key = "rewards_debug_preview") {
+                TextButton(onClick = { previewTrophy = nextTrophy ?: HuniTrophies.all.last() }) {
+                    Text(stringResource(R.string.reward_preview_celebration))
+                }
+            }
+        }
+    }
+
+    selectedTrophy?.let { trophy ->
+        MedalDetailsDialog(
+            trophy = trophy,
+            rewards = rewards,
+            onDismiss = { selectedTrophy = null },
+        )
+    }
+    previewTrophy?.let { trophy ->
+        AchievementCelebrationOverlay(
+            trophy = trophy,
+            onDismiss = { previewTrophy = null },
+        )
+    }
+    }
+}
+
+@Composable
+private fun RoadmapEntryCard(rewards: RewardsSnapshot, onClick: () -> Unit) {
+    val unlockedCount = HuniTrophies.all.count { it.id in rewards.unlockedTrophies }
+    Card(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(24.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(18.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    text = stringResource(R.string.achievement_roadmap),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                )
+                Text(
+                    text = stringResource(R.string.achievement_roadmap_tagline),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(
+                    text = stringResource(R.string.achievement_roadmap_progress, unlockedCount, HuniTrophies.all.size),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            }
+            Icon(
+                painter = painterResource(R.drawable.arrow_forward),
+                contentDescription = stringResource(R.string.reward_open_roadmap),
+                tint = MaterialTheme.colorScheme.primary,
+            )
+        }
     }
 }
 
@@ -130,12 +212,12 @@ private fun RewardsOverview(rewards: RewardsSnapshot) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 StreakStat(
                     title = stringResource(R.string.reward_current_streak),
-                    value = stringResource(R.string.reward_days, rewards.currentStreak),
+                    value = pluralStringResource(R.plurals.reward_days, rewards.currentStreak, rewards.currentStreak),
                     modifier = Modifier.weight(1f),
                 )
                 StreakStat(
                     title = stringResource(R.string.reward_best_streak),
-                    value = stringResource(R.string.reward_days, rewards.bestStreak),
+                    value = pluralStringResource(R.plurals.reward_days, rewards.bestStreak, rewards.bestStreak),
                     modifier = Modifier.weight(1f),
                 )
             }
@@ -222,11 +304,12 @@ private fun PointsLine(label: String, points: Int) {
 }
 
 @Composable
-private fun TrophyRow(trophy: TrophyDefinition, unlocked: Boolean) {
+private fun TrophyRow(trophy: TrophyDefinition, unlocked: Boolean, onClick: () -> Unit = {}) {
     Row(
         Modifier.fillMaxWidth()
             .clip(RoundedCornerShape(18.dp))
             .background(if (unlocked) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f))
+            .clickable(onClick = onClick)
             .padding(12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),

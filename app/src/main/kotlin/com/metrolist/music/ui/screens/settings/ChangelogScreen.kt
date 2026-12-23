@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -34,6 +35,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.metrolist.music.BuildConfig
 import com.metrolist.music.R
+import com.metrolist.music.ui.component.HuniModalCard
+import com.metrolist.music.ui.component.HuniModalDialog
+import com.metrolist.music.ui.component.LocalHuniModalMaxHeight
 
 data class ChangelogEntry(val version: String, val date: String, val groups: List<Pair<String?, List<String>>>)
 
@@ -68,17 +72,13 @@ fun ChangelogScreen(onDismiss: () -> Unit) {
     val entries = remember {
         runCatching { context.assets.open("CHANGELOG.md").bufferedReader().use { parseChangelog(it.readText()) } }.getOrDefault(emptyList())
     }
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = MaterialTheme.colorScheme.background,
-        dragHandle = { BottomSheetDefaults.DragHandle() },
-    ) {
-        Box(modifier = Modifier.fillMaxWidth()) {
+    HuniModalDialog(onDismissRequest = onDismiss) {
+        HuniModalCard(color = MaterialTheme.colorScheme.background) {
+        Box(modifier = Modifier.fillMaxWidth().heightIn(max = LocalHuniModalMaxHeight.current)) {
             LazyColumn(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
-                contentPadding = PaddingValues(bottom = 92.dp),
+                contentPadding = PaddingValues(top = 20.dp, bottom = 92.dp),
             ) {
                 item { Text("Changelog", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(top = 4.dp)) }
                 items(entries) { entry ->
@@ -108,6 +108,7 @@ fun ChangelogScreen(onDismiss: () -> Unit) {
                 text = { Text("View all releases on GitHub") },
                 modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
             )
+        }
         }
     }
 }

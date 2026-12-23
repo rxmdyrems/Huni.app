@@ -42,14 +42,17 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -99,24 +102,20 @@ fun DefaultDialog(
     horizontalAlignment: Alignment.Horizontal = Alignment.CenterHorizontally,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Dialog(
+    HuniModalDialog(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
-        Surface(
-            modifier = Modifier.padding(24.dp),
-            shape = AlertDialogDefaults.shape,
-            color = AlertDialogDefaults.containerColor,
-            tonalElevation = AlertDialogDefaults.TonalElevation,
-        ) {
+        HuniModalCard {
             Column(
                 horizontalAlignment = horizontalAlignment,
                 modifier =
                     modifier
+                        .fillMaxWidth()
+                        .heightIn(max = LocalHuniModalMaxHeight.current)
                         .padding(24.dp),
             ) {
                 if (icon != null) {
-                    CompositionLocalProvider(LocalContentColor provides AlertDialogDefaults.iconContentColor) {
+                    CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurfaceVariant) {
                         Box(
                             Modifier.align(Alignment.CenterHorizontally),
                         ) {
@@ -127,7 +126,7 @@ fun DefaultDialog(
                     Spacer(Modifier.height(16.dp))
                 }
                 if (title != null) {
-                    CompositionLocalProvider(LocalContentColor provides AlertDialogDefaults.titleContentColor) {
+                    CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
                         ProvideTextStyle(MaterialTheme.typography.headlineSmall) {
                             Box(
                                 // Align the title to the center when an icon is present.
@@ -141,10 +140,17 @@ fun DefaultDialog(
                     Spacer(Modifier.height(16.dp))
                 }
 
-                content()
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f, fill = false)
+                        .verticalScroll(rememberScrollState()),
+                ) {
+                    content()
+                }
 
                 if (buttons != null) {
-                    Spacer(Modifier.height(24.dp))
+                    Spacer(Modifier.height(20.dp))
 
                     FlowRow(
                         modifier = Modifier.align(Alignment.End),
@@ -200,12 +206,12 @@ fun AccountSettingsDialog(
         val dialogWindow = (LocalView.current.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window
         SideEffect { dialogWindow?.setDimAmount(0f) }
         androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
-            val targetWidth = (maxWidth - 32.dp).coerceAtLeast(64.dp)
+            val targetWidth = (maxWidth - 48.dp).coerceAtLeast(64.dp).coerceAtMost(400.dp)
             val targetHeight = (maxHeight - 152.dp).coerceAtLeast(240.dp)
             val startX = (maxWidth - 80.dp).coerceAtLeast(0.dp)
             val startY = (maxHeight - bottomInset - 72.dp).coerceAtLeast(0.dp)
             val offsetX by animateDpAsState(
-                targetValue = if (visible.value) 16.dp else startX,
+                targetValue = if (visible.value) 24.dp else startX,
                 animationSpec = spring(dampingRatio = 0.82f, stiffness = Spring.StiffnessMedium),
                 label = "accountModalX",
             )
@@ -374,24 +380,20 @@ fun ListDialog(
     modifier: Modifier = Modifier,
     content: LazyListScope.() -> Unit,
 ) {
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false),
-    ) {
-        Surface(
-            modifier = Modifier.padding(24.dp),
-            shape = AlertDialogDefaults.shape,
-            color = AlertDialogDefaults.containerColor,
-            tonalElevation = AlertDialogDefaults.TonalElevation,
-        ) {
+    HuniModalDialog(onDismissRequest = onDismiss) {
+        HuniModalCard {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 modifier =
                     modifier
-                        .padding(vertical = 24.dp)
-                        .imePadding(),
+                        .fillMaxWidth()
+                        .heightIn(max = LocalHuniModalMaxHeight.current)
+                        .padding(vertical = 16.dp),
             ) {
-                LazyColumn(content = content)
+                LazyColumn(
+                    modifier = Modifier.weight(1f, fill = false),
+                    content = content,
+                )
             }
         }
     }
@@ -479,7 +481,7 @@ fun TextFieldDialog(
         },
     ) {
         Column(
-            modifier = Modifier.weight(weight = 1f, fill = false),
+            modifier = Modifier.fillMaxWidth(),
         ) {
             if (textFields != null) {
                 textFields.forEachIndexed { index, (label, value) ->
