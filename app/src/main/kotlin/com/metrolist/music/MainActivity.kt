@@ -164,7 +164,9 @@ import com.metrolist.music.constants.SpotifyAccessTokenKey
 import com.metrolist.music.constants.MiniPlayerBottomSpacing
 import com.metrolist.music.constants.MiniPlayerHeight
 import com.metrolist.music.constants.NavigationBarAnimationSpec
+import com.metrolist.music.constants.NavBarStyleKey
 import com.metrolist.music.constants.NavigationBarHeight
+import com.metrolist.music.constants.NavigationBarStyle
 import com.metrolist.music.constants.NavigationTabsKey
 import com.metrolist.music.constants.GlassNavigationKey
 import com.metrolist.music.constants.NavCollapseOnScrollKey
@@ -317,6 +319,7 @@ class MainActivity : FragmentActivity() {
     // This is the snapshot we pass to Compose - changes here trigger recomposition
     private var playerConnectionSnapshot by mutableStateOf<PlayerConnection?>(null)
     private var initialThemeMode: DarkMode = DarkMode.OFF
+    private var lastAppliedDarkTheme: Boolean? = null
     private val notificationPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission(),
     ) { granted ->
@@ -792,6 +795,7 @@ class MainActivity : FragmentActivity() {
         }
 
         LaunchedEffect(useDarkTheme) {
+            lastAppliedDarkTheme = useDarkTheme
             setSystemBarAppearance(useDarkTheme)
         }
 
@@ -879,6 +883,8 @@ class MainActivity : FragmentActivity() {
                     navigationItems.mapIndexed { i, s -> s.route to i }.toMap()
                 }
                 val (slimNav) = rememberPreference(SlimNavBarKey, defaultValue = false)
+                val (navStyleId) = rememberPreference(NavBarStyleKey, NavigationBarStyle.CLASSIC.id)
+                val navStyle = remember(navStyleId) { NavigationBarStyle.fromId(navStyleId) }
                 val (glassNavigation) = rememberPreference(GlassNavigationKey, defaultValue = true)
                 val (navCollapseOnScroll) = rememberPreference(NavCollapseOnScrollKey, defaultValue = true)
                 val (navKeepExpanded) = rememberPreference(NavKeepExpandedKey, defaultValue = false)
@@ -1360,6 +1366,7 @@ class MainActivity : FragmentActivity() {
                                         keepExpanded = navKeepExpanded,
                                         fluidInteraction = navFluidInteraction,
                                         collapseProgress = topAppBarScrollBehavior.state.collapsedFraction,
+                                        style = navStyle,
                                         modifier =
                                             Modifier
                                                 .align(Alignment.BottomCenter)
@@ -1837,6 +1844,12 @@ class MainActivity : FragmentActivity() {
                 }
             }
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // Re-assert the theme's status bar icons after returning from other screens.
+        lastAppliedDarkTheme?.let { setSystemBarAppearance(it) }
     }
 
     @SuppressLint("ObsoleteSdkInt")

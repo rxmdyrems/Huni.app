@@ -75,7 +75,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 
 @Stable
-private fun isRouteSelected(currentRoute: String?, screenRoute: String, navigationItems: List<Screens>): Boolean {
+internal fun isRouteSelected(currentRoute: String?, screenRoute: String, navigationItems: List<Screens>): Boolean {
     if (currentRoute == null) return false
     if (currentRoute == screenRoute) return true
     if (navigationItems.any { it.route == screenRoute } &&
@@ -172,7 +172,7 @@ fun AppNavigationRail(
 }
 
 @Composable
-fun AppNavigationBar(
+internal fun ClassicNavigationBar(
     navigationItems: List<Screens>,
     currentRoute: String?,
     onItemClick: (Screens, Boolean) -> Unit,
@@ -421,7 +421,7 @@ fun AppNavigationBar(
 }
 
 @Composable
-private fun GlassHighlight(modifier: Modifier = Modifier) {
+internal fun GlassHighlight(modifier: Modifier = Modifier) {
     val highlightColor = MaterialTheme.colorScheme.onSurface
     val accentColor = MaterialTheme.colorScheme.primary
     Canvas(modifier) {

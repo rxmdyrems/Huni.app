@@ -18,6 +18,22 @@ data class ReleaseSummary(
 
 object ReleaseNotes {
     private val bundled: Map<String, ReleaseSummary> = mapOf(
+        "0.9.28" to ReleaseSummary(
+            versionName = "0.9.28",
+            title = "Clearer settings and new navigation",
+            summary = "Huni 0.9.28 merges Personalization into Appearance, adds new fonts and navigation styles, and fixes light-mode status bar icons.",
+            highlights = listOf(
+                "Appearance now groups Theme, Text and Layout in one place.",
+                "New fonts: Inter, Manrope and DM Sans, with Fredoka and System Sans kept.",
+                "New bottom navigation styles: Dock and Liquid Glass.",
+                "Smaller, centred setup loading screen without the wordmark.",
+            ),
+            fixes = listOf(
+                "Dark status bar icons in light mode across all screens.",
+                "Ported useful upstream Metrolist fixes.",
+            ),
+            fromBundledNotes = true,
+        ),
         "0.9.26" to ReleaseSummary(
             versionName = "0.9.26",
             title = "A fresh look for Huni",
