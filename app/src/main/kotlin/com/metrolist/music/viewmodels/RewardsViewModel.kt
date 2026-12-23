@@ -1,0 +1,22 @@
+package com.metrolist.music.viewmodels
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.metrolist.music.utils.RewardsRepository
+import com.metrolist.music.utils.RewardsSnapshot
+import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.stateIn
+
+@HiltViewModel
+class RewardsViewModel @Inject constructor(
+    rewardsRepository: RewardsRepository,
+) : ViewModel() {
+    val snapshot: StateFlow<RewardsSnapshot> = rewardsRepository.snapshot.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = RewardsSnapshot(),
+    )
+}

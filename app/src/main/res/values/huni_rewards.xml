@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="local_profile">Local profile</string>
+    <string name="profile_name_fallback">Music lover</string>
+    <string name="trophies_rewards">Trophies &amp; Rewards</string>
+    <string name="reward_points_balance">%1$d points</string>
+    <string name="reward_listening_streak">%1$d-day streak</string>
+    <string name="reward_current_streak">Current streak</string>
+    <string name="reward_best_streak">Best streak</string>
+    <string name="reward_days">%1$d days</string>
+    <string name="reward_next_trophy">Next trophy</string>
+    <string name="reward_trophy_progress">%1$d of %2$d days</string>
+    <string name="reward_all_trophies">Trophy collection</string>
+    <string name="reward_unlocked">Unlocked</string>
+    <string name="reward_locked">Locked</string>
+    <string name="reward_earned_points">+%1$d points</string>
+    <string name="reward_points_from_listening">Listening points</string>
+    <string name="reward_points_from_downloads">Download points</string>
+    <string name="reward_points_from_streaks">Streak bonuses</string>
+    <string name="reward_recent_activity">Recent rewards</string>
+    <string name="reward_no_activity">Your listening and download rewards will appear here.</string>
+    <string name="reward_trophy_unlocked_label">Trophy unlocked</string>
+    <string name="reward_category_listening">Listening</string>
+    <string name="reward_category_download">Download</string>
+    <string name="reward_category_streak">Streak bonus</string>
+    <string name="reward_category_trophy">Trophy</string>
+    <string name="reward_download_toast">Download reward: +%1$d points</string>
+    <string name="reward_progress_complete">All streak trophies unlocked</string>
+    <string name="reward_points_note">Points are in-app achievements and have no monetary value.</string>
+    <string name="trophy_first_listen">First listen</string>
+    <string name="trophy_requirement_first_listen">Qualify one listening session of at least 30 seconds.</string>
+    <string name="trophy_3_day">3-day streak</string>
+    <string name="trophy_requirement_3_day">Qualify listening on 3 consecutive local days.</string>
+    <string name="trophy_7_day">7-day streak</string>
+    <string name="trophy_requirement_7_day">Qualify listening on 7 consecutive local days.</string>
+    <string name="trophy_14_day">14-day streak</string>
+    <string name="trophy_requirement_14_day">Qualify listening on 14 consecutive local days.</string>
+    <string name="trophy_30_day">30-day streak</string>
+    <string name="trophy_requirement_30_day">Qualify listening on 30 consecutive local days.</string>
+    <string name="trophy_60_day">60-day streak</string>
+    <string name="trophy_requirement_60_day">Qualify listening on 60 consecutive local days.</string>
+    <string name="trophy_100_day">100-day streak</string>
+    <string name="trophy_requirement_100_day">Qualify listening on 100 consecutive local days.</string>
+    <string name="trophy_365_day">365-day streak</string>
+    <string name="trophy_requirement_365_day">Qualify listening on 365 consecutive local days.</string>
+    <string name="onboarding_photo_unavailable">That image could not be used. Please choose another photo.</string>
+</resources>

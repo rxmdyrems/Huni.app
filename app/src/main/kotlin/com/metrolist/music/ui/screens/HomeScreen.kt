@@ -9,6 +9,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -43,6 +44,7 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.Image
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -51,6 +53,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
@@ -177,6 +180,10 @@ import com.metrolist.music.ui.menu.YouTubeSongMenu
 import com.metrolist.music.ui.utils.SnapLayoutInfoProvider
 import com.metrolist.music.utils.isSpotifyId
 import com.metrolist.music.utils.UserAvatarImage
+import com.metrolist.music.utils.HuniTrophies
+import com.metrolist.music.utils.RewardsSnapshot
+import com.metrolist.music.utils.nextRewardTrophy
+import com.metrolist.music.utils.rewardTrophyProgress
 import com.metrolist.music.ui.utils.resize
 import com.metrolist.music.utils.joinByBullet
 import com.metrolist.music.utils.joinToArtistString
@@ -187,6 +194,7 @@ import com.metrolist.music.utils.rememberPreference
 import com.metrolist.music.utils.stripSpotifyPrefix
 import com.metrolist.music.viewmodels.CommunityPlaylistItem
 import com.metrolist.music.viewmodels.HomeViewModel
+import com.metrolist.music.viewmodels.RewardsViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -725,6 +733,8 @@ fun HomeScreen(
     val autoRadioQueue by rememberPreference(AutoRadioQueueKey, defaultValue = true)
     val profileName by rememberPreference(UserNameKey, defaultValue = "")
     val profileAvatar by rememberPreference(UserAvatarKey, defaultValue = "avatar_amber")
+    val rewardsViewModel: RewardsViewModel = hiltViewModel()
+    val rewards by rewardsViewModel.snapshot.collectAsStateWithLifecycle()
 
     LaunchedEffect(Unit) { viewModel.loadHomeData() }
 
@@ -1329,26 +1339,41 @@ fun HomeScreen(
                             .clip(RoundedCornerShape(24.dp))
                             .background(MaterialTheme.colorScheme.surfaceVariant)
                             .combinedClickable(onClick = { navController.navigate("settings/about") })
-                            .padding(horizontal = 18.dp, vertical = 14.dp),
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            HuniWordmark(fontSize = 24)
-                            Text(
-                                "Time to unwind, ${profileName.ifBlank { "Music lover" }}",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
                         UserAvatarImage(
                             avatarId = profileAvatar,
                             modifier = Modifier.size(48.dp).clip(CircleShape),
-                            contentDescription = "Your local profile avatar",
+                            contentDescription = stringResource(R.string.local_profile),
+                        )
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(
+                                stringResource(R.string.local_profile),
+                                style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Text(
+                                profileName.ifBlank { stringResource(R.string.profile_name_fallback) },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        Icon(
+                            painter = painterResource(R.drawable.arrow_forward),
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(20.dp),
                         )
                     }
+                }
+                item(key = "trophies_rewards") {
+                    HomeRewardsCard(rewards) { navController.navigate("rewards") }
                 }
                 item(key = "home_chips_row") {
                     ChipsRow(
@@ -2924,9 +2949,54 @@ fun HomeScreen(
                         }
                     }
                 }
+                item(key = "home_bottom_scroll_clearance") {
+                    Spacer(Modifier.height(24.dp))
+                }
             }
 
 
+        }
+    }
+}
+
+@Composable
+private fun HomeRewardsCard(rewards: RewardsSnapshot, onClick: () -> Unit) {
+    val nextTrophy = nextRewardTrophy(rewards) ?: HuniTrophies.all.last()
+    val progress = nextRewardTrophy(rewards)?.let { rewardTrophyProgress(rewards, it) } ?: 1f
+    Card(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).clickable(onClick = onClick),
+        shape = RoundedCornerShape(22.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+    ) {
+        Row(
+            Modifier.fillMaxWidth().padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Image(
+                painter = painterResource(nextTrophy.drawableRes),
+                contentDescription = stringResource(nextTrophy.titleRes),
+                modifier = Modifier.size(48.dp),
+            )
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                Text(stringResource(R.string.trophies_rewards), style = MaterialTheme.typography.titleSmall, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(stringResource(R.string.reward_points_balance, rewards.points), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(stringResource(R.string.reward_listening_streak, rewards.currentStreak), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                LinearProgressIndicator(
+                    progress = progress.coerceIn(0f, 1f),
+                    modifier = Modifier.fillMaxWidth(),
+                    color = MaterialTheme.colorScheme.primary,
+                    trackColor = MaterialTheme.colorScheme.surfaceVariant,
+                )
+            }
+            Icon(
+                painter = painterResource(R.drawable.arrow_forward),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(20.dp),
+            )
         }
     }
 }

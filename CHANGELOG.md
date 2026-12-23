@@ -1,6 +1,19 @@
 # Huni Changelog
 > Every notable change to Huni, newest first. New release-text emoji prefixes follow CONTRIBUTING.md.
 
+## v0.9.31 (2026-12-24)
+### ✨ New Features
+- ✨ Added a local Trophies & Rewards system with listening points, completed-download points, local-day streaks, milestone bonuses, categorized history, and duplicate-event protection.
+- ✨ Added eight original trophy illustrations for first listen and streak milestones, with an editable SVG collection, preview gallery, and ZIP.
+### 🎨 UI & Design
+- 🎨 Replaced the duplicate Home greeting card with a clickable Local Profile row and added a live Trophies & Rewards card and dedicated themed screen.
+- 🎨 Added additional Home bottom scroll clearance while retaining the existing player-aware insets.
+### 🐛 Bug Fixes
+- 🐛 Fixed first-time onboarding photo selection when no custom avatar file exists; failed or unsupported selections now show an error while keeping the Android Photo Picker and private avatar storage.
+### 🛠 Internal Changes
+- 🛠 Rewards persist locally, qualify listening after at least 30 seconds of actual playback, and reward only newly queued downloads that complete successfully.
+- 🛠 Bumped `versionName` to `0.9.31` and `versionCode` to `57`.
+
 ## v0.9.30 (2026-12-23)
 ### 🎨 UI & Design
 - 🎨 Reworked onboarding, profile presentation, mascots, avatars, loading state, update-notification prompt and launcher art in native Compose and Android vector drawables, following the Full redesign while retaining the existing wordmark and avatar choices.

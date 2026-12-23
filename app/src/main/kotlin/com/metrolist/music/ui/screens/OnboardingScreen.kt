@@ -136,31 +136,32 @@ fun OnboardingScreen(onFinished: () -> Unit) {
     val avatarId by avatarPreference
     var settingUp by remember { mutableStateOf(false) }
     var avatarSaving by remember { mutableStateOf(false) }
+    var photoSelectionError by rememberSaveable { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val avatarStore = remember(context) { AvatarStore(context.filesDir) }
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null && !avatarSaving) {
             avatarSaving = true
+            photoSelectionError = false
             val previousAvatarId = avatarId
             scope.launch(Dispatchers.IO) {
-                try {
-                    val previousPhoto = runCatching { avatarStore.snapshot() }.getOrNull() ?: return@launch
-                    val stored = runCatching {
-                        avatarStore.replace(uri) { context.contentResolver.openInputStream(it) }
-                    }.getOrDefault(false)
+                val saved = runCatching {
+                    val previousPhoto = avatarStore.snapshot()
+                    val stored = avatarStore.replace(uri) { context.contentResolver.openInputStream(it) }
                     if (stored) {
                         val nextAvatarId = AvatarStore.nextCustomAvatarId(
                             AvatarStore.fallbackPreset(previousAvatarId),
                             previousAvatarId,
                         )
-                        val persisted = runCatching {
-                            context.safeDataStoreEdit { it[UserAvatarKey] = nextAvatarId }
-                        }.getOrDefault(false)
+                        val persisted = context.safeDataStoreEdit { it[UserAvatarKey] = nextAvatarId }
                         if (!persisted) runCatching { avatarStore.restore(previousPhoto) }
-                    }
-                } finally {
-                    withContext(Dispatchers.Main) { avatarSaving = false }
+                        persisted
+                    } else false
+                }.getOrDefault(false)
+                withContext(Dispatchers.Main) {
+                    avatarSaving = false
+                    photoSelectionError = !saved
                 }
             }
         }
@@ -302,9 +303,11 @@ fun OnboardingScreen(onFinished: () -> Unit) {
                             else -> AvatarPage(
                                 selected = avatarId,
                                 enabled = !avatarSaving,
+                                photoSelectionError = photoSelectionError,
                                 onSelected = { selected ->
                                     if (selected != avatarId && !avatarSaving) {
                                         avatarSaving = true
+                                        photoSelectionError = false
                                         scope.launch(Dispatchers.IO) {
                                             val persisted = context.safeDataStoreEdit { it[UserAvatarKey] = selected }
                                             if (persisted) avatarStore.selectPreset()
@@ -313,7 +316,10 @@ fun OnboardingScreen(onFinished: () -> Unit) {
                                     }
                                 },
                                 onUpload = {
-                                    if (!avatarSaving) picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                                    if (!avatarSaving) {
+                                        photoSelectionError = false
+                                        picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                                    }
                                 },
                             )
                         }
@@ -393,7 +399,13 @@ private fun NamePage(name: String, greeting: String, onChange: (String) -> Unit)
 }
 
 @Composable
-private fun AvatarPage(selected: String, enabled: Boolean, onSelected: (String) -> Unit, onUpload: () -> Unit) {
+private fun AvatarPage(
+    selected: String,
+    enabled: Boolean,
+    photoSelectionError: Boolean,
+    onSelected: (String) -> Unit,
+    onUpload: () -> Unit,
+) {
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text("Pick your bird", style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
         Text(
@@ -432,6 +444,15 @@ private fun AvatarPage(selected: String, enabled: Boolean, onSelected: (String) 
         }
         OutlinedButton(enabled = enabled, onClick = onUpload, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
             Text("Upload a photo")
+        }
+        if (photoSelectionError) {
+            Text(
+                text = androidx.compose.ui.res.stringResource(R.string.onboarding_photo_unavailable),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
         if (!enabled) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {

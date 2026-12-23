@@ -25,6 +25,8 @@ import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.media.audiofx.AudioEffect
 import com.metrolist.music.playback.audio.VolumeNormalizationAudioProcessor
+import com.metrolist.music.utils.RewardPolicy
+import com.metrolist.music.utils.RewardsRepository
 import com.metrolist.music.utils.safeDataStoreEdit
 import android.net.ConnectivityManager
 import android.os.Binder
@@ -312,6 +314,9 @@ class MusicService :
 
     @Inject
     lateinit var downloadUtil: DownloadUtil
+
+    @Inject
+    lateinit var rewardsRepository: RewardsRepository
 
     @Inject
     lateinit var mediaLibrarySessionCallback: MediaLibrarySessionCallback
@@ -4947,6 +4952,20 @@ class MusicService :
     ) {
         val mediaItem = eventTime.timeline.getWindow(eventTime.windowIndex, Timeline.Window()).mediaItem
         val historyDurationMs = dataStore[HistoryDuration]?.times(1000f) ?: 30000f
+
+        if (playbackStats.totalPlayTimeMs >= RewardPolicy.MIN_LISTENING_DURATION_MS) {
+            scope.launch(Dispatchers.IO) {
+                runCatching {
+                    rewardsRepository.recordListening(
+                        songId = mediaItem.mediaId,
+                        songTitle = mediaItem.mediaMetadata.title?.toString().orEmpty(),
+                        playedDurationMillis = playbackStats.totalPlayTimeMs,
+                    )
+                }.onFailure { error ->
+                    Timber.tag(TAG).e(error, "Unable to record local listening reward")
+                }
+            }
+        }
 
         if (playbackStats.totalPlayTimeMs >= historyDurationMs &&
             !dataStore.get(PauseListenHistoryKey, false)

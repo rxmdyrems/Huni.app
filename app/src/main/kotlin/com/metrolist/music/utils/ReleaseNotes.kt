@@ -18,6 +18,21 @@ data class ReleaseSummary(
 
 object ReleaseNotes {
     private val bundled: Map<String, ReleaseSummary> = mapOf(
+        "0.9.31" to ReleaseSummary(
+            versionName = "0.9.31",
+            title = "Local rewards and photo profiles",
+            summary = "Huni 0.9.31 adds local listening rewards, streak trophies, and a working private profile-photo picker.",
+            highlights = listOf(
+                "Earn in-app points for qualifying listening and successfully completed offline downloads.",
+                "Track listening streaks, trophy milestones, categorized points, and recent activity locally.",
+                "Home now shows your Local Profile and a live Trophies & Rewards entry.",
+            ),
+            fixes = listOf(
+                "Fixed first-time photo selection when no previous custom avatar file exists; unsupported images now show a clear error.",
+                "Points are in-app achievements only and have no monetary value.",
+            ),
+            fromBundledNotes = true,
+        ),
         "0.9.29" to ReleaseSummary(
             versionName = "0.9.29",
             title = "In-app update fix",

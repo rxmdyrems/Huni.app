@@ -1144,6 +1144,7 @@ class MainActivity : FragmentActivity() {
                             Screens.Library.route -> R.string.filter_library
                             Screens.Reader.route -> R.string.reader
                             Screens.ListenTogether.route -> R.string.together
+                            "rewards" -> R.string.trophies_rewards
                             else -> null
                         }
                     }
