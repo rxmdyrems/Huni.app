@@ -171,7 +171,7 @@ private fun HuniCapsuleNavigationBar(
     val containerColor = if (pureBlack) Color.Black else scheme.surface
     val contentColor = if (pureBlack) Color.White else scheme.onSurface
     val selectedColor = scheme.primary
-    val outline = scheme.outline.copy(alpha = if (liquid) 0.55f else 0.42f)
+    val outline = scheme.outline.copy(alpha = if (liquid) 0.32f else 0.58f)
     val haptics = LocalHapticFeedback.current
     val viewConfiguration = LocalViewConfiguration.current
     val largeText = LocalDensity.current.fontScale > 1.35f
@@ -189,9 +189,9 @@ private fun HuniCapsuleNavigationBar(
     val labelAlpha = (1f - iconsOnlyAmount).coerceIn(0f, 1f)
     val capsuleHeight =
         if (largeText || slimNav) {
-            lerp(56.dp, 48.dp, collapseFraction)
+            lerp(56.dp, 48.dp, collapseFraction.coerceIn(0f, 1f))
         } else {
-            lerp(66.dp, 52.dp, collapseFraction)
+            lerp(66.dp, 52.dp, collapseFraction.coerceIn(0f, 1f))
         }
     val menuSize = capsuleHeight
     val selectedIndex = remember(currentRoute, navigationItems) {
@@ -214,7 +214,7 @@ private fun HuniCapsuleNavigationBar(
             BoxWithConstraints(
                 modifier = Modifier
                     .weight(1f)
-                    .padding(horizontal = lerp(0.dp, if (liquid) 10.dp else 18.dp, collapseFraction))
+                    .padding(horizontal = lerp(0.dp, if (liquid) 10.dp else 18.dp, collapseFraction.coerceIn(0f, 1f)))
                     .height(capsuleHeight)
                     .shadow(if (liquid) 24.dp else 18.dp, RoundedCornerShape(32.dp), clip = false)
                     .clip(RoundedCornerShape(32.dp))
@@ -222,17 +222,17 @@ private fun HuniCapsuleNavigationBar(
                         if (liquid) {
                             Brush.verticalGradient(
                                 listOf(
-                                    scheme.surface.copy(alpha = 0.58f),
-                                    scheme.surfaceVariant.copy(alpha = 0.78f),
-                                    containerColor.copy(alpha = 0.94f),
+                                    scheme.surface.copy(alpha = 0.34f),
+                                    scheme.surfaceVariant.copy(alpha = 0.56f),
+                                    containerColor.copy(alpha = 0.82f),
                                 ),
                             )
                         } else {
                             Brush.verticalGradient(
                                 listOf(
-                                    (if (pureBlack) Color(0xFF101010) else scheme.surface).copy(alpha = 0.88f),
-                                    scheme.surfaceVariant.copy(alpha = 0.94f),
-                                    containerColor.copy(alpha = 0.98f),
+                                    (if (pureBlack) Color(0xFF101010) else scheme.surface).copy(alpha = 0.84f),
+                                    scheme.surfaceVariant.copy(alpha = 0.92f),
+                                    containerColor.copy(alpha = 0.97f),
                                 ),
                             )
                         },
@@ -411,9 +411,9 @@ private fun HuniCapsuleNavigationBar(
                         if (liquid) {
                             Brush.verticalGradient(
                                 listOf(
-                                    scheme.surface.copy(alpha = 0.62f),
-                                    scheme.surfaceVariant.copy(alpha = 0.82f),
-                                    containerColor.copy(alpha = 0.95f),
+                                    scheme.surface.copy(alpha = 0.42f),
+                                    scheme.surfaceVariant.copy(alpha = 0.62f),
+                                    containerColor.copy(alpha = 0.88f),
                                 ),
                             )
                         } else {
