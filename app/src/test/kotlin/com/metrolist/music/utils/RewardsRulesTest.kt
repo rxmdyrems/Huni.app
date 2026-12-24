@@ -101,13 +101,35 @@ class RewardsRulesTest {
     }
 
     @Test
-    fun `recent rewards preview shows four items and expands to full history`() {
+    fun `recent rewards preview shows two items and expands to full history`() {
         val history = (1..7).map {
             RewardHistoryEntry("k$it", RewardCategory.LISTENING, it, it.toLong(), "Entry $it")
         }
-        assertEquals(listOf("k1", "k2", "k3", "k4"), recentRewardsForDisplay(history, false).map { it.eventKey })
+        assertEquals(2, RECENT_REWARDS_PREVIEW_COUNT)
+        assertEquals(listOf("k1", "k2"), recentRewardsForDisplay(history, false).map { it.eventKey })
         assertEquals(history, recentRewardsForDisplay(history, true))
-        assertEquals(3, recentRewardsForDisplay(history.take(3), false).size)
+        assertEquals(1, recentRewardsForDisplay(history.take(1), false).size)
+    }
+
+    @Test
+    fun `migration acknowledges old unlocks only once`() {
+        val oldUnlocks = setOf("first_listen", "streak_3")
+        assertEquals(oldUnlocks, RewardRules.trophiesToAcknowledgeOnMigration(oldUnlocks, alreadyMigrated = false))
+        assertTrue(RewardRules.trophiesToAcknowledgeOnMigration(oldUnlocks, alreadyMigrated = true).isEmpty())
+    }
+
+    @Test
+    fun `fresh install migration acknowledges nothing`() {
+        assertTrue(RewardRules.trophiesToAcknowledgeOnMigration(emptySet(), alreadyMigrated = false).isEmpty())
+    }
+
+    @Test
+    fun `onboarding points copy comes from the reward policy`() {
+        assertEquals(2, RewardPolicy.POINTS_PER_LISTENED_TRACK_PER_UTC_DAY)
+        assertEquals(10, RewardPolicy.POINTS_PER_SUCCESSFUL_DOWNLOAD)
+        assertEquals(30_000L, RewardPolicy.MIN_LISTENING_DURATION_MS)
+        assertEquals(8, RewardPolicy.streakMilestones.size)
+        assertTrue(RewardPolicy.streakMilestones.all { it in RewardPolicy.streakPoints })
     }
 
     @Test

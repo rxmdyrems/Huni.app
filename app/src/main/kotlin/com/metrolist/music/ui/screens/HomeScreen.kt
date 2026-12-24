@@ -126,8 +126,6 @@ import com.metrolist.music.constants.ShowPlayRandomButtonKey
 import com.metrolist.music.constants.ShowRecognizeButtonKey
 import com.metrolist.music.constants.SmallGridThumbnailHeight
 import com.metrolist.music.constants.ThumbnailCornerRadius
-import com.metrolist.music.constants.UserNameKey
-import com.metrolist.music.constants.UserAvatarKey
 import com.metrolist.music.db.entities.Album
 import com.metrolist.music.db.entities.Artist
 import com.metrolist.music.db.entities.LocalItem
@@ -179,7 +177,6 @@ import com.metrolist.music.ui.menu.YouTubePlaylistMenu
 import com.metrolist.music.ui.menu.YouTubeSongMenu
 import com.metrolist.music.ui.utils.SnapLayoutInfoProvider
 import com.metrolist.music.utils.isSpotifyId
-import com.metrolist.music.utils.UserAvatarImage
 import com.metrolist.music.ui.utils.resize
 import com.metrolist.music.utils.joinByBullet
 import com.metrolist.music.utils.joinToArtistString
@@ -726,8 +723,6 @@ fun HomeScreen(
     val innerTubeCookie by rememberPreference(InnerTubeCookieKey, "")
     val (randomizeHomeOrder) = rememberPreference(RandomizeHomeOrderKey, true)
     val autoRadioQueue by rememberPreference(AutoRadioQueueKey, defaultValue = true)
-    val profileName by rememberPreference(UserNameKey, defaultValue = "")
-    val profileAvatar by rememberPreference(UserAvatarKey, defaultValue = "avatar_amber")
 
     LaunchedEffect(Unit) { viewModel.loadHomeData() }
 
@@ -1130,7 +1125,7 @@ fun HomeScreen(
 
             if (!isSpotifyHomeOnly && explorePage?.moodAndGenres != null) list.add(HomeSection.MoodAndGenres)
 
-            if (randomizeHomeOrder) {
+            val ordered = if (randomizeHomeOrder) {
                 list.sortedByDescending { section ->
                     val sectionRandom = Random(randomSeed + section.id.hashCode())
 
@@ -1191,6 +1186,13 @@ fun HomeScreen(
                     }
                 }
             }
+            // Fixed leading order: Recently Played, then Speed Dial. The remaining sections keep
+            // their existing order.
+            val leading = buildList {
+                if (recentlyPlayed?.isNotEmpty() == true) add(HomeSection.RecentlyPlayed)
+                if (speedDialItems.isNotEmpty()) add(HomeSection.SpeedDial)
+            }
+            leading + ordered.filterNot { it in leading }
         }
 
 
@@ -1318,53 +1320,6 @@ fun HomeScreen(
                 state = lazylistState,
                 contentPadding = LocalPlayerAwareWindowInsets.current.asPaddingValues(),
             ) {
-                item(key = "huni_banner") {
-                    com.metrolist.music.ui.component.HuniMascotBanner(
-                        expression = if (isPlaying) com.metrolist.music.ui.component.HuniExpression.SINGING else com.metrolist.music.ui.component.HuniExpression.HAPPY,
-                        title = if (isPlaying) stringResource(R.string.home_banner_title_playing) else stringResource(R.string.home_banner_title_idle),
-                        subtitle = if (isPlaying) stringResource(R.string.home_banner_subtitle_playing) else stringResource(R.string.home_banner_subtitle_idle),
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                    )
-                }
-                item(key = "local_profile") {
-                    Row(
-                        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
-                            .clip(RoundedCornerShape(24.dp))
-                            .background(MaterialTheme.colorScheme.surfaceVariant)
-                            .combinedClickable(onClick = { navController.navigate("settings/about") })
-                            .padding(horizontal = 16.dp, vertical = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        UserAvatarImage(
-                            avatarId = profileAvatar,
-                            modifier = Modifier.size(48.dp).clip(CircleShape),
-                            contentDescription = stringResource(R.string.local_profile),
-                        )
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text(
-                                stringResource(R.string.local_profile),
-                                style = MaterialTheme.typography.titleMedium,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                            Text(
-                                profileName.ifBlank { stringResource(R.string.profile_name_fallback) },
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                        Icon(
-                            painter = painterResource(R.drawable.arrow_forward),
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(20.dp),
-                        )
-                    }
-                }
                 item(key = "home_chips_row") {
                     ChipsRow(
                         chips = listOf<Pair<com.metrolist.innertube.pages.HomePage.Chip?, String>>(null to "All") + (homePage?.chips?.map { it to it.title } ?: emptyList()),
@@ -2940,7 +2895,7 @@ fun HomeScreen(
                     }
                 }
                 item(key = "home_bottom_scroll_clearance") {
-                    Spacer(Modifier.height(24.dp))
+                    Spacer(Modifier.height(64.dp))
                 }
             }
 

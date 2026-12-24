@@ -222,17 +222,17 @@ private fun HuniCapsuleNavigationBar(
                         if (liquid) {
                             Brush.verticalGradient(
                                 listOf(
-                                    scheme.surface.copy(alpha = 0.34f),
-                                    scheme.surfaceVariant.copy(alpha = 0.56f),
-                                    containerColor.copy(alpha = 0.82f),
+                                    scheme.surface.copy(alpha = 0.90f),
+                                    scheme.surfaceVariant.copy(alpha = 0.95f),
+                                    containerColor,
                                 ),
                             )
                         } else {
                             Brush.verticalGradient(
                                 listOf(
-                                    (if (pureBlack) Color(0xFF101010) else scheme.surface).copy(alpha = 0.84f),
-                                    scheme.surfaceVariant.copy(alpha = 0.92f),
-                                    containerColor.copy(alpha = 0.97f),
+                                    (if (pureBlack) Color(0xFF101010) else scheme.surface).copy(alpha = 0.94f),
+                                    scheme.surfaceVariant.copy(alpha = 0.98f),
+                                    containerColor,
                                 ),
                             )
                         },
@@ -411,15 +411,15 @@ private fun HuniCapsuleNavigationBar(
                         if (liquid) {
                             Brush.verticalGradient(
                                 listOf(
-                                    scheme.surface.copy(alpha = 0.42f),
-                                    scheme.surfaceVariant.copy(alpha = 0.62f),
-                                    containerColor.copy(alpha = 0.88f),
+                                    scheme.surface.copy(alpha = 0.90f),
+                                    scheme.surfaceVariant.copy(alpha = 0.95f),
+                                    containerColor,
                                 ),
                             )
                         } else {
                             Brush.verticalGradient(
                                 listOf(
-                                    (if (pureBlack) Color(0xFF101010) else scheme.surface).copy(alpha = 0.88f),
+                                    (if (pureBlack) Color(0xFF101010) else scheme.surface).copy(alpha = 0.96f),
                                     containerColor,
                                 ),
                             )

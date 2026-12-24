@@ -5,6 +5,17 @@
 package com.metrolist.music.ui.component
 
 import androidx.annotation.DrawableRes
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -32,21 +43,41 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.metrolist.music.LocalOptionalPlayerConnection
 import com.metrolist.music.R
+import com.metrolist.music.ui.screens.rememberSystemAnimationsEnabled
 import com.metrolist.music.ui.theme.HuniBrandColors
+import kotlin.random.Random
+import kotlinx.coroutines.delay
 
 /**
  * Huni's distinct mascot illustrations, selected by the existing presentation states.
@@ -61,19 +92,159 @@ enum class HuniExpression(@DrawableRes val res: Int) {
     THUMBS_UP(R.drawable.huni_bird_thumbs_up),
 }
 
+private val HuniClosedEyeExpressions = setOf(
+    HuniExpression.SINGING,
+    HuniExpression.SLEEPING,
+    HuniExpression.CONCERNED,
+)
+
+private const val HUNI_IDLE_SLEEP_MS = 45_000L
+
+/**
+ * Layered, reusable Huni mascot. The body, eyes and beak come from the existing bird art as
+ * separate layers, so the still image matches the original drawables exactly. The same component
+ * handles blinking, singing, idle sleep, touch bounce, loading pulse and reduced-motion mode.
+ */
 @Composable
 fun HuniMascot(
     expression: HuniExpression,
     modifier: Modifier = Modifier,
     size: Dp = 96.dp,
     contentDescription: String? = null,
+    pulse: Boolean = false,
+    reactToPlayback: Boolean = true,
+    idleSleep: Boolean = true,
 ) {
-    Image(
-        painter = painterResource(expression.res),
-        contentDescription = contentDescription,
-        modifier = modifier.size(size).clip(RoundedCornerShape(28)),
-        contentScale = ContentScale.Fit,
-    )
+    val animationsEnabled = rememberSystemAnimationsEnabled()
+    val lifecycleOwner = LocalLifecycleOwner.current
+    var resumed by remember {
+        mutableStateOf(lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED))
+    }
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_RESUME -> resumed = true
+                Lifecycle.Event.ON_PAUSE, Lifecycle.Event.ON_STOP -> resumed = false
+                else -> Unit
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+    val animate = animationsEnabled && resumed
+
+    val playerConnection = LocalOptionalPlayerConnection.current
+    val isPlaying = if (reactToPlayback && playerConnection != null) {
+        playerConnection.isEffectivelyPlaying.collectAsStateWithLifecycle().value
+    } else {
+        false
+    }
+
+    var idleSleeping by remember { mutableStateOf(false) }
+    LaunchedEffect(isPlaying, idleSleep, reactToPlayback) {
+        idleSleeping = false
+        if (!reactToPlayback || !idleSleep || isPlaying) return@LaunchedEffect
+        delay(HUNI_IDLE_SLEEP_MS)
+        idleSleeping = true
+    }
+
+    var tapCount by remember { mutableIntStateOf(0) }
+    var surprised by remember { mutableStateOf(false) }
+    val bounce = remember { Animatable(1f) }
+    LaunchedEffect(tapCount) {
+        if (tapCount == 0) return@LaunchedEffect
+        if (!animate) return@LaunchedEffect
+        surprised = true
+        bounce.snapTo(1.10f)
+        bounce.animateTo(1f, spring(dampingRatio = 0.45f, stiffness = Spring.StiffnessMedium))
+        delay(350)
+        surprised = false
+    }
+
+    val effectiveExpression = when {
+        surprised -> HuniExpression.SURPRISED
+        reactToPlayback && isPlaying -> HuniExpression.SINGING
+        reactToPlayback && idleSleeping -> HuniExpression.SLEEPING
+        else -> expression
+    }
+    val closedEyes = effectiveExpression in HuniClosedEyeExpressions
+
+    // Blink only on open-eye art, every 3 to 6 seconds, and never while the screen is inactive.
+    val eyeScale = remember { Animatable(1f) }
+    LaunchedEffect(animate, closedEyes, effectiveExpression) {
+        eyeScale.snapTo(1f)
+        if (!animate || closedEyes) return@LaunchedEffect
+        while (true) {
+            delay(Random.nextLong(3000L, 6001L))
+            eyeScale.animateTo(0.08f, tween(durationMillis = 70))
+            eyeScale.animateTo(1f, tween(durationMillis = 90))
+        }
+    }
+
+    val singing = animate && effectiveExpression == HuniExpression.SINGING
+    val singAmount = if (singing) {
+        val transition = rememberInfiniteTransition(label = "huniSing")
+        transition.animateFloat(
+            initialValue = 0f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(tween(durationMillis = 520, easing = LinearEasing), RepeatMode.Reverse),
+            label = "huniSingAmount",
+        ).value
+    } else {
+        0f
+    }
+
+    val pulseAmount = if (animate && pulse) {
+        val transition = rememberInfiniteTransition(label = "huniPulse")
+        transition.animateFloat(
+            initialValue = 0f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(tween(durationMillis = 260), RepeatMode.Reverse),
+            label = "huniPulseAmount",
+        ).value
+    } else {
+        0f
+    }
+
+    val description = contentDescription
+    val scale = bounce.value * (1f + 0.06f * pulseAmount)
+    Box(
+        modifier = modifier
+            .size(size)
+            .clip(RoundedCornerShape(28))
+            .pointerInput(Unit) { detectTapGestures(onTap = { if (animate) tapCount++ }) }
+            .semantics { if (description != null) this.contentDescription = description }
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+                translationY = -(size.toPx() * 0.035f) * singAmount
+            },
+    ) {
+        Image(
+            painter = painterResource(R.drawable.huni_bird_body),
+            contentDescription = null,
+            modifier = Modifier.fillMaxSize(),
+            contentScale = ContentScale.Fit,
+        )
+        Image(
+            painter = painterResource(if (closedEyes) R.drawable.huni_bird_eyes_closed else R.drawable.huni_bird_eyes_open),
+            contentDescription = null,
+            modifier = Modifier.fillMaxSize().graphicsLayer {
+                scaleY = eyeScale.value
+                transformOrigin = TransformOrigin(0.5f, 0.55f)
+            },
+            contentScale = ContentScale.Fit,
+        )
+        Image(
+            painter = painterResource(R.drawable.huni_bird_beak),
+            contentDescription = null,
+            modifier = Modifier.fillMaxSize().graphicsLayer {
+                scaleY = 1f - 0.55f * singAmount
+                transformOrigin = TransformOrigin(0.5f, 0.64f)
+            },
+            contentScale = ContentScale.Fit,
+        )
+    }
 }
 
 /** Huni wordmark image with the orange music note accent. */

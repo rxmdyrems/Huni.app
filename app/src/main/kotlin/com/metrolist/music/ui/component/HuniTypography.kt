@@ -14,7 +14,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -45,27 +47,45 @@ fun HuniWordmark(greeting: String, name: String) {
             painter = painterResource(R.drawable.huni_wordmark),
             contentDescription = "Huni",
             modifier = Modifier
-                .height(32.dp)
+                .height(26.dp)
                 .aspectRatio(2172f / 724f),
             contentScale = ContentScale.Fit,
         )
-        Row(modifier = Modifier.fillMaxWidth()) {
-            Text(
-                text = "$greeting, ",
-                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                softWrap = false,
-            )
-            Text(
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            GreetingLine(text = "$greeting, ", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            GreetingLine(
                 text = name,
-                modifier = Modifier.weight(1f),
-                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                softWrap = false,
-                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
             )
         }
     }
+}
+
+/** Single-line greeting text that shrinks just enough to avoid clipping or overlap. */
+@Composable
+private fun GreetingLine(
+    text: String,
+    color: Color,
+    modifier: Modifier = Modifier,
+) {
+    var fontSize by remember(text) { mutableIntStateOf(13) }
+    Text(
+        text = text,
+        modifier = modifier,
+        style = MaterialTheme.typography.bodyMedium.copy(
+            fontSize = fontSize.sp,
+            lineHeight = (fontSize * 1.2f).sp,
+        ),
+        color = color,
+        maxLines = 1,
+        softWrap = false,
+        overflow = TextOverflow.Ellipsis,
+        onTextLayout = { result ->
+            if (result.didOverflowWidth && fontSize > 8) fontSize -= 1
+        },
+    )
 }

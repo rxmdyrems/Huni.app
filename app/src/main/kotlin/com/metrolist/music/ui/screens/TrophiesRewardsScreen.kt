@@ -73,6 +73,7 @@ fun TrophiesRewardsScreen(
     val progress = nextTrophy?.let { rewardTrophyProgress(rewards, it) } ?: 1f
     var selectedTrophy by remember { mutableStateOf<TrophyDefinition?>(null) }
     var previewTrophy by remember { mutableStateOf<TrophyDefinition?>(null) }
+    var showPreviewPicker by remember { mutableStateOf(false) }
 
     Column(Modifier.fillMaxSize()) {
     TopAppBar(
@@ -155,7 +156,7 @@ fun TrophiesRewardsScreen(
         }
         if (BuildConfig.DEBUG) {
             item(key = "rewards_debug_preview") {
-                TextButton(onClick = { previewTrophy = nextTrophy ?: HuniTrophies.all.last() }) {
+                TextButton(onClick = { showPreviewPicker = true }) {
                     Text(stringResource(R.string.reward_preview_celebration))
                 }
             }
@@ -173,6 +174,12 @@ fun TrophiesRewardsScreen(
         AchievementCelebrationOverlay(
             trophy = trophy,
             onDismiss = { previewTrophy = null },
+        )
+    }
+    if (BuildConfig.DEBUG && showPreviewPicker) {
+        DebugMedalPreviewDialog(
+            onDismiss = { showPreviewPicker = false },
+            onPreview = { previewTrophy = it },
         )
     }
     }

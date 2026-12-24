@@ -234,9 +234,9 @@ internal fun ClassicNavigationBar(
                         if (glassStyle) {
                             Brush.verticalGradient(
                                 listOf(
-                                    scheme.surface.copy(alpha = 0.72f),
-                                    glassBase.copy(alpha = 0.88f),
-                                    containerColor.copy(alpha = 0.96f),
+                                    scheme.surface.copy(alpha = 0.94f),
+                                    glassBase.copy(alpha = 0.98f),
+                                    containerColor,
                                 ),
                             )
                         } else {
@@ -389,7 +389,7 @@ internal fun ClassicNavigationBar(
                     .background(
                         if (glassStyle) {
                             Brush.verticalGradient(
-                                listOf(scheme.surface.copy(alpha = 0.72f), glassBase.copy(alpha = 0.88f), containerColor.copy(alpha = 0.96f)),
+                                listOf(scheme.surface.copy(alpha = 0.94f), glassBase.copy(alpha = 0.98f), containerColor),
                             )
                         } else {
                             Brush.verticalGradient(listOf(containerColor, containerColor))

@@ -86,8 +86,8 @@ fun SettingsScreen(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 com.metrolist.music.ui.component.HuniMascot(
                     expression = if (BuildConfig.UPDATER_AVAILABLE && latestVersionCode > BuildConfig.VERSION_CODE)
-                        com.metrolist.music.ui.component.HuniExpression.HAPPY
-                    else com.metrolist.music.ui.component.HuniExpression.SINGING,
+                        com.metrolist.music.ui.component.HuniExpression.THUMBS_UP
+                    else com.metrolist.music.ui.component.HuniExpression.HAPPY,
                     size = 76.dp,
                 )
                 Spacer(Modifier.width(12.dp))
@@ -110,6 +110,7 @@ fun SettingsScreen(
 
         // Appearance Section (theme, text and layout live together)
         Material3SettingsGroup(
+            title = stringResource(R.string.settings_section_appearance),
             items = listOf(
                 Material3SettingsItem(
                     icon = painterResource(R.drawable.tune),

@@ -4,68 +4,30 @@ import android.animation.ValueAnimator
 import android.content.Context
 import android.os.Build
 import android.provider.Settings
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import kotlin.math.sin
-
-@Composable
-fun WavySetupLoader(modifier: Modifier = Modifier, animate: Boolean = true) {
-    val phase = if (animate) {
-        val transition = rememberInfiniteTransition(label = "huni_setup_wave")
-        val animatedPhase by transition.animateFloat(
-            initialValue = 0f,
-            targetValue = (Math.PI * 2).toFloat(),
-            animationSpec = infiniteRepeatable(tween(1500), RepeatMode.Restart),
-            label = "wave_phase",
-        )
-        animatedPhase
-    } else {
-        0f
-    }
-    val primary = MaterialTheme.colorScheme.primary
-    val secondary = MaterialTheme.colorScheme.tertiary
-    Canvas(modifier.size(width = 56.dp, height = 30.dp).then(modifier).semantics { contentDescription = "Loading" }) {
-        val center = size.height / 2f
-        val amplitude = size.height * .22f
-        val cycles = 1.7f
-        for ((index, color) in listOf(primary, secondary).withIndex()) {
-            val path = Path()
-            val offset = index * 1.2f
-            for (step in 0..48) {
-                val x = size.width * step / 48f
-                val angle = (x / size.width * cycles * Math.PI * 2).toFloat() + phase + offset
-                val y = center + sin(angle) * amplitude
-                if (step == 0) path.moveTo(x, y) else path.lineTo(x, y)
-            }
-            drawPath(path, color.copy(alpha = if (index == 0) .95f else .65f), style = Stroke(width = 3.dp.toPx()))
-        }
-    }
-}
+import com.metrolist.music.R
+import com.metrolist.music.ui.component.HuniExpression
+import com.metrolist.music.ui.component.HuniMascot
+import kotlinx.coroutines.delay
 
 @Composable
 fun rememberSystemAnimationsEnabled(): Boolean {
@@ -88,29 +50,41 @@ private fun systemAnimationsEnabled(context: Context): Boolean {
     return systemAllowsAnimations && animatorScale > 0f && transitionScale > 0f
 }
 
+private val SetupExpressions = listOf(
+    HuniExpression.CURIOUS,
+    HuniExpression.HAPPY,
+    HuniExpression.SINGING,
+)
+
+/** Plain setup screen shown after onboarding: one pulsing mascot and one short line. */
 @Composable
 fun FirstRunSetupContent(
-    step: Int,
     animationsEnabled: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    val message = when (step.coerceIn(0, 2)) {
-        0 -> "Setting things up…"
-        1 -> "Almost done…"
-        else -> "Welcome to Huni"
+    var expressionIndex by remember { mutableIntStateOf(0) }
+    LaunchedEffect(animationsEnabled) {
+        if (!animationsEnabled) return@LaunchedEffect
+        while (true) {
+            delay(900)
+            expressionIndex = (expressionIndex + 1) % SetupExpressions.size
+        }
     }
     Column(
         modifier = modifier.fillMaxSize().padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp, androidx.compose.ui.Alignment.CenterVertically),
-        horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        com.metrolist.music.ui.component.HuniMascot(
-            expression = com.metrolist.music.ui.component.HuniExpression.SINGING,
-            size = 112.dp,
+        HuniMascot(
+            expression = SetupExpressions[expressionIndex],
+            size = 128.dp,
+            pulse = animationsEnabled,
+            reactToPlayback = false,
+            idleSleep = false,
         )
-        WavySetupLoader(animate = animationsEnabled)
+        Spacer(Modifier.height(2.dp))
         Text(
-            message,
+            text = stringResource(R.string.onboarding_setup_message),
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,

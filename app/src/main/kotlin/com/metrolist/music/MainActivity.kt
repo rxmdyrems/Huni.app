@@ -1157,6 +1157,7 @@ class MainActivity : FragmentActivity() {
                 var openSettingsAfterAccountClose by remember { mutableStateOf(false) }
                 val homeGreeting = rememberSaveable { chooseHomeGreeting() }
                 val profileName by rememberPreference(UserNameKey, defaultValue = "")
+                val profileAvatar by rememberPreference(com.metrolist.music.constants.UserAvatarKey, defaultValue = "avatar_amber")
 
                 val pauseListenHistory by rememberPreference(PauseListenHistoryKey, defaultValue = false)
                 val eventCount by database.eventCount().collectAsStateWithLifecycle(initialValue = 0)
@@ -1179,6 +1180,7 @@ class MainActivity : FragmentActivity() {
                     LocalBottomSheetPageState provides bottomSheetPageState,
                     LocalContentColor provides if (pureBlack) Color.White else contentColorFor(MaterialTheme.colorScheme.surface),
                     LocalPlayerConnection provides playerConnection,
+                    LocalOptionalPlayerConnection provides playerConnection,
                     LocalPlayerAwareWindowInsets provides playerAwareWindowInsets,
                     LocalDownloadUtil provides downloadUtil,
                     LocalShimmerTheme provides ShimmerTheme,
@@ -1256,6 +1258,16 @@ class MainActivity : FragmentActivity() {
                                                     Icon(
                                                         painter = painterResource(R.drawable.group_outlined),
                                                         contentDescription = stringResource(R.string.together),
+                                                    )
+                                                }
+                                            }
+
+                                            if (navBackStackEntry?.destination?.route == Screens.Home.route) {
+                                                IconButton(onClick = { navController.navigate("settings/about") }) {
+                                                    com.metrolist.music.utils.UserAvatarImage(
+                                                        avatarId = profileAvatar,
+                                                        modifier = Modifier.size(32.dp).clip(CircleShape),
+                                                        contentDescription = stringResource(R.string.local_profile),
                                                     )
                                                 }
                                             }
@@ -1863,6 +1875,7 @@ class MainActivity : FragmentActivity() {
 val LocalDatabase = staticCompositionLocalOf<MusicDatabase> { error("No database provided") }
 val LocalNavController = staticCompositionLocalOf<NavController> { error("No NavController provided") }
 val LocalPlayerConnection = staticCompositionLocalOf<PlayerConnection?> { error("No PlayerConnection provided") }
+val LocalOptionalPlayerConnection = staticCompositionLocalOf<PlayerConnection?> { null }
 val LocalPlayerAwareWindowInsets = compositionLocalOf<WindowInsets> { error("No WindowInsets provided") }
 val LocalDownloadUtil = staticCompositionLocalOf<DownloadUtil> { error("No DownloadUtil provided") }
 val LocalSyncUtils = staticCompositionLocalOf<SyncUtils> { error("No SyncUtils provided") }

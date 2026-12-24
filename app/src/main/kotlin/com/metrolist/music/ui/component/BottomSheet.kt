@@ -64,6 +64,7 @@ fun BottomSheet(
     onDismiss: (() -> Unit)? = null,
     collapsedContent: @Composable BoxScope.() -> Unit,
     isExpandable: Boolean = true,
+    fadeContentWithProgress: Boolean = true,
     content: @Composable BoxScope.() -> Unit,
 ) {
     val density = LocalDensity.current
@@ -136,18 +137,31 @@ fun BottomSheet(
                 modifier = Modifier
                     .fillMaxSize()
                     .graphicsLayer {
-                        alpha = ((state.progress - 0.15f) * 4).coerceIn(0f, 1f)
+                        alpha = if (fadeContentWithProgress) {
+                            ((state.progress - 0.15f) * 4).coerceIn(0f, 1f)
+                        } else {
+                            1f
+                        }
                     },
                 content = content
             )
         }
 
-        if (!state.isExpanded && (onDismiss == null || !state.isDismissed)) {
+        val showCollapsed = if (fadeContentWithProgress) {
+            !state.isExpanded && (onDismiss == null || !state.isDismissed)
+        } else {
+            state.isCollapsed
+        }
+        if (showCollapsed) {
             Box(
                 modifier =
                 Modifier
                     .graphicsLayer {
-                        alpha = 1f - (state.progress * 4).coerceAtMost(1f)
+                        alpha = if (fadeContentWithProgress) {
+                            1f - (state.progress * 4).coerceAtMost(1f)
+                        } else {
+                            1f
+                        }
                     }.clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,

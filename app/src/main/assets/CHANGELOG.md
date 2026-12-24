@@ -1,6 +1,22 @@
 # Huni Changelog
 > Every notable change to Huni, newest first. New release-text emoji prefixes follow CONTRIBUTING.md.
 
+## v0.9.33 (2026-12-24)
+### ✨ New Features
+- ✨ Recent rewards on the Achievement Roadmap is now a bottom sheet above the mini player. It starts collapsed with a drag handle, the title and only the latest two rewards. Swipe up or tap the header to see the full history. Swipe down or Back collapses it. With no rewards it shows one short line.
+- ✨ Added a "Listen, earn, collect" page after Welcome in onboarding. It shows the real point values and streak rules from the reward code, plus a row of all eight medals. Page dots and Back, Next and Skip controls are updated for the new page.
+- ✨ Added interactive mascots. The bird is now built from separate body, eye and beak layers with the same art. It blinks every 3 to 6 seconds, sings and bobs while music plays, sleeps after a while when paused, bounces with a surprised face on tap, pulses like a heartbeat during setup, and shows a still image when system animations are off.
+### 🎨 UI & Design
+- 🎨 Removed the large banner and the separate Local profile card from Home. A small avatar button in the Home header, at the far right, opens the same profile page.
+- 🎨 Home now orders content as: header, category chips, Jump back in, Recently Played, Speed dial, then the rest unchanged. Added more bottom space and a more opaque navigation bar so titles do not show through the Home, Search and Library bar.
+- 🎨 Added the "Look and feel" section header to Appearance in Settings, styled like "Player & content". Centered the Huni colour label under its orange circle like the other colour labels.
+- 🎨 Simplified the loading screen after onboarding: plain background, centered mascot and one line "Setting things up...".
+### 🐛 Bug Fixes
+- 🐛 Fixed a race where a brand-new user's first medal could be marked as already seen by the one-time acknowledgment migration. The migration now runs before any new unlock is recorded. Old medals from earlier versions still do not replay.
+### 🛠 Internal Changes
+- 🛠 Added a debug-only medal preview picker that shows any medal celebration without changing stored rewards, points, streaks or history.
+- 🛠 Bumped `versionName` to `0.9.33` and `versionCode` to `59`.
+
 ## v0.9.32 (2026-12-23)
 ### ✨ New Features
 - ✨ Rebuilt the Achievement Roadmap as a native vertical winding path for all eight milestones: First Listen and the 3, 7, 14, 30, 60, 100 and 365-day streaks. Medals sit on the left and cards on the right. The roadmap opens near the current or next milestone and shows a complete state when every medal is earned.

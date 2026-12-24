@@ -66,7 +66,7 @@ data class HuniPalette(
 )
 
 val HuniPalettes = listOf(
-    HuniPalette("huni", "Huni Orange", HuniBrandColors.WarmOrange, HuniBrandColors.WarmOrangeDeep, HuniBrandColors.DeepCharcoal, HuniBrandColors.CharcoalSurface, HuniBrandColors.CharcoalRaised, HuniBrandColors.LightBackground, HuniBrandColors.CreamRaised),
+    HuniPalette("huni", "Huni", HuniBrandColors.WarmOrange, HuniBrandColors.WarmOrangeDeep, HuniBrandColors.DeepCharcoal, HuniBrandColors.CharcoalSurface, HuniBrandColors.CharcoalRaised, HuniBrandColors.LightBackground, HuniBrandColors.CreamRaised),
     HuniPalette("amber", "Amber", Color(0xFFFFB84D), Color(0xFFB36B00), Color(0xFF16121C), Color(0xFF211B2A), Color(0xFF2C2437), Color(0xFFFBF8FC), Color(0xFFF1EAF6)),
     HuniPalette("violet", "Violet", Color(0xFFB79CFF), Color(0xFF6B3FE0), Color(0xFF14111F), Color(0xFF1E1A2E), Color(0xFF2A2440), Color(0xFFF9F7FE), Color(0xFFEEE9FB)),
     HuniPalette("green", "Green", Color(0xFF6FD98B), Color(0xFF1E7A3C), Color(0xFF0F1A14), Color(0xFF17251C), Color(0xFF213227), Color(0xFFF6FBF7), Color(0xFFE6F3EA)),
