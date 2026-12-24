@@ -108,15 +108,9 @@ fun SettingsScreen(
             }
         }
 
-        // User Interface Section
+        // Appearance Section (theme, text and layout live together)
         Material3SettingsGroup(
-            title = stringResource(R.string.settings_section_ui),
             items = listOf(
-                Material3SettingsItem(
-                    icon = painterResource(R.drawable.palette),
-                    title = { Text(stringResource(R.string.personalization), maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) },
-                    onClick = { navController.navigate("settings/personalization") }
-                ),
                 Material3SettingsItem(
                     icon = painterResource(R.drawable.tune),
                     title = { Text(stringResource(R.string.appearance), maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) },
@@ -274,9 +268,9 @@ fun SettingsScreen(
                 )
                 if (BuildConfig.UPDATER_AVAILABLE && latestVersionCode > BuildConfig.VERSION_CODE) {
                     val releaseInfo = Updater.getCachedLatestRelease()
-                    val downloadUrl = releaseInfo?.let { Updater.getDownloadUrlForCurrentVariant(it) }
+                    val matchingAsset = releaseInfo?.let { Updater.selectAssetForCurrentDevice(it) }
 
-                    if (downloadUrl != null) {
+                    if (matchingAsset != null) {
                         add(
                             Material3SettingsItem(
                                 icon = painterResource(R.drawable.update),
@@ -293,7 +287,7 @@ fun SettingsScreen(
                                     )
                                 },
                                 showBadge = true,
-                                onClick = { uriHandler.openUri(downloadUrl) }
+                                onClick = { navController.navigate("settings/updater") }
                             )
                         )
                     }

@@ -7,6 +7,7 @@ package com.metrolist.music.playback
 
 import android.content.Context
 import android.net.ConnectivityManager
+import android.widget.Toast
 import androidx.core.content.getSystemService
 import androidx.core.net.toUri
 import androidx.media3.database.DatabaseProvider
@@ -33,11 +34,13 @@ import com.metrolist.music.db.entities.AlbumEntity
 import com.metrolist.music.db.entities.FormatEntity
 import com.metrolist.music.db.entities.Song
 import com.metrolist.music.db.entities.SongEntity
+import com.metrolist.music.R
 import com.metrolist.music.di.DownloadCache
 import com.metrolist.music.di.PlayerCache
 import com.metrolist.music.models.MediaMetadata
 import com.metrolist.music.models.toMediaMetadata
 import com.metrolist.music.utils.InnerTubeXPlayer
+import com.metrolist.music.utils.RewardsRepository
 import com.metrolist.music.utils.enumPreference
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
@@ -54,6 +57,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
+import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import timber.log.Timber
 import java.io.IOException
@@ -71,6 +75,7 @@ constructor(
     val databaseProvider: DatabaseProvider,
     @DownloadCache val downloadCache: Cache,
     @PlayerCache val playerCache: Cache,
+    private val rewardsRepository: RewardsRepository,
 ) {
     private val TAG = "DownloadUtil"
     private val connectivityManager = context.getSystemService<ConnectivityManager>()!!
@@ -258,12 +263,26 @@ constructor(
                                 Download.STATE_COMPLETED -> {
                                     removeFromPlayerCache(download.request.id)
                                     database.updateDownloadedInfo(download.request.id, true, LocalDateTime.now())
+                                    val result = rewardsRepository.recordSuccessfulDownload(
+                                        songId = download.request.id,
+                                        songTitle = String(download.request.data, Charsets.UTF_8),
+                                    )
+                                    if (result.pointsAwarded > 0) {
+                                        withContext(Dispatchers.Main) {
+                                            Toast.makeText(
+                                                context,
+                                                context.getString(R.string.reward_download_toast, result.pointsAwarded),
+                                                Toast.LENGTH_LONG,
+                                            ).show()
+                                        }
+                                    }
                                 }
                                 Download.STATE_FAILED,
-                                Download.STATE_STOPPED,
                                 Download.STATE_REMOVING -> {
+                                    rewardsRepository.clearPendingDownload(download.request.id)
                                     database.updateDownloadedInfo(download.request.id, false, null)
                                 }
+                                Download.STATE_STOPPED -> database.updateDownloadedInfo(download.request.id, false, null)
                                 else -> {
                                 }
                             }
@@ -276,6 +295,7 @@ constructor(
                     ) {
                         val downloadId = download.request.id
                         songUrlCache.invalidate(downloadId)
+                        scope.launch { rewardsRepository.clearPendingDownload(downloadId) }
 
                         runCatching {
                             database.updateDownloadedInfo(downloadId, false, null)
@@ -356,12 +376,19 @@ constructor(
                         .setCustomCacheKey(mediaMetadata.id)
                         .setData(mediaMetadata.title.toByteArray())
                         .build()
-                DownloadService.sendAddDownload(
-                    context,
-                    ExoDownloadService::class.java,
-                    request,
-                    false,
-                )
+                rewardsRepository.markDownloadPending(mediaMetadata.id)
+                try {
+                    DownloadService.sendAddDownload(
+                        context,
+                        ExoDownloadService::class.java,
+                        request,
+                        false,
+                    )
+                } catch (error: Exception) {
+                    rewardsRepository.clearPendingDownload(mediaMetadata.id)
+                    Timber.tag(TAG).e(error, "Unable to queue download for ${mediaMetadata.id}")
+                    return@withPermit
+                }
 
                 val albumArtwork = database.getSongByIdBlocking(mediaMetadata.id)?.album?.thumbnailUrl
                 downloadArtworkUrls(mediaMetadata.thumbnailUrl, albumArtwork).forEach { artworkUrl ->

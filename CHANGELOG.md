@@ -1,6 +1,85 @@
 # Huni Changelog
 > Every notable change to Huni, newest first. New release-text emoji prefixes follow CONTRIBUTING.md.
 
+## v0.9.32 (2026-12-23)
+### ✨ New Features
+- ✨ Rebuilt the Achievement Roadmap as a native vertical winding path for all eight milestones: First Listen and the 3, 7, 14, 30, 60, 100 and 365-day streaks. Medals sit on the left and cards on the right. The roadmap opens near the current or next milestone and shows a complete state when every medal is earned.
+- ✨ Milestones now show three clear states: unlocked medals are full colour with an Unlocked pill; the current milestone has an orange ring, a Current pill and progress toward its existing requirement; locked medals are grey with a lock and a Locked pill. Tapping a medal explains its requirement, status, progress, remaining days and bonus points.
+- ✨ Recent Rewards now sits inside the roadmap. It shows the latest four entries by default, can be dragged or tapped to expand, and expands to the full local reward history.
+- ✨ Added a compact trophy button to the Home top bar. It opens the roadmap and shows an attention dot when a new unlocked achievement is not acknowledged yet. Removed the large Trophies & Rewards card from Home.
+- ✨ Added a one-time welcome message for the roadmap on the first launch after the upgrade. Its acknowledgment is stored locally.
+- ✨ Replaced the eight old trophies with the new official medal artwork. The original SVG files stay in the project unchanged, and each medal now uses a faithful Android vector drawable with gradients, transparency and locked-state greyscale.
+- ✨ A new medal shows a celebration popup with the real medal, name, description and bonus points. Each celebration is acknowledged locally and shows only once.
+### 🎨 UI & Design
+- 🎨 Restored the v0.9.31 presentation for bottom sheets, bottom menus, the photo picker, the changelog sheet and all dialogs. Real centered dialogs keep at least 24 dp of space on each side.
+- 🎨 Rewrote the medal details modal as a centered floating card with a 120 dp medal (greyscale with a lock when locked) and an orange "Done" button.
+- 🎨 Added a fixed top bar with a back arrow and the title "Points & Trophies" to the points page, and removed the blank gap above the points card.
+### 🐛 Bug Fixes
+- 🐛 Fixed a crash when opening song information and other content that contains a list inside a sheet or dialog. The shared modal no longer adds a second vertical scroll around content that already scrolls.
+- 🐛 Fixed the day counter showing "1 days"; it now shows "1 day".
+- 🐛 Medals already unlocked on v0.9.31 are marked as acknowledged during the update, so they do not replay as new. Points, streaks, medals, history and reward rules are unchanged.
+### 🛠 Internal Changes
+- 🛠 Added local acknowledgment records for medal celebrations and the one-time roadmap introduction. Existing listening (30 seconds), 20-hour streak, queued-download and deduplication rules are unchanged.
+- 🛠 Bumped `versionName` to `0.9.32` and `versionCode` to `58`.
+
+## v0.9.31 (2026-12-24)
+### ✨ New Features
+- ✨ Added a local Trophies & Rewards system with listening points, completed-download points, local-day streaks, milestone bonuses, categorized history, and duplicate-event protection.
+- ✨ Added eight original trophy illustrations for first listen and streak milestones, with an editable SVG collection, preview gallery, and ZIP.
+### 🎨 UI & Design
+- 🎨 Replaced the duplicate Home greeting card with a clickable Local Profile row and added a live Trophies & Rewards card and dedicated themed screen.
+- 🎨 Added additional Home bottom scroll clearance while retaining the existing player-aware insets.
+### 🐛 Bug Fixes
+- 🐛 Fixed first-time onboarding photo selection when no custom avatar file exists; failed or unsupported selections now show an error while keeping the Android Photo Picker and private avatar storage.
+### 🛠 Internal Changes
+- 🛠 Rewards persist locally, qualify listening after at least 30 seconds of actual playback, and reward only newly queued downloads that complete successfully.
+- 🛠 Bumped `versionName` to `0.9.31` and `versionCode` to `57`.
+
+## v0.9.30 (2026-12-23)
+### 🎨 UI & Design
+- 🎨 Reworked onboarding, profile presentation, mascots, avatars, loading state, update-notification prompt and launcher art in native Compose and Android vector drawables, following the Full redesign while retaining the existing wordmark and avatar choices.
+### 🛠 Internal Changes
+- 🛠 Removed the “All set” onboarding step and artificial setup delays; the notification rationale now appears at the first eligible update availability.
+- 🛠 Added stable identities to dynamic Home content and moved featured-podcast extraction off the main thread; reduced Daily Discover thumbnail decode size.
+- 🛠 Bumped `versionName` to `0.9.30` and `versionCode` to `56`.
+
+## v0.9.29 (2026-12-23)
+### 🐛 Bug Fixes
+- 🐛 Fixed the in-app update install failing with “Need to declare android.permission.REQUEST_INSTALL_PACKAGES”. Huni now declares the permission it needs to open Android's install screen.
+### 🛠 Internal Changes
+- 🛠 Bumped `versionName` to `0.9.29` and `versionCode` to `55`.
+- 🛠 Removed the install-packages permission from the IzzyOnDroid build, since that build leaves updates to the store.
+
+## v0.9.28 (2026-12-22)
+### ✨ New Features
+- ✨ Added two bottom navigation styles in Appearance → Layout: Dock (compact floating frosted dock with labels) and Liquid Glass (glass capsule with glossy rim, refraction highlights and a sliding lens). Both keep the current tabs, icons, three-dot menu and mini-player spacing.
+- ✨ Added Inter, Manrope and DM Sans fonts with their OFL licence files. Removed Serif, Monospace and BBH Bartle; saved users of those fonts move to Fredoka.
+### 🎨 UI & Design
+- 🎨 Merged Personalization into Appearance and grouped its options under Theme, Text and Layout. Removed the Personalization row and the Interface heading; old links open Appearance.
+- 🎨 Made font rows one line, shortened the font preview, removed extra helper text, and matched weight choices to the four bundled weights of every font.
+- 🎨 Removed the Huni wordmark from the post-setup loading screen and centred the mascot, a smaller wave and the status text as one compact group with 16dp spacing.
+### 🐛 Bug Fixes
+- 🐛 Fixed white status bar icons on light cream screens: all dark-mode fallbacks now match, the player restores the app theme on collapse, and the theme re-applies when returning to the app.
+### 🛠 Internal Changes
+- 🛠 Ported useful Metrolist upstream fixes on a separate branch (`ref/metrolist-upstream-legacy`): OpenAI GPT-5 request parameters, playlist artist/album sorting, queue start song after filtering, playlist sync label layout, and empty cast queue handling.
+- 🛠 Bumped `versionName` to `0.9.28` and `versionCode` to `54`.
+
+## v0.9.27 (2026-12-22)
+### ✨ New Features
+- ✨ Added in-app updates: Huni checks the latest stable GitHub release at most once a day and from Settings → Updates, shows the version and release notes, and offers Update or Later.
+- ✨ Updates download inside Huni with progress, cancel and retry. Huni selects the APK for the installed flavor and ABI, verifies the checksum, package name, signing certificate and higher version code, then opens the Android install confirmation with PackageInstaller.
+- ✨ The Updates screen explains how to allow installs from Huni, handles offline, rate-limit, low-storage and failed-install cases, and opens system settings when permission is needed.
+- ✨ The IzzyOnDroid build disables self-update and says that the store handles updates.
+### 🐛 Bug Fixes
+- 🐛 Fixed crash reports that started mid-word and lost the exception. Reports now keep the exception type, message, top frames and every `Caused by:` block, and trim only from the middle.
+- 🐛 Crash reports now include the thread, time, device, flavor and R8 map ID. The full redacted report is saved in app storage, with Copy and Share as file; GitHub and email bodies stay within their limits, and sharing stays user-initiated.
+- 🐛 Fixed the player three-dot menu crash caused by the hidden Add to playlist dialog creating its ViewModel while the bottom sheet was still starting.
+- 🐛 Update notifications now open Huni instead of a browser.
+- 🐛 Fixed the `NoSuchMethodError` crash when opening the player three-dot menu: the app now compiles against the same Compose Material 3 version (1.5.0-beta02) that ships at runtime, and the volume slider and slim player slider use the current `SliderState` API.
+### 🛠 Internal Changes
+- 🛠 Each release build archives its R8 `mapping.txt` and reports the R8 map ID, so obfuscated crash reports can be retraced.
+- 🛠 Bumped `versionName` to `0.9.27` and `versionCode` to `53`.
+
 ## v0.9.26 (2026-12-22)
 ### ✨ New Features
 - ✨ Replaced the Huni mascot artwork with seven coordinated transparent poses: singing, happy, curious, sleeping, surprised, concerned, and thumbs-up.

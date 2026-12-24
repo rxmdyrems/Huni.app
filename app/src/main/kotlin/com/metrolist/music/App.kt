@@ -46,6 +46,7 @@ import com.metrolist.music.utils.InnerTubeXPlayer
 import com.metrolist.music.utils.SpotifyHashSync
 import com.metrolist.music.utils.SpotifyTokenManager
 import com.metrolist.music.utils.UpdateNotifications
+import com.metrolist.music.utils.Updater
 import com.metrolist.music.utils.dataStore
 import com.metrolist.music.utils.installPreferencesSnapshotCollector
 import com.metrolist.music.utils.safeDataStoreEdit
@@ -115,6 +116,7 @@ class App :
         // CrashHandler so the uncaught-exception path can post to GitHub Issues.
         CrashReporter.init(this)
         CrashHandler.install(this)
+        Updater.init(this)
         AnrWatchdog.start()
         ArtistNameAliases.initialize(this)
 

@@ -1,198 +1,127 @@
 #!/usr/bin/env python3
-"""Generate Huni palette-mode launcher assets from the transparent bird mark.
+"""Generate palette-matched Huni adaptive icons from native vector artwork.
 
-Install Pillow with `python3 -m pip install Pillow`, then run
-`python3 scripts/generate_launcher_icons.py` from any working directory.
-
-Only `ic_launcher_<palette>` resources are generated here. The stable default
-`ic_launcher` adaptive icon remains the original transparent-background mark.
-Palette-mode foregrounds keep the bird's original colors and fit inside the
-centered 66% adaptive-icon safe zone; backgrounds are darkened until they
-provide at least 3:1 WCAG contrast against the bird's dominant visible color.
+The adaptive and themed icon layers are Android VectorDrawables generated from
+Huni's inline-SVG geometry. Existing mipmap IDs and launcher aliases stay stable.
 """
 
-from collections import defaultdict
 from pathlib import Path
-
-from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parents[1]
 RES = ROOT / "app/src/main/res"
-SOURCE = ROOT / "scripts/assets/huni_bird_transparent.png"
-DENSITIES = {
-    "mdpi": 108,
-    "hdpi": 162,
-    "xhdpi": 216,
-    "xxhdpi": 324,
-    "xxxhdpi": 432,
+PALETTES = {
+    "amber": "#FFB52E",
+    "violet": "#A78BFA",
+    "green": "#6FD98C",
+    "maroon": "#E5707E",
+    "ocean": "#6CB8FF",
+    "teal": "#4FD6C8",
+    "rose": "#FF8FB8",
+    "orange": "#FF9C86",
+    "indigo": "#8C9EFF",
+    "slate": "#CBD5E1",
 }
+PLUM = "#241B2F"
+CREAM = "#FFF4E6"
+BEAK = "#FFB52E"
 
-# (palette id, Appearance accent color). The starting background is the
-# palette's actual swatch color; contrast-safe values are calculated below.
-PALETTES = [
-    ("amber", "#FFB84D"),
-    ("violet", "#B79CFF"),
-    ("green", "#6FD98B"),
-    ("maroon", "#E5707E"),
-    ("ocean", "#6CB8FF"),
-    ("teal", "#4FD6C8"),
-    ("rose", "#FF8FB8"),
-    ("orange", "#FF9A5C"),
-    ("indigo", "#8C9EFF"),
-    ("slate", "#CBD5E1"),
-]
-
-
-def rgb(hex_color: str) -> tuple[int, int, int]:
-    value = hex_color.removeprefix("#")
-    return tuple(int(value[index : index + 2], 16) for index in (0, 2, 4))
+BODY = "M5,100 C5,46 24,24 50,24 C76,24 95,46 95,100 Z"
+CREST = "M48,26 C40,14 50,4 62,8 C54,12 55,18 58,26 Z"
+BEAK_PATH = "M42,68 Q50,63 58,68 L50,81 Z"
+EYES_OPEN = (
+    f'<path android:fillColor="{CREAM}" android:pathData="M11,56 a19,19 0,1 0,38,0 a19,19 0,1 0,-38,0 M51,56 a19,19 0,1 0,38,0 a19,19 0,1 0,-38,0" />'
+    f'<path android:fillColor="{PLUM}" android:pathData="M19,55 a11,11 0,1 0,22,0 a11,11 0,1 0,-22,0 M59,55 a11,11 0,1 0,22,0 a11,11 0,1 0,-22,0" />'
+    '<path android:fillColor="#FFFFFFFF" android:pathData="M30,51 a4,4 0,1 0,8,0 a4,4 0,1 0,-8,0 M70,51 a4,4 0,1 0,8,0 a4,4 0,1 0,-8,0" />'
+)
+EYES_CLOSED = (
+    f'<path android:fillColor="@android:color/transparent" android:strokeColor="{PLUM}" android:strokeWidth="5" android:strokeLineCap="round" android:pathData="M20,58 Q30,44 40,58 M60,58 Q70,44 80,58" />'
+)
 
 
-def hex_rgb(color: tuple[int, int, int]) -> str:
-    return "#{:02X}{:02X}{:02X}".format(*color)
+def vector(body_color: str, expression: str = "open", background: str | None = None, safe: bool = False) -> str:
+    background_path = f'<path android:fillColor="{background}" android:pathData="M0,0 H100 V100 H0 Z" />' if background else ""
+    group_open = '<group android:scaleX="0.66" android:scaleY="0.66" android:translateX="17" android:translateY="17">' if safe else ""
+    group_close = "</group>" if safe else ""
+    eyes = EYES_CLOSED if expression == "closed" else EYES_OPEN
+    content = f'''<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="100" android:viewportHeight="100">
+    {background_path}
+    {group_open}
+    <path android:fillColor="{body_color}" android:pathData="{BODY}" />
+    <path android:fillColor="{body_color}" android:pathData="{CREST}" />
+    {eyes}
+    <path android:fillColor="{BEAK}" android:pathData="{BEAK_PATH}" />
+    {group_close}
+</vector>
+'''
+    return "\n".join(line.rstrip() for line in content.splitlines()) + "\n"
 
 
-def dominant_visible_color() -> tuple[int, int, int]:
-    """Return the alpha-weighted dominant 5-bit RGB cluster center."""
-    source = Image.open(SOURCE).convert("RGBA")
-    counts: dict[tuple[int, int, int], float] = defaultdict(float)
-    pixels = source.tobytes()
-    for offset in range(0, len(pixels), 4):
-        red, green, blue, alpha = pixels[offset : offset + 4]
-        if alpha >= 32:
-            counts[(red // 8, green // 8, blue // 8)] += alpha / 255
-    if not counts:
-        raise ValueError(f"The bird mark has no visible pixels: {SOURCE}")
-    channel_bins = max(counts, key=counts.get)
-    return tuple(min(255, channel * 8 + 4) for channel in channel_bins)
+def monochrome_vector() -> str:
+    return f'''<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="100" android:viewportHeight="100">
+    <group android:scaleX="0.66" android:scaleY="0.66" android:translateX="17" android:translateY="17">
+        <path android:fillColor="#FFFFFFFF" android:pathData="{BODY}" />
+        <path android:fillColor="#FFFFFFFF" android:pathData="{CREST}" />
+        <path android:fillColor="#FFFFFFFF" android:pathData="{BEAK_PATH}" />
+    </group>
+</vector>
+'''
 
 
-def luminance(color: tuple[int, int, int]) -> float:
-    def linear(channel: int) -> float:
-        value = channel / 255
-        return value / 12.92 if value <= 0.04045 else ((value + 0.055) / 1.055) ** 2.4
-
-    return (
-        0.2126 * linear(color[0])
-        + 0.7152 * linear(color[1])
-        + 0.0722 * linear(color[2])
-    )
-
-
-def contrast_ratio(first: tuple[int, int, int], second: tuple[int, int, int]) -> float:
-    high, low = sorted((luminance(first), luminance(second)), reverse=True)
-    return (high + 0.05) / (low + 0.05)
-
-
-def contrast_safe_background(
-    palette_color: str,
-    bird_color: tuple[int, int, int],
-) -> tuple[str, int, float]:
-    background = rgb(palette_color)
-    steps = 0
-    while contrast_ratio(bird_color, background) < 3.0:
-        background = tuple(round(channel * 0.9) for channel in background)
-        steps += 1
-        if steps > 20:
-            raise ValueError(f"Could not reach 3:1 contrast from {palette_color}")
-    return hex_rgb(background), steps, contrast_ratio(bird_color, background)
-
-
-def bird_layer(size: int, monochrome: bool = False) -> Image.Image:
-    source = Image.open(SOURCE).convert("RGBA")
-    bounds = source.getchannel("A").getbbox()
-    if bounds is None:
-        raise ValueError(f"The bird mark has no visible pixels: {SOURCE}")
-    source = source.crop(bounds)
-
-    safe_px = round(size * 0.66)
-    scale = min(safe_px / source.width, safe_px / source.height)
-    target = (
-        max(1, round(source.width * scale)),
-        max(1, round(source.height * scale)),
-    )
-    source = source.resize(target, Image.Resampling.LANCZOS)
-    if monochrome:
-        mark = Image.new("RGBA", target, (255, 255, 255, 0))
-        mark.putalpha(source.getchannel("A"))
-    else:
-        # Preserve the user-supplied bird's RGB colors and transparent alpha.
-        mark = source
-
-    layer = Image.new("RGBA", (size, size), (0, 0, 0, 0))
-    layer.alpha_composite(mark, ((size - target[0]) // 2, (size - target[1]) // 2))
-    return layer
-
-
-def write_background(name: str, color: str) -> None:
-    path = RES / f"drawable/launcher_icon_{name}_background.xml"
+def write(path: Path, content: str) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(
-        f'''<?xml version="1.0" encoding="utf-8"?>
-<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <solid android:color="{color}" />
-</shape>
-''',
-        encoding="utf-8",
-    )
+    path.write_text(content, encoding="utf-8")
 
 
-def write_adaptive_xml(name: str, round_icon: bool, api33: bool) -> None:
-    suffix = "_round" if round_icon else ""
-    monochrome = (
-        f'\n    <monochrome android:drawable="@mipmap/launcher_icon_{name}_monochrome" />'
-        if api33
-        else ""
-    )
-    path = RES / f"mipmap-anydpi-v{'33' if api33 else '26'}/ic_launcher_{name}{suffix}.xml"
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(
-        f'''<?xml version="1.0" encoding="utf-8"?>
-<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-    <background android:drawable="@drawable/launcher_icon_{name}_background" />
-    <foreground android:drawable="@mipmap/launcher_icon_{name}_foreground" />{monochrome}
-</adaptive-icon>
-''',
-        encoding="utf-8",
-    )
+def update_adaptive_resources() -> None:
+    for directory in (RES / "mipmap-anydpi-v26", RES / "mipmap-anydpi-v33"):
+        for path in directory.glob("ic_launcher*.xml"):
+            text = path.read_text(encoding="utf-8")
+            text = text.replace("@mipmap/ic_launcher_foreground", "@drawable/ic_launcher_foreground")
+            text = text.replace("@mipmap/ic_launcher_monochrome", "@drawable/ic_launcher_monochrome")
+            for name in PALETTES:
+                text = text.replace(f"@mipmap/launcher_icon_{name}_foreground", f"@drawable/launcher_icon_{name}_foreground")
+                text = text.replace(f"@mipmap/launcher_icon_{name}_monochrome", f"@drawable/launcher_icon_{name}_monochrome")
+            write(path, text)
 
 
 def main() -> None:
-    if not SOURCE.is_file():
-        raise FileNotFoundError(f"Missing transparent bird mark: {SOURCE}")
+    # Replace all twelve stable avatar resources with the same bird illustration.
+    avatars = {
+        "amber": ("#F27A22", "open"), "violet": ("#A78BFA", "closed"),
+        "green": ("#6FD98C", "closed"), "maroon": ("#E5707E", "open"),
+        "ocean": ("#6CB8FF", "open"), "teal": ("#4FD6C8", "open"),
+        "rose": ("#FF8FB8", "closed"), "orange": ("#FF9C86", "open"),
+        "indigo": ("#8C9EFF", "open"), "slate": ("#CBD5E1", "open"),
+        "mint": ("#6FD9AE", "closed"), "coral": ("#FF9C86", "closed"),
+    }
+    for name, (color, expression) in avatars.items():
+        write(RES / f"drawable/avatar_{name}.xml", vector(color, expression, background=PLUM))
 
-    bird_color = dominant_visible_color()
-    print(f"Dominant visible bird color: {hex_rgb(bird_color)}")
-    for name, palette_color in PALETTES:
-        background, steps, ratio = contrast_safe_background(palette_color, bird_color)
-        print(f"{name}: {palette_color} -> {background} ({steps} darkening steps, {ratio:.2f}:1)")
-        write_background(name, background)
-        for density, size in DENSITIES.items():
-            directory = RES / f"mipmap-{density}"
-            directory.mkdir(parents=True, exist_ok=True)
-            foreground = bird_layer(size)
-            foreground.save(directory / f"launcher_icon_{name}_foreground.png")
-            bird_layer(size, monochrome=True).save(directory / f"launcher_icon_{name}_monochrome.png")
+    mascots = {
+        "happy": ("#F27A22", "open"), "curious": ("#F27A22", "open"),
+        "singing": ("#F27A22", "closed"), "sleeping": ("#F27A22", "closed"),
+        "surprised": ("#F27A22", "open"), "concerned": ("#F27A22", "closed"),
+        "thumbs_up": ("#F27A22", "open"),
+    }
+    for name, (color, expression) in mascots.items():
+        write(RES / f"drawable/huni_bird_{name}.xml", vector(color, expression, background=PLUM))
 
-            # Pre-adaptive launcher fallback, with a round drawable when requested.
-            for suffix, round_icon in (("", False), ("_round", True)):
-                canvas = Image.new("RGBA", (size, size), (*rgb(background), 255))
-                if round_icon:
-                    mask = Image.new("L", (size, size), 0)
-                    ImageDraw.Draw(mask).ellipse((0, 0, size - 1, size - 1), fill=255)
-                    canvas.putalpha(mask)
-                canvas.alpha_composite(foreground)
-                canvas.save(directory / f"ic_launcher_{name}{suffix}.png")
+    # Default adaptive layers and Android 13 themed silhouette.
+    write(RES / "drawable/ic_launcher_foreground.xml", vector("#F27A22", "open", safe=True))
+    write(RES / "drawable/ic_launcher_monochrome.xml", monochrome_vector())
 
-        for round_icon in (False, True):
-            write_adaptive_xml(name, round_icon, api33=False)
-            write_adaptive_xml(name, round_icon, api33=True)
+    # Palette-matched vector foregrounds retain the plum background and match
+    # the selected Appearance accent on the bird itself.
+    for name, color in PALETTES.items():
+        write(RES / f"drawable/launcher_icon_{name}_foreground.xml", vector(color, "open", safe=True))
+        write(RES / f"drawable/launcher_icon_{name}_monochrome.xml", monochrome_vector())
 
-    # Remove stale anydpi drafts; adaptive icons use explicit API 26/33 folders.
-    for name, _ in PALETTES:
-        for suffix in ("", "_round"):
-            stale = RES / "mipmap-anydpi" / f"ic_launcher_{name}{suffix}.xml"
-            stale.unlink(missing_ok=True)
+    update_adaptive_resources()
+    print(f"Generated {len(avatars)} avatar vectors, {len(mascots)} mascot vectors, and {len(PALETTES) + 1} adaptive icon layers.")
 
 
 if __name__ == "__main__":

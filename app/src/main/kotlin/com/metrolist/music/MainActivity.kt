@@ -13,13 +13,16 @@ import android.content.ComponentName
 import android.content.Intent
 import android.content.ServiceConnection
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.IBinder
+import android.provider.Settings
 import android.view.View
 import android.view.WindowManager
 import android.widget.Toast
 import androidx.fragment.app.FragmentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
@@ -161,7 +164,9 @@ import com.metrolist.music.constants.SpotifyAccessTokenKey
 import com.metrolist.music.constants.MiniPlayerBottomSpacing
 import com.metrolist.music.constants.MiniPlayerHeight
 import com.metrolist.music.constants.NavigationBarAnimationSpec
+import com.metrolist.music.constants.NavBarStyleKey
 import com.metrolist.music.constants.NavigationBarHeight
+import com.metrolist.music.constants.NavigationBarStyle
 import com.metrolist.music.constants.NavigationTabsKey
 import com.metrolist.music.constants.GlassNavigationKey
 import com.metrolist.music.constants.NavCollapseOnScrollKey
@@ -178,6 +183,7 @@ import com.metrolist.music.constants.SimpMusicMigrationDoneKey
 import com.metrolist.music.constants.SlimNavBarHeight
 import com.metrolist.music.constants.SlimNavBarKey
 import com.metrolist.music.constants.StopMusicOnTaskClearKey
+import com.metrolist.music.constants.NotificationPromptSeenKey
 import com.metrolist.music.constants.UpdateNotificationsEnabledKey
 import com.metrolist.music.constants.UserNameKey
 import com.metrolist.music.constants.VideoThumbnailMigrationDoneKey
@@ -199,7 +205,10 @@ import com.metrolist.music.ui.component.BottomSheetPage
 import com.metrolist.music.ui.component.BottomSheetPageState
 import com.metrolist.music.ui.component.LocalBottomSheetPageState
 import com.metrolist.music.ui.component.LocalMenuState
+import com.metrolist.music.ui.component.AchievementCelebrationHost
+import com.metrolist.music.ui.screens.RoadmapIntroHost
 import com.metrolist.music.ui.component.MenuState
+import com.metrolist.music.ui.component.UpdateInstallDialog
 import com.metrolist.music.ui.component.rememberBottomSheetState
 import com.metrolist.music.ui.component.shimmer.ShimmerTheme
 import com.metrolist.music.ui.menu.YouTubeSongMenu
@@ -207,8 +216,6 @@ import com.metrolist.music.ui.player.BottomSheetPlayer
 import com.metrolist.music.ui.screens.Screens
 import com.metrolist.music.ui.screens.CrashReportDialog
 import com.metrolist.music.ui.screens.OnboardingScreen
-import com.metrolist.music.ui.screens.FirstRunSetupContent
-import com.metrolist.music.ui.screens.rememberSystemAnimationsEnabled
 import com.metrolist.music.ui.screens.navigationBuilder
 import com.metrolist.music.ui.screens.settings.ChangelogScreen
 import com.metrolist.music.ui.screens.settings.DarkMode
@@ -232,6 +239,8 @@ import com.metrolist.music.utils.CrashReporter
 import com.metrolist.music.utils.ReleaseNotes
 import com.metrolist.music.utils.Updater
 import com.metrolist.music.utils.UpdateCheckScheduler
+import com.metrolist.music.utils.UpdateInstallState
+import com.metrolist.music.utils.UpdateInstaller
 import com.metrolist.music.utils.UpdateNotifications
 import com.metrolist.music.utils.dataStore
 import com.metrolist.music.utils.safeDataStoreEdit
@@ -243,6 +252,7 @@ import com.metrolist.spotify.Spotify
 
 import com.metrolist.music.utils.setAppLocale
 import com.metrolist.music.viewmodels.HomeViewModel
+import com.metrolist.music.viewmodels.RewardsViewModel
 import com.metrolist.music.widget.PlaylistWidgetReceiver
 import com.valentinilk.shimmer.LocalShimmerTheme
 import dagger.hilt.android.AndroidEntryPoint
@@ -311,6 +321,7 @@ class MainActivity : FragmentActivity() {
     // This is the snapshot we pass to Compose - changes here trigger recomposition
     private var playerConnectionSnapshot by mutableStateOf<PlayerConnection?>(null)
     private var initialThemeMode: DarkMode = DarkMode.OFF
+    private var lastAppliedDarkTheme: Boolean? = null
     private val notificationPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission(),
     ) { granted ->
@@ -546,17 +557,13 @@ class MainActivity : FragmentActivity() {
         initialPaletteId: String,
     ) {
         val checkForUpdates by rememberPreference(CheckForUpdatesKey, defaultValue = true)
+        val updateNotificationsEnabled by rememberPreference(UpdateNotificationsEnabledKey, defaultValue = true)
         var onboardingDone by remember { mutableStateOf<Boolean?>(null) }
-        var welcomeFlowComplete by rememberSaveable { mutableStateOf(false) }
         var resolvedInitialDarkMode by remember { mutableStateOf(initialDarkMode) }
         var resolvedInitialPaletteId by remember { mutableStateOf(initialPaletteId) }
         var resolvedInitialFont by remember { mutableStateOf(HuniFont.FREDOKA) }
         var resolvedInitialFontWeight by remember { mutableStateOf(HuniFontWeight.DEFAULT) }
-        var showFirstRunSetup by rememberSaveable { mutableStateOf(false) }
-        var firstRunSetupStep by rememberSaveable { mutableIntStateOf(0) }
-        val animationsEnabled = rememberSystemAnimationsEnabled()
         var showNotificationRationale by rememberSaveable { mutableStateOf(false) }
-        var notificationPromptShown by rememberSaveable { mutableStateOf(false) }
         LaunchedEffect(Unit) {
             val startupPreferences = runCatching {
                 withTimeoutOrNull(6_000L) { dataStore.data.first() }
@@ -570,30 +577,6 @@ class MainActivity : FragmentActivity() {
             resolvedInitialFont = startupPreferences?.get(AppFontFamilyKey)?.toEnum(HuniFont.FREDOKA) ?: HuniFont.FREDOKA
             resolvedInitialFontWeight = startupPreferences?.get(AppFontWeightKey)?.toEnum(HuniFontWeight.DEFAULT) ?: HuniFontWeight.DEFAULT
             onboardingDone = storedOnboardingDone
-            welcomeFlowComplete = storedOnboardingDone
-        }
-        LaunchedEffect(showFirstRunSetup, animationsEnabled) {
-            if (showFirstRunSetup) {
-                if (animationsEnabled) {
-                    for (step in 0..2) {
-                        firstRunSetupStep = step
-                        kotlinx.coroutines.delay(680)
-                    }
-                } else {
-                    firstRunSetupStep = 2
-                    kotlinx.coroutines.delay(180)
-                }
-                showFirstRunSetup = false
-            }
-        }
-        LaunchedEffect(onboardingDone, welcomeFlowComplete, showFirstRunSetup) {
-            if (onboardingDone == true && welcomeFlowComplete && !showFirstRunSetup && !notificationPromptShown && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-                ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-            ) {
-                kotlinx.coroutines.delay(450)
-                notificationPromptShown = true
-                showNotificationRationale = true
-            }
         }
         val startupPalette = HuniPalettes.find { it.id == resolvedInitialPaletteId } ?: DefaultPalette
         val startupDarkTheme = when (resolvedInitialDarkMode) {
@@ -628,12 +611,12 @@ class MainActivity : FragmentActivity() {
                             size = 144.dp,
                         )
                         Text(
-                            "Stay informed",
+                            "Hear about updates?",
                             style = MaterialTheme.typography.headlineMedium,
                             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                         )
                         Text(
-                            "Allow Huni to send notifications about new updates. You can change this later in Android settings.",
+                            "Get a note when a new Huni is ready.",
                             style = MaterialTheme.typography.bodyLarge,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
@@ -649,7 +632,7 @@ class MainActivity : FragmentActivity() {
                             },
                         )
                         com.metrolist.music.ui.component.HuniSecondaryButton(
-                            text = "Skip",
+                            text = "Not now",
                             modifier = Modifier.fillMaxWidth(),
                             onClick = { showNotificationRationale = false },
                         )
@@ -685,19 +668,30 @@ class MainActivity : FragmentActivity() {
                 fontFamily = resolvedInitialFont,
                 fontWeight = resolvedInitialFontWeight,
             ) {
-                OnboardingScreen(onFinished = {
-                    welcomeFlowComplete = true
-                    firstRunSetupStep = 0
-                    showFirstRunSetup = true
-                    onboardingDone = true
-                })
+                OnboardingScreen(onFinished = { onboardingDone = true })
             }
             return
         }
         var availableUpdate by remember { mutableStateOf<AvailableUpdate?>(null) }
+        val installState by UpdateInstaller.state.collectAsStateWithLifecycle()
+        val unknownSourcesLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+            if (UpdateInstaller.canInstallPackages(this@MainActivity)) {
+                UpdateInstaller.installDownloaded(this@MainActivity)
+            }
+        }
         var showCrashReport by remember { mutableStateOf(pendingCrashReport != null) }
         // Defer the update prompt while music is playing so it never interrupts playback.
         val isPlaybackActive = playerConnectionSnapshot?.isPlaying?.collectAsStateWithLifecycle()?.value == true
+
+        LaunchedEffect(availableUpdate, isPlaybackActive, updateNotificationsEnabled) {
+            if (availableUpdate == null || !updateNotificationsEnabled || isPlaybackActive || Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return@LaunchedEffect
+            val preferences = dataStore.data.first()
+            if (preferences[NotificationPromptSeenKey] == true) return@LaunchedEffect
+            if (ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                safeDataStoreEdit { it[NotificationPromptSeenKey] = true }
+                showNotificationRationale = true
+            }
+        }
 
         LaunchedEffect(checkForUpdates) {
             UpdateCheckScheduler.sync(
@@ -728,9 +722,7 @@ class MainActivity : FragmentActivity() {
                     UpdateNotifications.post(
                         this@MainActivity,
                         update.release.versionName,
-                        update.downloadUrl,
                         ReleaseNotes.summarize(update.release.description, update.release.versionName).summary,
-                        "https://github.com/rxmdyrems/Huni.app/releases/tag/${update.release.tagName}",
                     )
                 }
             } else {
@@ -782,6 +774,7 @@ class MainActivity : FragmentActivity() {
         }
 
         LaunchedEffect(useDarkTheme) {
+            lastAppliedDarkTheme = useDarkTheme
             setSystemBarAppearance(useDarkTheme)
         }
 
@@ -869,6 +862,8 @@ class MainActivity : FragmentActivity() {
                     navigationItems.mapIndexed { i, s -> s.route to i }.toMap()
                 }
                 val (slimNav) = rememberPreference(SlimNavBarKey, defaultValue = false)
+                val (navStyleId) = rememberPreference(NavBarStyleKey, NavigationBarStyle.CLASSIC.id)
+                val navStyle = remember(navStyleId) { NavigationBarStyle.fromId(navStyleId) }
                 val (glassNavigation) = rememberPreference(GlassNavigationKey, defaultValue = true)
                 val (navCollapseOnScroll) = rememberPreference(NavCollapseOnScrollKey, defaultValue = true)
                 val (navKeepExpanded) = rememberPreference(NavKeepExpandedKey, defaultValue = false)
@@ -1152,6 +1147,8 @@ class MainActivity : FragmentActivity() {
                             Screens.Library.route -> R.string.filter_library
                             Screens.Reader.route -> R.string.reader
                             Screens.ListenTogether.route -> R.string.together
+                            "rewards" -> R.string.trophies_rewards
+                            "rewards/roadmap" -> R.string.achievement_roadmap
                             else -> null
                         }
                     }
@@ -1163,6 +1160,8 @@ class MainActivity : FragmentActivity() {
 
                 val pauseListenHistory by rememberPreference(PauseListenHistoryKey, defaultValue = false)
                 val eventCount by database.eventCount().collectAsStateWithLifecycle(initialValue = 0)
+                val rewardsViewModel: RewardsViewModel = hiltViewModel()
+                val rewardsState by rewardsViewModel.snapshot.collectAsStateWithLifecycle()
                 val showHistoryButton =
                     remember(pauseListenHistory, eventCount) {
                         !(pauseListenHistory && eventCount == 0)
@@ -1219,6 +1218,30 @@ class MainActivity : FragmentActivity() {
                                             }
                                         },
                                         actions = {
+                                            if (navBackStackEntry?.destination?.route == Screens.Home.route) {
+                                                val hasNewAchievement = rewardsState.pendingTrophies.isNotEmpty()
+                                                IconButton(onClick = { navController.navigate("rewards/roadmap") }) {
+                                                    Box(modifier = Modifier.size(28.dp), contentAlignment = Alignment.Center) {
+                                                        Icon(
+                                                            painter = painterResource(R.drawable.ic_trophy),
+                                                            contentDescription = stringResource(
+                                                                if (hasNewAchievement) R.string.roadmap_open_new_achievement else R.string.roadmap_open,
+                                                            ),
+                                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                        )
+                                                        if (hasNewAchievement) {
+                                                            Box(
+                                                                modifier = Modifier
+                                                                    .align(Alignment.TopEnd)
+                                                                    .size(9.dp)
+                                                                    .clip(CircleShape)
+                                                                    .background(Color(0xFFE5484D)),
+                                                            )
+                                                        }
+                                                    }
+                                                }
+                                            }
+
                                             if (showHistoryButton) {
                                                 IconButton(onClick = { navController.navigate("history") }) {
                                                     Icon(
@@ -1350,6 +1373,7 @@ class MainActivity : FragmentActivity() {
                                         keepExpanded = navKeepExpanded,
                                         fluidInteraction = navFluidInteraction,
                                         collapseProgress = topAppBarScrollBehavior.state.collapsedFraction,
+                                        style = navStyle,
                                         modifier =
                                             Modifier
                                                 .align(Alignment.BottomCenter)
@@ -1606,29 +1630,35 @@ class MainActivity : FragmentActivity() {
                                 },
                                 onUpdate = {
                                     dismissUpdate()
-                                    startActivity(Intent(Intent.ACTION_VIEW, update.downloadUrl.toUri()))
+                                    UpdateInstaller.startDownload(this@MainActivity, update.release)
                                 },
                             )
                         }
                     }
 
-                    AnimatedVisibility(
-                        visible = showFirstRunSetup,
-                        enter = fadeIn(tween(if (animationsEnabled) 160 else 0)),
-                        exit = fadeOut(tween(if (animationsEnabled) 260 else 0)),
-                        modifier = Modifier.fillMaxSize(),
-                    ) {
-                        Surface(
-                            modifier = Modifier.fillMaxSize(),
-                            color = MaterialTheme.colorScheme.background,
-                        ) {
-                            FirstRunSetupContent(
-                                step = firstRunSetupStep,
-                                animationsEnabled = animationsEnabled,
-                                modifier = Modifier.fillMaxSize(),
-                            )
-                        }
+                    if (installState !is UpdateInstallState.Idle) {
+                        UpdateInstallDialog(
+                            state = installState,
+                            onCancel = UpdateInstaller::cancelDownload,
+                            onRetry = { UpdateInstaller.retry(this@MainActivity) },
+                            onInstall = { UpdateInstaller.installDownloaded(this@MainActivity) },
+                            onOpenSettings = {
+                                runCatching {
+                                    unknownSourcesLauncher.launch(
+                                        Intent(
+                                            Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                                            Uri.parse("package:${packageName}"),
+                                        ),
+                                    )
+                                }
+                            },
+                            onDismiss = UpdateInstaller::dismiss,
+                        )
                     }
+
+                    AchievementCelebrationHost()
+                    RoadmapIntroHost(navController)
+
                 }
             }
             }
@@ -1807,6 +1837,12 @@ class MainActivity : FragmentActivity() {
                 }
             }
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // Re-assert the theme's status bar icons after returning from other screens.
+        lastAppliedDarkTheme?.let { setSystemBarAppearance(it) }
     }
 
     @SuppressLint("ObsoleteSdkInt")

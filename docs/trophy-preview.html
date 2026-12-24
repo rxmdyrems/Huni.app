@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Huni Medal Gallery</title>
+  <style>
+    :root { color-scheme: light; --ink:#342548; --orange:#f47a3c; --cream:#fff8eb; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--cream); color:var(--ink); font:16px/1.5 system-ui,sans-serif; }
+    main { max-width:1080px; margin:auto; padding:clamp(1.25rem,4vw,3rem); }
+    h1 { margin:0 0 .4rem; font-size:clamp(1.8rem,4vw,2.7rem); }
+    .intro { margin:0 0 1.6rem; max-width:62ch; }
+    .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:1rem; }
+    figure { margin:0; padding:1rem; text-align:center; background:#fff; border:1px solid #eadcc8; border-radius:1rem; box-shadow:0 4px 14px #34254812; }
+    img { display:block; width:min(100%,160px); height:auto; margin:0 auto .7rem; }
+    figcaption { font-weight:700; }
+    @media (prefers-reduced-motion: no-preference) { figure { transition: transform .18s ease; } figure:hover { transform:translateY(-3px); } }
+    @media (prefers-reduced-motion: reduce) { *,*::before,*::after { transition:none !important; scroll-behavior:auto !important; } }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Huni Medal Gallery</h1>
+  <p class="intro">Eight original bird-and-music awards celebrate the first listen and the growing habit of listening every day. The artwork is vector-based and scales cleanly.</p>
+  <section class="grid" aria-label="Trophies by listening milestone">
+    <figure>
+      <img src="../app/src/main/assets/trophies/trophy_first_listen.svg" alt="Huni First listen medal illustration: a friendly bird with music-themed award details." width="128" height="128">
+      <figcaption>First listen</figcaption>
+    </figure>
+    <figure>
+      <img src="../app/src/main/assets/trophies/trophy_3_day.svg" alt="Huni 3-day streak medal illustration: a friendly bird with music-themed award details." width="128" height="128">
+      <figcaption>3-day streak</figcaption>
+    </figure>
+    <figure>
+      <img src="../app/src/main/assets/trophies/trophy_7_day.svg" alt="Huni 7-day streak medal illustration: a friendly bird with music-themed award details." width="128" height="128">
+      <figcaption>7-day streak</figcaption>
+    </figure>
+    <figure>
+      <img src="../app/src/main/assets/trophies/trophy_14_day.svg" alt="Huni 14-day streak medal illustration: a friendly bird with music-themed award details." width="128" height="128">
+      <figcaption>14-day streak</figcaption>
+    </figure>
+    <figure>
+      <img src="../app/src/main/assets/trophies/trophy_30_day.svg" alt="Huni 30-day streak medal illustration: a friendly bird with music-themed award details." width="128" height="128">
+      <figcaption>30-day streak</figcaption>
+    </figure>
+    <figure>
+      <img src="../app/src/main/assets/trophies/trophy_60_day.svg" alt="Huni 60-day streak medal illustration: a friendly bird with music-themed award details." width="128" height="128">
+      <figcaption>60-day streak</figcaption>
+    </figure>
+    <figure>
+      <img src="../app/src/main/assets/trophies/trophy_100_day.svg" alt="Huni 100-day streak medal illustration: a friendly bird with music-themed award details." width="128" height="128">
+      <figcaption>100-day streak</figcaption>
+    </figure>
+    <figure>
+      <img src="../app/src/main/assets/trophies/trophy_365_day.svg" alt="Huni 365-day streak medal illustration: a friendly bird with music-themed award details." width="128" height="128">
+      <figcaption>365-day streak</figcaption>
+    </figure>
+  </section>
+</main>
+</body>
+</html>

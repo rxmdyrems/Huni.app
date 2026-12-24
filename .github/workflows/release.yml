@@ -216,6 +216,16 @@ jobs:
           echo "APK renamed to: $TARGET_NAME"
           ls -la "$OUTPUT_DIR/out/"
 
+      - name: Archive R8 mapping
+        run: |
+          set -euo pipefail
+          MAPPING_FILE="app/build/outputs/mapping/${{ matrix.variant }}Release/mapping.txt"
+          test -f "$MAPPING_FILE"
+          OUTPUT_DIR="app/build/outputs/apk/${{ matrix.variant }}/release/out"
+          MAP_ID=$(sed -n 's/^# pg_map_id: //p' "$MAPPING_FILE" | head -n 1)
+          cp "$MAPPING_FILE" "$OUTPUT_DIR/mapping-${{ matrix.variant }}.txt"
+          echo "R8 map ID for ${{ matrix.variant }}: ${MAP_ID:-unknown}" >> "$GITHUB_STEP_SUMMARY"
+
       - name: Verify release APK identity and signing certificate
         env:
           GH_TOKEN: ${{ github.token }}
@@ -294,7 +304,7 @@ jobs:
           echo "Organizing APK files..."
           mkdir -p release_files
 
-          find downloaded_artifacts -type f \( -name "*.apk" -o -name "*.apk.sha256" \) -exec cp {} release_files/ \;
+          find downloaded_artifacts -type f \( -name "*.apk" -o -name "*.apk.sha256" -o -name "mapping-*.txt" \) -exec cp {} release_files/ \;
 
           echo "APKs ready for release:"
           ls -la release_files/

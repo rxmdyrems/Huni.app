@@ -200,12 +200,12 @@ fun AccountSettingsDialog(
         val dialogWindow = (LocalView.current.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window
         SideEffect { dialogWindow?.setDimAmount(0f) }
         androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
-            val targetWidth = (maxWidth - 32.dp).coerceAtLeast(64.dp)
+            val targetWidth = (maxWidth - 48.dp).coerceAtLeast(64.dp).coerceAtMost(400.dp)
             val targetHeight = (maxHeight - 152.dp).coerceAtLeast(240.dp)
             val startX = (maxWidth - 80.dp).coerceAtLeast(0.dp)
             val startY = (maxHeight - bottomInset - 72.dp).coerceAtLeast(0.dp)
             val offsetX by animateDpAsState(
-                targetValue = if (visible.value) 16.dp else startX,
+                targetValue = if (visible.value) 24.dp else startX,
                 animationSpec = spring(dampingRatio = 0.82f, stiffness = Spring.StiffnessMedium),
                 label = "accountModalX",
             )

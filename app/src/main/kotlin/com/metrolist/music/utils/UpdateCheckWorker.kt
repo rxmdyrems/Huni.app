@@ -56,9 +56,7 @@ object UpdateNotifications {
     fun post(
         context: Context,
         versionName: String,
-        downloadUrl: String,
         summary: String? = null,
-        changelogUrl: String? = null,
     ) {
         ensureChannel(context)
         if (!canPost(context)) return
@@ -67,11 +65,14 @@ object UpdateNotifications {
         if (prefs.getString(KEY_NOTIFIED_VERSION, null) == versionName) return
         prefs.edit().putString(KEY_NOTIFIED_VERSION, versionName).apply()
 
-        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(downloadUrl))
+        // Open Huni and let the in-app updater show the prompt. Never send users to a browser.
+        val launchIntent = context.packageManager.getLaunchIntentForPackage(context.packageName)
+            ?: Intent().setPackage(context.packageName)
+        launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
         val pending = PendingIntent.getActivity(
             context,
             NOTIFICATION_ID,
-            intent,
+            launchIntent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         val shortSummary = summary?.takeIf { it.isNotBlank() } ?: context.getString(R.string.update_available_message, versionName)
@@ -82,15 +83,6 @@ object UpdateNotifications {
             .setStyle(NotificationCompat.BigTextStyle().bigText(shortSummary))
             .setContentIntent(pending)
             .setAutoCancel(true)
-        if (!changelogUrl.isNullOrBlank()) {
-            val changelogPending = PendingIntent.getActivity(
-                context,
-                NOTIFICATION_ID + 1,
-                Intent(Intent.ACTION_VIEW, Uri.parse(changelogUrl)),
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-            )
-            builder.addAction(0, context.getString(R.string.view_changelog), changelogPending)
-        }
         NotificationManagerCompat.from(context).notify(NOTIFICATION_ID, builder.build())
     }
 }
@@ -113,14 +105,12 @@ class UpdateCheckWorker(
             .getOrElse { return Result.retry() }
         if (!hasUpdate || release == null) return Result.success()
 
-        val downloadUrl = Updater.getDownloadUrlForCurrentVariant(release) ?: return Result.success()
+        if (Updater.selectAssetForCurrentDevice(release) == null) return Result.success()
         val summary = ReleaseNotes.summarize(release.description, release.versionName)
         UpdateNotifications.post(
             context = applicationContext,
             versionName = release.versionName,
-            downloadUrl = downloadUrl,
             summary = summary.summary,
-            changelogUrl = "https://github.com/rxmdyrems/Huni.app/releases/tag/${release.tagName}",
         )
         return Result.success()
     }

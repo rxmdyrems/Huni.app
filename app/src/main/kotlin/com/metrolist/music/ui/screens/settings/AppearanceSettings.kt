@@ -20,14 +20,17 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
@@ -55,6 +58,8 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -67,7 +72,11 @@ import com.metrolist.music.constants.CropAlbumArtKey
 import com.metrolist.music.constants.DefaultOpenTabKey
 import com.metrolist.music.constants.DensityScale
 import com.metrolist.music.constants.DensityScaleKey
+import com.metrolist.music.constants.AppFontFamilyKey
+import com.metrolist.music.constants.AppFontWeightKey
 import com.metrolist.music.constants.DarkModeKey
+import com.metrolist.music.constants.NavBarStyleKey
+import com.metrolist.music.constants.NavigationBarStyle
 import com.metrolist.music.constants.DynamicThemeKey
 import com.metrolist.music.constants.EnableHighRefreshRateKey
 import com.metrolist.music.constants.EnableLandscapeScalingKey
@@ -119,6 +128,7 @@ import com.metrolist.music.constants.SwipeToSongKey
 import com.metrolist.music.constants.UseNewMiniPlayerDesignKey
 import com.metrolist.music.constants.UseNewPlayerDesignKey
 import com.metrolist.music.ui.component.DefaultDialog
+import com.metrolist.music.ui.component.HuniCard
 import com.metrolist.music.ui.component.EnumDialog
 import com.metrolist.music.ui.component.IconButton
 import com.metrolist.music.ui.component.Material3SettingsGroup
@@ -127,6 +137,8 @@ import com.metrolist.music.ui.component.SquigglySlider
 import com.metrolist.music.ui.component.SliderPreview
 import com.metrolist.music.ui.component.WavySlider
 import com.metrolist.music.ui.theme.DefaultPalette
+import com.metrolist.music.ui.theme.HuniFont
+import com.metrolist.music.ui.theme.HuniFontWeight
 import com.metrolist.music.ui.theme.HuniPalettes
 import com.metrolist.music.ui.theme.PlayerSliderColors
 import com.metrolist.music.ui.utils.backToMain
@@ -159,7 +171,11 @@ fun AppearanceSettings(
             EnableLandscapeScalingKey,
             defaultValue = false,
         )
-    val (darkMode, onDarkModeChange) = rememberEnumPreference(DarkModeKey, DarkMode.ON)
+    val (darkMode, onDarkModeChange) = rememberEnumPreference(DarkModeKey, DarkMode.OFF)
+    val (fontFamily, onFontFamilyChange) = rememberEnumPreference(AppFontFamilyKey, HuniFont.FREDOKA)
+    val (fontWeight, onFontWeightChange) = rememberEnumPreference(AppFontWeightKey, HuniFontWeight.DEFAULT)
+    val (navStyleId, onNavStyleChange) = rememberPreference(NavBarStyleKey, NavigationBarStyle.CLASSIC.id)
+    val navStyle = remember(navStyleId) { NavigationBarStyle.fromId(navStyleId) }
     val (selectedPaletteId, onSelectedPaletteChange) = rememberPreference(ThemePaletteKey, DefaultPalette.id)
     val selectedPalette = HuniPalettes.find { it.id == selectedPaletteId } ?: DefaultPalette
     val (matchAppIconToColor, onMatchAppIconToColorChange) =
@@ -1034,9 +1050,136 @@ fun AppearanceSettings(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, top = 8.dp),
         )
+        com.metrolist.music.ui.component.HuniSectionHeader(
+            text = stringResource(R.string.settings_section_text),
+            modifier = Modifier.fillMaxWidth().padding(top = 20.dp, bottom = 8.dp),
+        )
+        HuniCard(
+            modifier = Modifier.fillMaxWidth(),
+            contentPadding = 0.dp,
+        ) {
+            Column {
+                HuniFont.entries.forEachIndexed { index, font ->
+                    val selected = font == fontFamily
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .selectable(
+                                selected = selected,
+                                role = Role.RadioButton,
+                                onClick = { onFontFamilyChange(font) },
+                            )
+                            .padding(horizontal = 14.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Text(
+                            text = "Aa",
+                            fontFamily = font.family,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 20.sp,
+                            color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                        )
+                        Text(
+                            text = when (font) {
+                                HuniFont.FREDOKA -> stringResource(R.string.font_fredoka)
+                                HuniFont.SYSTEM -> stringResource(R.string.font_system)
+                                HuniFont.INTER -> stringResource(R.string.font_inter)
+                                HuniFont.MANROPE -> stringResource(R.string.font_manrope)
+                                HuniFont.DMSANS -> stringResource(R.string.font_dm_sans)
+                            },
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.weight(1f),
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        if (selected) {
+                            Icon(
+                                painter = painterResource(R.drawable.check),
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(18.dp),
+                            )
+                        } else {
+                            Spacer(Modifier.size(18.dp))
+                        }
+                    }
+                    if (index != HuniFont.entries.lastIndex) {
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    }
+                }
+            }
+        }
+        Spacer(Modifier.height(10.dp))
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            HuniFontWeight.entries.chunked(2).forEach { rowItems ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    rowItems.forEach { weight ->
+                        val selected = weight == fontWeight
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = 44.dp)
+                                .clip(RoundedCornerShape(50))
+                                .background(
+                                    if (selected) MaterialTheme.colorScheme.primary
+                                    else MaterialTheme.colorScheme.surfaceVariant,
+                                )
+                                .border(
+                                    1.dp,
+                                    if (selected) MaterialTheme.colorScheme.primary
+                                    else MaterialTheme.colorScheme.outlineVariant,
+                                    RoundedCornerShape(50),
+                                )
+                                .selectable(
+                                    selected = selected,
+                                    role = Role.RadioButton,
+                                    onClick = { onFontWeightChange(weight) },
+                                )
+                                .padding(horizontal = 8.dp, vertical = 8.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                text = weight.label,
+                                style = MaterialTheme.typography.labelLarge,
+                                color = if (selected) MaterialTheme.colorScheme.onPrimary
+                                else MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                    if (rowItems.size == 1) Spacer(Modifier.weight(1f))
+                }
+            }
+        }
+        Spacer(Modifier.height(10.dp))
+        HuniCard(
+            modifier = Modifier.fillMaxWidth(),
+            contentPadding = 14.dp,
+        ) {
+            Text(
+                text = stringResource(R.string.personalization_preview_title),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
         Spacer(Modifier.height(19.dp))
+        com.metrolist.music.ui.component.HuniSectionHeader(
+            text = stringResource(R.string.settings_section_layout),
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 8.dp),
+        )
         Material3SettingsGroup(
-            title = "Display",
             items =
                 buildList {
                     add(
@@ -1550,20 +1693,87 @@ fun AppearanceSettings(
 
         Spacer(modifier = Modifier.height(27.dp))
 
+        Text("Navigation style", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+        Spacer(modifier = Modifier.height(8.dp))
+        HuniCard(
+            modifier = Modifier.fillMaxWidth(),
+            contentPadding = 0.dp,
+        ) {
+            Column {
+                NavigationBarStyle.entries.forEachIndexed { index, style ->
+                    val selected = navStyle == style
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .selectable(
+                                selected = selected,
+                                role = Role.RadioButton,
+                                onClick = { onNavStyleChange(style.id) },
+                            )
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(
+                                text = when (style) {
+                                    NavigationBarStyle.CLASSIC -> stringResource(R.string.navigation_style_classic)
+                                    NavigationBarStyle.DOCK -> stringResource(R.string.navigation_style_dock)
+                                    NavigationBarStyle.LIQUID -> stringResource(R.string.navigation_style_liquid)
+                                },
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Text(
+                                text = when (style) {
+                                    NavigationBarStyle.CLASSIC -> stringResource(R.string.navigation_style_classic_desc)
+                                    NavigationBarStyle.DOCK -> stringResource(R.string.navigation_style_dock_desc)
+                                    NavigationBarStyle.LIQUID -> stringResource(R.string.navigation_style_liquid_desc)
+                                },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        if (selected) {
+                            Icon(
+                                painter = painterResource(R.drawable.check),
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(18.dp),
+                            )
+                        } else {
+                            Spacer(Modifier.size(18.dp))
+                        }
+                    }
+                    if (index != NavigationBarStyle.entries.lastIndex) {
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    }
+                }
+            }
+        }
+        Spacer(modifier = Modifier.height(16.dp))
         Text("Navigation bar", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
         Text("Choose which tabs stay visible. At least two must remain on.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(modifier = Modifier.height(8.dp))
-        Material3SettingsGroup(
-            items = listOf(
-                Material3SettingsItem(
-                    title = { Text("Floating glass bar") },
-                    description = { Text("Use a translucent frosted pill and round menu button.") },
-                    trailingContent = { HuniSwitch(checked = glassNavigation, onCheckedChange = onGlassNavigationChange) },
-                    onClick = { onGlassNavigationChange(!glassNavigation) },
+        if (navStyle == NavigationBarStyle.CLASSIC) {
+            Material3SettingsGroup(
+                items = listOf(
+                    Material3SettingsItem(
+                        title = { Text("Floating glass bar") },
+                        description = { Text("Use a translucent frosted pill and round menu button.") },
+                        trailingContent = { HuniSwitch(checked = glassNavigation, onCheckedChange = onGlassNavigationChange) },
+                        onClick = { onGlassNavigationChange(!glassNavigation) },
+                    ),
                 ),
-            ),
-        )
-        Spacer(modifier = Modifier.height(8.dp))
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+        }
         Material3SettingsGroup(
             items = listOf(
                 Material3SettingsItem(

@@ -18,6 +18,70 @@ data class ReleaseSummary(
 
 object ReleaseNotes {
     private val bundled: Map<String, ReleaseSummary> = mapOf(
+        "0.9.32" to ReleaseSummary(
+            versionName = "0.9.32",
+            title = "Achievement Roadmap and new medals",
+            summary = "Huni 0.9.32 adds a winding Achievement Roadmap with new medal artwork, a compact Home trophy button, a one-time welcome and expandable Recent Rewards.",
+            highlights = listOf(
+                "The Achievement Roadmap shows eight milestones on a winding path. Unlocked, current and locked states are easy to tell apart. The path opens near your current or next milestone.",
+                "New full-colour medal artwork replaces the old trophies. Locked medals are grey with a lock, and each medal is a sharp vector that keeps the original SVG files in the project.",
+                "A compact trophy button in the Home top bar opens the roadmap. A dot shows when a new achievement waits for you. The large Trophies & Rewards card is gone from Home.",
+                "Recent Rewards sits inside the roadmap. It shows the latest four entries and expands to the full local history.",
+                "Tap any medal for its name, requirement, status, progress and bonus points. Tapping a locked medal explains what you still need.",
+                "New medals show a celebration popup with the real medal, name and description. A short welcome message appears only once after the update.",
+            ),
+            fixes = listOf(
+                "Fixed a crash when opening song information or other content with a list inside a sheet or dialog. Bottom sheets, menus and dialogs look like v0.9.31 again.",
+                "The points page now has a top bar with a back button, the title Points & Trophies and no blank gap above the points card.",
+                "Day counts now use the correct singular form: 1 day, not 1 days.",
+                "Old v0.9.31 medals do not replay as new after the upgrade. Dismissed celebrations and the welcome message do not appear again.",
+            ),
+            fromBundledNotes = true,
+        ),
+        "0.9.31" to ReleaseSummary(
+            versionName = "0.9.31",
+            title = "Local rewards and photo profiles",
+            summary = "Huni 0.9.31 adds local listening rewards, streak trophies, and a working private profile-photo picker.",
+            highlights = listOf(
+                "Earn in-app points for qualifying listening and successfully completed offline downloads.",
+                "Track listening streaks, trophy milestones, categorized points, and recent activity locally.",
+                "Home now shows your Local Profile and a live Trophies & Rewards entry.",
+            ),
+            fixes = listOf(
+                "Fixed first-time photo selection when no previous custom avatar file exists; unsupported images now show a clear error.",
+                "Points are in-app achievements only and have no monetary value.",
+            ),
+            fromBundledNotes = true,
+        ),
+        "0.9.29" to ReleaseSummary(
+            versionName = "0.9.29",
+            title = "In-app update fix",
+            summary = "Huni 0.9.29 fixes the in-app update install that failed with a missing install-packages permission.",
+            highlights = listOf(
+                "In-app updates can now open Android's install screen.",
+            ),
+            fixes = listOf(
+                "Declared the install-packages permission that Android requires.",
+                "If you are on 0.9.27 or 0.9.28, install this version once from the GitHub release page, then in-app updates work again.",
+            ),
+            fromBundledNotes = true,
+        ),
+        "0.9.28" to ReleaseSummary(
+            versionName = "0.9.28",
+            title = "Clearer settings and new navigation",
+            summary = "Huni 0.9.28 merges Personalization into Appearance, adds new fonts and navigation styles, and fixes light-mode status bar icons.",
+            highlights = listOf(
+                "Appearance now groups Theme, Text and Layout in one place.",
+                "New fonts: Inter, Manrope and DM Sans, with Fredoka and System Sans kept.",
+                "New bottom navigation styles: Dock and Liquid Glass.",
+                "Smaller, centred setup loading screen without the wordmark.",
+            ),
+            fixes = listOf(
+                "Dark status bar icons in light mode across all screens.",
+                "Ported useful upstream Metrolist fixes.",
+            ),
+            fromBundledNotes = true,
+        ),
         "0.9.26" to ReleaseSummary(
             versionName = "0.9.26",
             title = "A fresh look for Huni",
