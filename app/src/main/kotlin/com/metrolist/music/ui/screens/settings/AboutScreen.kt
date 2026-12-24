@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -24,7 +23,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import com.metrolist.music.ui.component.AlertDialog
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -59,9 +58,6 @@ import com.metrolist.music.BuildConfig
 import com.metrolist.music.LocalPlayerAwareWindowInsets
 import com.metrolist.music.R
 import com.metrolist.music.constants.UserAvatarKey
-import com.metrolist.music.ui.component.HuniModalCard
-import com.metrolist.music.ui.component.HuniModalDialog
-import com.metrolist.music.ui.component.LocalHuniModalMaxHeight
 import com.metrolist.music.constants.UserNameKey
 import com.metrolist.music.ui.component.IconButton
 import com.metrolist.music.ui.utils.backToMain
@@ -160,19 +156,11 @@ fun AboutScreen(navController: NavController, scrollBehavior: androidx.compose.m
     }
 
     if (editName) AlertDialog(onDismissRequest = { editName = false }, title = { Text("Edit name") }, text = { OutlinedTextField(value = nameDraft, onValueChange = { nameDraft = it.take(20) }, label = { Text("Name") }, singleLine = true) }, confirmButton = { Button(onClick = { scope.launch { context.safeDataStoreEdit { it[UserNameKey] = nameDraft.trim().ifBlank { "Music lover" } } }; editName = false }) { Text("Save") } }, dismissButton = { TextButton(onClick = { editName = false }) { Text("Cancel") } })
-    if (photoSheet) HuniModalDialog(onDismissRequest = {
+    if (photoSheet) ModalBottomSheet(onDismissRequest = {
         photoSheet = false
         choosePreset = false
     }) {
-        HuniModalCard {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(max = LocalHuniModalMaxHeight.current)
-                .verticalScroll(rememberScrollState())
-                .padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
+        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (choosePreset) {
                 TextButton(onClick = { choosePreset = false }) { Text("Back") }
                 Text("Choose a preset", style = MaterialTheme.typography.titleLarge)
@@ -205,7 +193,6 @@ fun AboutScreen(navController: NavController, scrollBehavior: androidx.compose.m
                     photoSheet = false
                 }) { Text("Remove") }
             }
-        }
         }
     }
     if (deleteDialog) AlertDialog(modifier = Modifier.padding(horizontal = 16.dp), properties = androidx.compose.ui.window.DialogProperties(dismissOnClickOutside = !wiping, dismissOnBackPress = !wiping), onDismissRequest = { if (!wiping) deleteDialog = false }, title = { Text("Delete all app data?") }, text = { Column(verticalArrangement = Arrangement.spacedBy(10.dp)) { Text("This erases your settings, library, history, sign-ins, name and photo. Your own music files are not touched. Huni will restart and show the welcome pages again."); OutlinedTextField(value = deleteText, onValueChange = { deleteText = it }, label = { Text("Type DELETE to confirm") }, singleLine = true, modifier = Modifier.fillMaxWidth()); if (wiping) Text("Wiping your Huni data…", color = MaterialTheme.colorScheme.primary); if (wipeError) Text("Couldn't delete everything. Please try again.", color = MaterialTheme.colorScheme.error) } }, confirmButton = { Button(enabled = deleteText.trim().equals("DELETE", true) && !wiping, onClick = { wiping = true; scope.launch { val ok = AppDataWiper.wipe(context); if (ok) {

@@ -42,17 +42,14 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -102,20 +99,24 @@ fun DefaultDialog(
     horizontalAlignment: Alignment.Horizontal = Alignment.CenterHorizontally,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    HuniModalDialog(
+    Dialog(
         onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
-        HuniModalCard {
+        Surface(
+            modifier = Modifier.padding(24.dp),
+            shape = AlertDialogDefaults.shape,
+            color = AlertDialogDefaults.containerColor,
+            tonalElevation = AlertDialogDefaults.TonalElevation,
+        ) {
             Column(
                 horizontalAlignment = horizontalAlignment,
                 modifier =
                     modifier
-                        .fillMaxWidth()
-                        .heightIn(max = LocalHuniModalMaxHeight.current)
                         .padding(24.dp),
             ) {
                 if (icon != null) {
-                    CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurfaceVariant) {
+                    CompositionLocalProvider(LocalContentColor provides AlertDialogDefaults.iconContentColor) {
                         Box(
                             Modifier.align(Alignment.CenterHorizontally),
                         ) {
@@ -126,7 +127,7 @@ fun DefaultDialog(
                     Spacer(Modifier.height(16.dp))
                 }
                 if (title != null) {
-                    CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
+                    CompositionLocalProvider(LocalContentColor provides AlertDialogDefaults.titleContentColor) {
                         ProvideTextStyle(MaterialTheme.typography.headlineSmall) {
                             Box(
                                 // Align the title to the center when an icon is present.
@@ -140,17 +141,10 @@ fun DefaultDialog(
                     Spacer(Modifier.height(16.dp))
                 }
 
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f, fill = false)
-                        .verticalScroll(rememberScrollState()),
-                ) {
-                    content()
-                }
+                content()
 
                 if (buttons != null) {
-                    Spacer(Modifier.height(20.dp))
+                    Spacer(Modifier.height(24.dp))
 
                     FlowRow(
                         modifier = Modifier.align(Alignment.End),
@@ -380,20 +374,24 @@ fun ListDialog(
     modifier: Modifier = Modifier,
     content: LazyListScope.() -> Unit,
 ) {
-    HuniModalDialog(onDismissRequest = onDismiss) {
-        HuniModalCard {
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+    ) {
+        Surface(
+            modifier = Modifier.padding(24.dp),
+            shape = AlertDialogDefaults.shape,
+            color = AlertDialogDefaults.containerColor,
+            tonalElevation = AlertDialogDefaults.TonalElevation,
+        ) {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 modifier =
                     modifier
-                        .fillMaxWidth()
-                        .heightIn(max = LocalHuniModalMaxHeight.current)
-                        .padding(vertical = 16.dp),
+                        .padding(vertical = 24.dp)
+                        .imePadding(),
             ) {
-                LazyColumn(
-                    modifier = Modifier.weight(1f, fill = false),
-                    content = content,
-                )
+                LazyColumn(content = content)
             }
         }
     }
@@ -481,7 +479,7 @@ fun TextFieldDialog(
         },
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.weight(weight = 1f, fill = false),
         ) {
             if (textFields != null) {
                 textFields.forEachIndexed { index, (label, value) ->

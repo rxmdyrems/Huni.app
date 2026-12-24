@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -42,11 +41,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.metrolist.music.R
-import com.metrolist.music.ui.component.HuniModalCard
-import com.metrolist.music.ui.component.HuniModalDialog
-import com.metrolist.music.ui.component.LocalHuniModalMaxHeight
 import com.metrolist.music.viewmodels.ConvertedSongLog
 import com.metrolist.music.viewmodels.CsvImportState
 
@@ -64,15 +61,18 @@ fun CsvColumnMappingDialog(
     var urlColumnIndex by remember { mutableIntStateOf(csvState.urlColumnIndex) }
     var hasHeader by remember { mutableStateOf(csvState.hasHeader) }
 
-    HuniModalDialog(onDismissRequest = onDismiss) {
-        HuniModalCard(color = MaterialTheme.colorScheme.surface) {
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+    ) {
         Column(
             modifier =
                 Modifier
-                    .fillMaxWidth()
-                    .heightIn(max = LocalHuniModalMaxHeight.current)
-                    .verticalScroll(rememberScrollState())
-                    .padding(24.dp),
+                    .fillMaxWidth(0.95f)
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(MaterialTheme.colorScheme.surface)
+                    .padding(24.dp)
+                    .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Text(
@@ -210,7 +210,6 @@ fun CsvColumnMappingDialog(
                 }
             }
         }
-        }
     }
 }
 
@@ -293,17 +292,16 @@ fun CsvImportProgressDialog(
 ) {
     if (!isVisible) return
 
-    HuniModalDialog(
+    Dialog(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false),
+        properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnBackPress = false, dismissOnClickOutside = false),
     ) {
-        HuniModalCard(color = MaterialTheme.colorScheme.surface) {
         Column(
             modifier =
                 Modifier
-                    .fillMaxWidth()
-                    .heightIn(max = LocalHuniModalMaxHeight.current)
-                    .verticalScroll(rememberScrollState())
+                    .fillMaxWidth(0.85f)
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(MaterialTheme.colorScheme.surface)
                     .padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
@@ -372,7 +370,6 @@ fun CsvImportProgressDialog(
                     }
                 }
             }
-        }
         }
     }
 }

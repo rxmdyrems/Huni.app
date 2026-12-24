@@ -832,7 +832,7 @@ fun ExperimentalLyrics(
     }
 
     if (showProgressDialog) {
-        HuniModalDialog(onDismissRequest = {}) {
+        BasicAlertDialog(onDismissRequest = {}) {
             Card(shape = MaterialTheme.shapes.medium, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                 Box(Modifier.padding(32.dp)) { Text(stringResource(R.string.generating_image) + "\n" + stringResource(R.string.please_wait)) }
             }

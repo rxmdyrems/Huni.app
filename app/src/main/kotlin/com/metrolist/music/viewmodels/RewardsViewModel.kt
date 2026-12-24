@@ -21,7 +21,15 @@ class RewardsViewModel @Inject constructor(
         initialValue = RewardsSnapshot(),
     )
 
+    init {
+        viewModelScope.launch { rewardsRepository.initializeAcknowledgments() }
+    }
+
     fun acknowledgeTrophy(trophyId: String) {
         viewModelScope.launch { rewardsRepository.acknowledgeTrophy(trophyId) }
+    }
+
+    fun acknowledgeRoadmapIntro() {
+        viewModelScope.launch { rewardsRepository.acknowledgeRoadmapIntro() }
     }
 }

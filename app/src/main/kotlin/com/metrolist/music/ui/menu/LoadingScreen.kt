@@ -12,12 +12,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -37,9 +34,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.metrolist.music.R
-import com.metrolist.music.ui.component.HuniModalCard
-import com.metrolist.music.ui.component.HuniModalDialog
-import com.metrolist.music.ui.component.LocalHuniModalMaxHeight
 
 @Composable
 fun LoadingScreen(
@@ -50,19 +44,19 @@ fun LoadingScreen(
 ) {
     if (!isVisible) return
 
-    HuniModalDialog(
+    Dialog(
         onDismissRequest = { },
         properties = DialogProperties(
+            usePlatformDefaultWidth = false,
             dismissOnBackPress = false,
             dismissOnClickOutside = false
         ),
     ) {
-        HuniModalCard {
         Column(
             modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(max = LocalHuniModalMaxHeight.current)
-                .verticalScroll(rememberScrollState())
+                .fillMaxWidth(0.9f)
+                .clip(RoundedCornerShape(28.dp))
+                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                 .padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -117,7 +111,6 @@ fun LoadingScreen(
                     Text(stringResource(R.string.cancel))
                 }
             }
-        }
         }
     }
 }

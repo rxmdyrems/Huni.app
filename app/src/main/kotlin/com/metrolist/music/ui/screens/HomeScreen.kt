@@ -180,10 +180,6 @@ import com.metrolist.music.ui.menu.YouTubeSongMenu
 import com.metrolist.music.ui.utils.SnapLayoutInfoProvider
 import com.metrolist.music.utils.isSpotifyId
 import com.metrolist.music.utils.UserAvatarImage
-import com.metrolist.music.utils.HuniTrophies
-import com.metrolist.music.utils.RewardsSnapshot
-import com.metrolist.music.utils.nextRewardTrophy
-import com.metrolist.music.utils.rewardTrophyProgress
 import com.metrolist.music.ui.utils.resize
 import com.metrolist.music.utils.joinByBullet
 import com.metrolist.music.utils.joinToArtistString
@@ -194,7 +190,6 @@ import com.metrolist.music.utils.rememberPreference
 import com.metrolist.music.utils.stripSpotifyPrefix
 import com.metrolist.music.viewmodels.CommunityPlaylistItem
 import com.metrolist.music.viewmodels.HomeViewModel
-import com.metrolist.music.viewmodels.RewardsViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -733,8 +728,6 @@ fun HomeScreen(
     val autoRadioQueue by rememberPreference(AutoRadioQueueKey, defaultValue = true)
     val profileName by rememberPreference(UserNameKey, defaultValue = "")
     val profileAvatar by rememberPreference(UserAvatarKey, defaultValue = "avatar_amber")
-    val rewardsViewModel: RewardsViewModel = hiltViewModel()
-    val rewards by rewardsViewModel.snapshot.collectAsStateWithLifecycle()
 
     LaunchedEffect(Unit) { viewModel.loadHomeData() }
 
@@ -1371,9 +1364,6 @@ fun HomeScreen(
                             modifier = Modifier.size(20.dp),
                         )
                     }
-                }
-                item(key = "trophies_rewards") {
-                    HomeRewardsCard(rewards) { navController.navigate("rewards") }
                 }
                 item(key = "home_chips_row") {
                     ChipsRow(
@@ -2955,48 +2945,6 @@ fun HomeScreen(
             }
 
 
-        }
-    }
-}
-
-@Composable
-private fun HomeRewardsCard(rewards: RewardsSnapshot, onClick: () -> Unit) {
-    val nextTrophy = nextRewardTrophy(rewards) ?: HuniTrophies.all.last()
-    val progress = nextRewardTrophy(rewards)?.let { rewardTrophyProgress(rewards, it) } ?: 1f
-    Card(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).clickable(onClick = onClick),
-        shape = RoundedCornerShape(22.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
-    ) {
-        Row(
-            Modifier.fillMaxWidth().padding(14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Image(
-                painter = painterResource(nextTrophy.drawableRes),
-                contentDescription = stringResource(nextTrophy.titleRes),
-                modifier = Modifier.size(48.dp),
-            )
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                Text(stringResource(R.string.trophies_rewards), style = MaterialTheme.typography.titleSmall, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(stringResource(R.string.reward_points_balance, rewards.points), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(stringResource(R.string.reward_listening_streak, rewards.currentStreak), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                LinearProgressIndicator(
-                    progress = progress.coerceIn(0f, 1f),
-                    modifier = Modifier.fillMaxWidth(),
-                    color = MaterialTheme.colorScheme.primary,
-                    trackColor = MaterialTheme.colorScheme.surfaceVariant,
-                )
-            }
-            Icon(
-                painter = painterResource(R.drawable.arrow_forward),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(20.dp),
-            )
         }
     }
 }

@@ -2,6 +2,7 @@ package com.metrolist.music.utils
 
 import android.content.Context
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -37,6 +38,8 @@ private val PendingDownloadSongIds = stringSetPreferencesKey("huni_reward_downlo
 private val PaidStreakMilestones = stringSetPreferencesKey("huni_reward_paid_streak_milestones_v1")
 private val UnlockedTrophyIds = stringSetPreferencesKey("huni_reward_unlocked_trophies_v1")
 private val AcknowledgedTrophyIds = stringSetPreferencesKey("huni_reward_acknowledged_trophies_v1")
+private val AcknowledgmentMigratedKey = booleanPreferencesKey("huni_reward_acknowledgments_migrated_v1")
+private val RoadmapIntroSeenKey = booleanPreferencesKey("huni_reward_roadmap_intro_v1")
 private val RecentRewardHistoryKey = stringPreferencesKey("huni_reward_recent_history_v1")
 
 /** Reward values are intentionally centralized so the balance can be tuned without changing UI logic. */
@@ -82,6 +85,8 @@ data class RewardsSnapshot(
     val unlockedTrophies: Set<String> = emptySet(),
     val pendingTrophies: List<String> = emptyList(),
     val recentHistory: List<RewardHistoryEntry> = emptyList(),
+    val roadmapIntroSeen: Boolean = false,
+    val isLoaded: Boolean = false,
 )
 
 data class RewardAwardResult(
@@ -287,6 +292,28 @@ class RewardsRepository @Inject constructor(
         return if (saved) awarded else RewardAwardResult()
     }
 
+    /**
+     * One-time migration from v0.9.31 and earlier: unlocks saved before acknowledgments existed
+     * are marked as already acknowledged, so they never replay as new after the upgrade.
+     */
+    suspend fun initializeAcknowledgments() {
+        context.safeDataStoreEdit { preferences ->
+            if (preferences[AcknowledgmentMigratedKey] == true) return@safeDataStoreEdit
+            val unlocked = preferences[UnlockedTrophyIds].orEmpty()
+            if (unlocked.isNotEmpty()) {
+                preferences[AcknowledgedTrophyIds] = preferences[AcknowledgedTrophyIds].orEmpty() + unlocked
+            }
+            preferences[AcknowledgmentMigratedKey] = true
+        }
+    }
+
+    /** Persist that the one-time v0.9.32 roadmap introduction was shown. */
+    suspend fun acknowledgeRoadmapIntro() {
+        context.safeDataStoreEdit { preferences ->
+            preferences[RoadmapIntroSeenKey] = true
+        }
+    }
+
     /** Persist that an unlock celebration was shown so it never plays again. */
     suspend fun acknowledgeTrophy(trophyId: String) {
         if (trophyId.isBlank()) return
@@ -347,6 +374,7 @@ class RewardsRepository @Inject constructor(
     private fun toSnapshot(preferences: Preferences): RewardsSnapshot {
         val unlocked = preferences[UnlockedTrophyIds].orEmpty()
         val acknowledged = preferences[AcknowledgedTrophyIds].orEmpty()
+        val acknowledgmentsReady = preferences[AcknowledgmentMigratedKey] == true
         return RewardsSnapshot(
             points = preferences[RewardPointsKey] ?: 0,
             listeningPoints = preferences[ListeningPointsKey] ?: 0,
@@ -355,8 +383,14 @@ class RewardsRepository @Inject constructor(
             currentStreak = preferences[CurrentStreakKey] ?: 0,
             bestStreak = preferences[BestStreakKey] ?: 0,
             unlockedTrophies = unlocked,
-            pendingTrophies = HuniTrophies.all.map { it.id }.filter { it in unlocked && it !in acknowledged },
+            pendingTrophies = if (acknowledgmentsReady) {
+                HuniTrophies.all.map { it.id }.filter { it in unlocked && it !in acknowledged }
+            } else {
+                emptyList()
+            },
             recentHistory = decodeHistory(preferences[RecentRewardHistoryKey].orEmpty()),
+            roadmapIntroSeen = preferences[RoadmapIntroSeenKey] == true,
+            isLoaded = true,
         )
     }
 
@@ -404,7 +438,29 @@ fun rewardTrophyBonus(trophy: TrophyDefinition): Int =
 
 fun rewardTrophyProgress(snapshot: RewardsSnapshot, trophy: TrophyDefinition): Float =
     when {
-        trophy.id == "first_listen" -> 0f
+        trophy.id == "first_listen" -> if (trophy.id in snapshot.unlockedTrophies) 1f else 0f
         trophy.streakDays == null -> 1f
         else -> (snapshot.currentStreak.toFloat() / trophy.streakDays).coerceIn(0f, 1f)
     }
+
+/** UI state of one milestone on the roadmap. Reward rules and thresholds stay in RewardPolicy. */
+enum class RoadmapMilestoneState { UNLOCKED, CURRENT, LOCKED }
+
+fun roadmapMilestoneState(snapshot: RewardsSnapshot, trophy: TrophyDefinition): RoadmapMilestoneState =
+    when {
+        trophy.id in snapshot.unlockedTrophies -> RoadmapMilestoneState.UNLOCKED
+        nextRewardTrophy(snapshot)?.id == trophy.id -> RoadmapMilestoneState.CURRENT
+        else -> RoadmapMilestoneState.LOCKED
+    }
+
+/** Milestone index to center when the roadmap opens. Null means every medal is complete. */
+fun roadmapInitialIndex(snapshot: RewardsSnapshot): Int? =
+    nextRewardTrophy(snapshot)?.let { next ->
+        HuniTrophies.all.indexOfFirst { it.id == next.id }.takeIf { it >= 0 }
+    }
+
+const val RECENT_REWARDS_PREVIEW_COUNT = 4
+
+/** Collapsed Recent Rewards shows the latest four entries; expanded shows the full history. */
+fun recentRewardsForDisplay(history: List<RewardHistoryEntry>, expanded: Boolean): List<RewardHistoryEntry> =
+    if (expanded) history else history.take(RECENT_REWARDS_PREVIEW_COUNT)

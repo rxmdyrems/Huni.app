@@ -3,15 +3,23 @@
 
 ## v0.9.32 (2026-12-23)
 ### ✨ New Features
-- ✨ Added the Achievement Roadmap screen with the "Every listen moves you forward." headline, unlocked-medal progress and a milestone path for all eight medals. Tapping a medal opens a details modal with the medal, requirement, current progress and bonus points.
-- ✨ Medal unlocks now open a full-screen celebration over a 75% dimmed screen: a bouncing medal with a glow and light rays, a one-time confetti burst, the achievement name, description and real bonus points, a short haptic tick and an orange "Awesome!" button. Dismiss it with Awesome!, a tap outside or Back. Each unlock plays once and is remembered locally.
+- ✨ Rebuilt the Achievement Roadmap as a native vertical winding path for all eight milestones: First Listen and the 3, 7, 14, 30, 60, 100 and 365-day streaks. Medals sit on the left and cards on the right. The roadmap opens near the current or next milestone and shows a complete state when every medal is earned.
+- ✨ Milestones now show three clear states: unlocked medals are full colour with an Unlocked pill; the current milestone has an orange ring, a Current pill and progress toward its existing requirement; locked medals are grey with a lock and a Locked pill. Tapping a medal explains its requirement, status, progress, remaining days and bonus points.
+- ✨ Recent Rewards now sits inside the roadmap. It shows the latest four entries by default, can be dragged or tapped to expand, and expands to the full local reward history.
+- ✨ Added a compact trophy button to the Home top bar. It opens the roadmap and shows an attention dot when a new unlocked achievement is not acknowledged yet. Removed the large Trophies & Rewards card from Home.
+- ✨ Added a one-time welcome message for the roadmap on the first launch after the upgrade. Its acknowledgment is stored locally.
+- ✨ Replaced the eight old trophies with the new official medal artwork. The original SVG files stay in the project unchanged, and each medal now uses a faithful Android vector drawable with gradients, transparency and locked-state greyscale.
+- ✨ A new medal shows a celebration popup with the real medal, name, description and bonus points. Each celebration is acknowledged locally and shows only once.
 ### 🎨 UI & Design
-- 🎨 All dialogs and bottom sheets now use one shared floating card: at least 24 dp of dimmed space on each side, at most 400 dp wide, 28 dp rounded corners, soft shadow, 50% dim and 24 dp inner padding. Long content scrolls inside the card and the action buttons stay visible.
+- 🎨 Restored the v0.9.31 presentation for bottom sheets, bottom menus, the photo picker, the changelog sheet and all dialogs. Real centered dialogs keep at least 24 dp of space on each side.
 - 🎨 Rewrote the medal details modal as a centered floating card with a 120 dp medal (greyscale with a lock when locked) and an orange "Done" button.
+- 🎨 Added a fixed top bar with a back arrow and the title "Points & Trophies" to the points page, and removed the blank gap above the points card.
 ### 🐛 Bug Fixes
+- 🐛 Fixed a crash when opening song information and other content that contains a list inside a sheet or dialog. The shared modal no longer adds a second vertical scroll around content that already scrolls.
 - 🐛 Fixed the day counter showing "1 days"; it now shows "1 day".
+- 🐛 Medals already unlocked on v0.9.31 are marked as acknowledged during the update, so they do not replay as new. Points, streaks, medals, history and reward rules are unchanged.
 ### 🛠 Internal Changes
-- 🛠 Added a local acknowledgment record for medal unlocks so celebrations do not replay after they are dismissed. Existing points, streaks, medals and history are unchanged.
+- 🛠 Added local acknowledgment records for medal celebrations and the one-time roadmap introduction. Existing listening (30 seconds), 20-hour streak, queued-download and deduplication rules are unchanged.
 - 🛠 Bumped `versionName` to `0.9.32` and `versionCode` to `58`.
 
 ## v0.9.31 (2026-12-24)

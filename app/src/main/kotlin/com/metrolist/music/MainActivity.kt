@@ -57,7 +57,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import com.metrolist.music.ui.component.AlertDialog
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
@@ -206,8 +206,7 @@ import com.metrolist.music.ui.component.BottomSheetPageState
 import com.metrolist.music.ui.component.LocalBottomSheetPageState
 import com.metrolist.music.ui.component.LocalMenuState
 import com.metrolist.music.ui.component.AchievementCelebrationHost
-import com.metrolist.music.ui.component.HuniModalCard
-import com.metrolist.music.ui.component.HuniModalDialog
+import com.metrolist.music.ui.screens.RoadmapIntroHost
 import com.metrolist.music.ui.component.MenuState
 import com.metrolist.music.ui.component.UpdateInstallDialog
 import com.metrolist.music.ui.component.rememberBottomSheetState
@@ -253,6 +252,7 @@ import com.metrolist.spotify.Spotify
 
 import com.metrolist.music.utils.setAppLocale
 import com.metrolist.music.viewmodels.HomeViewModel
+import com.metrolist.music.viewmodels.RewardsViewModel
 import com.metrolist.music.widget.PlaylistWidgetReceiver
 import com.valentinilk.shimmer.LocalShimmerTheme
 import dagger.hilt.android.AndroidEntryPoint
@@ -1160,6 +1160,8 @@ class MainActivity : FragmentActivity() {
 
                 val pauseListenHistory by rememberPreference(PauseListenHistoryKey, defaultValue = false)
                 val eventCount by database.eventCount().collectAsStateWithLifecycle(initialValue = 0)
+                val rewardsViewModel: RewardsViewModel = hiltViewModel()
+                val rewardsState by rewardsViewModel.snapshot.collectAsStateWithLifecycle()
                 val showHistoryButton =
                     remember(pauseListenHistory, eventCount) {
                         !(pauseListenHistory && eventCount == 0)
@@ -1216,6 +1218,30 @@ class MainActivity : FragmentActivity() {
                                             }
                                         },
                                         actions = {
+                                            if (navBackStackEntry?.destination?.route == Screens.Home.route) {
+                                                val hasNewAchievement = rewardsState.pendingTrophies.isNotEmpty()
+                                                IconButton(onClick = { navController.navigate("rewards/roadmap") }) {
+                                                    Box(modifier = Modifier.size(28.dp), contentAlignment = Alignment.Center) {
+                                                        Icon(
+                                                            painter = painterResource(R.drawable.ic_trophy),
+                                                            contentDescription = stringResource(
+                                                                if (hasNewAchievement) R.string.roadmap_open_new_achievement else R.string.roadmap_open,
+                                                            ),
+                                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                        )
+                                                        if (hasNewAchievement) {
+                                                            Box(
+                                                                modifier = Modifier
+                                                                    .align(Alignment.TopEnd)
+                                                                    .size(9.dp)
+                                                                    .clip(CircleShape)
+                                                                    .background(Color(0xFFE5484D)),
+                                                            )
+                                                        }
+                                                    }
+                                                }
+                                            }
+
                                             if (showHistoryButton) {
                                                 IconButton(onClick = { navController.navigate("history") }) {
                                                     Icon(
@@ -1555,10 +1581,17 @@ class MainActivity : FragmentActivity() {
 
                     sharedSong?.let { song ->
                         playerConnection?.let {
-                            HuniModalDialog(onDismissRequest = { sharedSong = null }) {
-                                HuniModalCard {
+                            Dialog(
+                                onDismissRequest = { sharedSong = null },
+                                properties = DialogProperties(usePlatformDefaultWidth = false),
+                            ) {
+                                Surface(
+                                    modifier = Modifier.padding(24.dp),
+                                    shape = RoundedCornerShape(16.dp),
+                                    color = AlertDialogDefaults.containerColor,
+                                    tonalElevation = AlertDialogDefaults.TonalElevation,
+                                ) {
                                     Column(
-                                        modifier = Modifier.fillMaxWidth().padding(20.dp),
                                         horizontalAlignment = Alignment.CenterHorizontally,
                                     ) {
                                         YouTubeSongMenu(
@@ -1624,6 +1657,7 @@ class MainActivity : FragmentActivity() {
                     }
 
                     AchievementCelebrationHost()
+                    RoadmapIntroHost(navController)
 
                 }
             }

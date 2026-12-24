@@ -20,17 +20,21 @@ object ReleaseNotes {
     private val bundled: Map<String, ReleaseSummary> = mapOf(
         "0.9.32" to ReleaseSummary(
             versionName = "0.9.32",
-            title = "Achievement roadmap and celebrations",
-            summary = "Huni 0.9.32 adds the Achievement Roadmap, a full-screen medal celebration and roomier floating cards for every dialog.",
+            title = "Achievement Roadmap and new medals",
+            summary = "Huni 0.9.32 adds a winding Achievement Roadmap with new medal artwork, a compact Home trophy button, a one-time welcome and expandable Recent Rewards.",
             highlights = listOf(
-                "The Achievement Roadmap shows every medal on one path with the line \"Every listen moves you forward.\"",
-                "Tap a medal to open its details card with the medal, requirement, progress and bonus points.",
-                "New medals open a full-screen celebration with a bouncing medal, glow, confetti and an Awesome! button.",
-                "Every dialog and bottom sheet is now a floating card with space on both sides.",
+                "The Achievement Roadmap shows eight milestones on a winding path. Unlocked, current and locked states are easy to tell apart. The path opens near your current or next milestone.",
+                "New full-colour medal artwork replaces the old trophies. Locked medals are grey with a lock, and each medal is a sharp vector that keeps the original SVG files in the project.",
+                "A compact trophy button in the Home top bar opens the roadmap. A dot shows when a new achievement waits for you. The large Trophies & Rewards card is gone from Home.",
+                "Recent Rewards sits inside the roadmap. It shows the latest four entries and expands to the full local history.",
+                "Tap any medal for its name, requirement, status, progress and bonus points. Tapping a locked medal explains what you still need.",
+                "New medals show a celebration popup with the real medal, name and description. A short welcome message appears only once after the update.",
             ),
             fixes = listOf(
+                "Fixed a crash when opening song information or other content with a list inside a sheet or dialog. Bottom sheets, menus and dialogs look like v0.9.31 again.",
+                "The points page now has a top bar with a back button, the title Points & Trophies and no blank gap above the points card.",
                 "Day counts now use the correct singular form: 1 day, not 1 days.",
-                "Acknowledged celebrations do not replay after they are closed.",
+                "Old v0.9.31 medals do not replay as new after the upgrade. Dismissed celebrations and the welcome message do not appear again.",
             ),
             fromBundledNotes = true,
         ),
