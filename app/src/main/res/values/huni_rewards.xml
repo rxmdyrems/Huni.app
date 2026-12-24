@@ -93,4 +93,16 @@
     <string name="roadmap_intro_body">Follow the path from your first listen to a 365-day streak. Tap any medal to see its requirement and progress. Your points stay on this device.</string>
     <string name="roadmap_intro_open">Open roadmap</string>
     <string name="roadmap_intro_dismiss">Maybe later</string>
+    <string name="reward_no_activity_short">No rewards yet.</string>
+    <string name="onboarding_earn_title">Listen, earn, collect</string>
+    <string name="onboarding_earn_subtitle">Small habits add up. Here is how points and medals work.</string>
+    <string name="onboarding_earn_listen_title">Points for listening</string>
+    <string name="onboarding_earn_listen_body">Earn %1$d points when a song plays for at least %2$d seconds of real playback.</string>
+    <string name="onboarding_earn_download_title">Points for new downloads</string>
+    <string name="onboarding_earn_download_body">Earn %1$d points for each new download that finishes.</string>
+    <string name="onboarding_earn_streak_title">Streak bonuses</string>
+    <string name="onboarding_earn_streak_body">Keep a listening streak to earn extra points: %1$s.</string>
+    <string name="onboarding_earn_medals_title">Medals to collect</string>
+    <string name="onboarding_setup_message">Setting things up...</string>
+    <string name="reward_debug_preview_title">Preview a medal (debug)</string>
 </resources>

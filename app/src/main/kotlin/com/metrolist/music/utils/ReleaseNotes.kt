@@ -18,6 +18,23 @@ data class ReleaseSummary(
 
 object ReleaseNotes {
     private val bundled: Map<String, ReleaseSummary> = mapOf(
+        "0.9.33" to ReleaseSummary(
+            versionName = "0.9.33",
+            title = "Clearer Home, compact rewards and lively mascots",
+            summary = "Huni 0.9.33 shrinks Recent rewards, cleans up Home, adds an onboarding rewards page and brings the mascot to life.",
+            highlights = listOf(
+                "Recent rewards on the roadmap is now a compact bottom sheet above the mini player. It shows the latest two rewards and expands to the full history.",
+                "Home is cleaner: the large banner and Local profile card are gone. A small avatar button in the header opens your profile. Order is chips, Jump back in, Recently Played, then Speed dial.",
+                "Onboarding explains points, streak bonuses and all eight medals on a new Listen, earn, collect page.",
+                "The Huni mascot now blinks, sings with the music, naps when paused, bounces on tap and pulses during setup. It stays still when animations are off.",
+                "Settings now has a Look and feel section header, and the Huni colour label is centered like the others.",
+            ),
+            fixes = listOf(
+                "A new user's first medal now always shows its celebration popup. Old medals from earlier versions still do not replay.",
+                "The Home greeting no longer clips or overlaps. The navigation bar is more opaque, so titles no longer show through it.",
+            ),
+            fromBundledNotes = true,
+        ),
         "0.9.32" to ReleaseSummary(
             versionName = "0.9.32",
             title = "Achievement Roadmap and new medals",

@@ -1,6 +1,7 @@
 package com.metrolist.music.ui.screens
 
 import android.app.Activity
+import androidx.annotation.DrawableRes
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -18,6 +19,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -33,6 +35,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -70,6 +73,8 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -88,6 +93,8 @@ import com.metrolist.music.ui.component.HuniPrimaryButton
 import com.metrolist.music.ui.component.HuniSecondaryButton
 import com.metrolist.music.ui.component.HuniWordmark
 import com.metrolist.music.utils.AvatarStore
+import com.metrolist.music.utils.HuniTrophies
+import com.metrolist.music.utils.RewardPolicy
 import com.metrolist.music.utils.UserAvatarImage
 import com.metrolist.music.utils.dataStore
 import com.metrolist.music.utils.greetingForCurrentTime
@@ -184,7 +191,7 @@ fun OnboardingScreen(onFinished: () -> Unit) {
 
     fun goToPage(targetPage: Int) {
         if (transitioning || settingUp) return
-        val target = targetPage.coerceIn(0, 2)
+        val target = targetPage.coerceIn(0, 3)
         if (target != page) {
             transitionDirection = if (target > page) 1 else -1
             transitioning = true
@@ -224,7 +231,6 @@ fun OnboardingScreen(onFinished: () -> Unit) {
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         if (settingUp) {
             FirstRunSetupContent(
-                step = 0,
                 animationsEnabled = animationsEnabled,
                 modifier = Modifier.fillMaxSize(),
             )
@@ -247,7 +253,7 @@ fun OnboardingScreen(onFinished: () -> Unit) {
                         enabled = page > 0 && !transitioning && !avatarSaving,
                     ) { Text(if (page > 0) "Back" else "") }
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                        repeat(3) { index ->
+                        repeat(4) { index ->
                             Box(
                                 Modifier
                                     .size(width = if (page == index) 22.dp else 8.dp, height = 8.dp)
@@ -299,7 +305,8 @@ fun OnboardingScreen(onFinished: () -> Unit) {
                     ) { targetPage ->
                         when (targetPage) {
                             0 -> WelcomePage()
-                            1 -> NamePage(name, greeting, onChange = { name = sanitizeProfileName(it) })
+                            1 -> EarnPage()
+                            2 -> NamePage(name, greeting, onChange = { name = sanitizeProfileName(it) })
                             else -> AvatarPage(
                                 selected = avatarId,
                                 enabled = !avatarSaving,
@@ -334,10 +341,10 @@ fun OnboardingScreen(onFinished: () -> Unit) {
                         onClick = { if (page > 0) goToPage(page - 1) else finish(skip = true) },
                     )
                     HuniPrimaryButton(
-                        text = when (page) { 0 -> "Get started"; 1 -> "Next"; else -> "Finish" },
+                        text = when (page) { 0 -> "Get started"; 1, 2 -> "Next"; else -> "Finish" },
                         modifier = Modifier.weight(1f),
                         enabled = !transitioning && !avatarSaving,
-                        onClick = { if (page < 2) goToPage(page + 1) else finish() },
+                        onClick = { if (page < 3) goToPage(page + 1) else finish() },
                     )
                 }
             }
@@ -352,7 +359,13 @@ private fun WelcomePage() {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        HuniMascot(expression = HuniExpression.SINGING, size = 188.dp, contentDescription = "Huni mascot")
+        HuniMascot(
+            expression = HuniExpression.SINGING,
+            size = 188.dp,
+            contentDescription = "Huni mascot",
+            reactToPlayback = false,
+            idleSleep = false,
+        )
         Spacer(Modifier.height(24.dp))
         HuniWordmark(fontSize = 34)
         Spacer(Modifier.height(16.dp))
@@ -368,13 +381,149 @@ private fun WelcomePage() {
 }
 
 @Composable
+private fun EarnPage() {
+    val streakEntries = remember {
+        RewardPolicy.streakMilestones.mapNotNull { days ->
+            RewardPolicy.streakPoints[days]?.let { days to it }
+        }
+    }
+    val streakLabels = mutableListOf<String>()
+    streakEntries.forEach { (days, points) ->
+        val dayLabel = pluralStringResource(R.plurals.reward_days, days, days)
+        streakLabels.add("$dayLabel: +$points")
+    }
+    val streakSummary = streakLabels.joinToString(", ")
+
+    Column(
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(
+            text = stringResource(R.string.onboarding_earn_title),
+            style = MaterialTheme.typography.headlineMedium,
+            textAlign = TextAlign.Center,
+        )
+        Text(
+            text = stringResource(R.string.onboarding_earn_subtitle),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
+        EarnInfoRow(
+            icon = R.drawable.music_note,
+            title = stringResource(R.string.onboarding_earn_listen_title),
+            body = stringResource(
+                R.string.onboarding_earn_listen_body,
+                RewardPolicy.POINTS_PER_LISTENED_TRACK_PER_UTC_DAY,
+                (RewardPolicy.MIN_LISTENING_DURATION_MS / 1000L).toInt(),
+            ),
+        )
+        EarnInfoRow(
+            icon = R.drawable.download,
+            title = stringResource(R.string.onboarding_earn_download_title),
+            body = stringResource(R.string.onboarding_earn_download_body, RewardPolicy.POINTS_PER_SUCCESSFUL_DOWNLOAD),
+        )
+        EarnInfoRow(
+            icon = R.drawable.ic_star,
+            title = stringResource(R.string.onboarding_earn_streak_title),
+            body = stringResource(R.string.onboarding_earn_streak_body, streakSummary),
+            preserveColors = true,
+        )
+        Text(
+            text = stringResource(R.string.onboarding_earn_medals_title),
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            HuniTrophies.all.forEach { trophy ->
+                Column(
+                    modifier = Modifier.width(64.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Image(
+                        painter = painterResource(trophy.drawableRes),
+                        contentDescription = stringResource(trophy.titleRes),
+                        modifier = Modifier.size(48.dp),
+                    )
+                    Text(
+                        text = trophy.streakDays?.let { days ->
+                            pluralStringResource(R.plurals.reward_days, days, days)
+                        } ?: stringResource(trophy.titleRes),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                        maxLines = 2,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun EarnInfoRow(
+    @DrawableRes icon: Int,
+    title: String,
+    body: String,
+    preserveColors: Boolean = false,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.Top,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(40.dp)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.primaryContainer),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                painter = painterResource(icon),
+                contentDescription = null,
+                tint = if (preserveColors) Color.Unspecified else MaterialTheme.colorScheme.onPrimaryContainer,
+                modifier = Modifier.size(20.dp),
+            )
+        }
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+            )
+            Text(
+                text = body,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@Composable
 private fun NamePage(name: String, greeting: String, onChange: (String) -> Unit) {
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = 12.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        HuniMascot(expression = HuniExpression.CURIOUS, size = 96.dp, contentDescription = null)
+        HuniMascot(
+            expression = HuniExpression.CURIOUS,
+            size = 96.dp,
+            contentDescription = null,
+            reactToPlayback = false,
+            idleSleep = false,
+        )
         Text("What should we call you?", style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
         Text("A name or nickname is fine.", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         OutlinedTextField(

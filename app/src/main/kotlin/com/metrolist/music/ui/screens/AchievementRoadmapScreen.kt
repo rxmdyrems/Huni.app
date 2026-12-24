@@ -11,7 +11,6 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -33,7 +32,9 @@ import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -49,7 +50,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
@@ -71,9 +71,13 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -81,18 +85,26 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import com.metrolist.music.BuildConfig
+import com.metrolist.music.LocalOptionalPlayerConnection
 import com.metrolist.music.R
+import com.metrolist.music.constants.MiniPlayerBottomSpacing
+import com.metrolist.music.constants.MiniPlayerHeight
 import com.metrolist.music.ui.component.AchievementCelebrationOverlay
+import com.metrolist.music.ui.component.BottomSheet
+import com.metrolist.music.ui.component.collapsedAnchor
+import com.metrolist.music.ui.component.rememberBottomSheetState
 import com.metrolist.music.ui.component.HuniExpression
 import com.metrolist.music.ui.component.HuniMascot
 import com.metrolist.music.ui.component.HuniModalCard
@@ -129,16 +141,24 @@ fun AchievementRoadmapScreen(
     val medalCenters = remember { mutableStateMapOf<Int, Offset>() }
     var selectedTrophy by remember { mutableStateOf<TrophyDefinition?>(null) }
     var previewTrophy by remember { mutableStateOf<TrophyDefinition?>(null) }
-    var expandedRewards by rememberSaveable { mutableStateOf(false) }
     var didInitialScroll by rememberSaveable { mutableStateOf(false) }
-    var panelHeightPx by remember { mutableIntStateOf(0) }
+    var collapsedSheetHeightPx by remember { mutableIntStateOf(0) }
+    var showPreviewPicker by remember { mutableStateOf(false) }
     val nextTrophy = nextRewardTrophy(rewards)
     val nextIndex = roadmapInitialIndex(rewards)
     val allComplete = rewards.isLoaded && HuniTrophies.all.all { it.id in rewards.unlockedTrophies }
     val systemInsets = WindowInsets.systemBars.asPaddingValues()
     val layoutDirection = LocalLayoutDirection.current
     val density = LocalDensity.current
-    val panelHeightDp = with(density) { panelHeightPx.toDp() }
+    val collapsedSheetHeight = with(density) { collapsedSheetHeightPx.toDp() }
+    val playerConnection = LocalOptionalPlayerConnection.current
+    val currentMedia = if (playerConnection != null) {
+        playerConnection.mediaMetadata.collectAsStateWithLifecycle().value
+    } else {
+        null
+    }
+    val miniPlayerOffset = if (currentMedia != null) MiniPlayerBottomSpacing + MiniPlayerHeight else 0.dp
+    val sheetContentBottomPadding = systemInsets.calculateBottomPadding() + miniPlayerOffset
 
     // Position the roadmap around the current or next milestone once, when the layout is ready.
     LaunchedEffect(rewards.isLoaded, didInitialScroll, nextIndex, medalCenters.size, scrollState.maxValue) {
@@ -167,13 +187,30 @@ fun AchievementRoadmapScreen(
                 ),
             ),
     ) {
+        // Measure the collapsed content so the sheet fits 0, 1, 2 or more rows and large text.
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .alpha(0f)
+                .clearAndSetSemantics {}
+                .onSizeChanged { collapsedSheetHeightPx = it.height },
+        ) {
+            RecentRewardsCollapsedContent(
+                history = rewards.recentHistory,
+                bottomPadding = sheetContentBottomPadding,
+                interactive = false,
+                onHeaderClick = {},
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(scrollState)
                 .padding(
                     top = systemInsets.calculateTopPadding(),
-                    bottom = panelHeightDp + 24.dp,
+                    bottom = collapsedSheetHeight + 24.dp,
                     start = systemInsets.calculateStartPadding(layoutDirection) + 16.dp,
                     end = systemInsets.calculateEndPadding(layoutDirection) + 16.dp,
                 ),
@@ -199,7 +236,7 @@ fun AchievementRoadmapScreen(
             }
             if (BuildConfig.DEBUG) {
                 TextButton(
-                    onClick = { previewTrophy = nextTrophy ?: HuniTrophies.all.last() },
+                    onClick = { showPreviewPicker = true },
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Text(stringResource(R.string.reward_preview_celebration))
@@ -208,16 +245,51 @@ fun AchievementRoadmapScreen(
             Spacer(Modifier.height(8.dp))
         }
 
-        RecentRewardsPanel(
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .onGloballyPositioned { panelHeightPx = it.size.height },
-            history = rewards.recentHistory,
-            expanded = expandedRewards,
-            onExpandedChange = { expandedRewards = it },
-            bottomInset = systemInsets.calculateBottomPadding(),
-            maxListHeight = maxHeight * 0.40f,
+        val history = rewards.recentHistory
+        val canExpand = history.size > RECENT_REWARDS_PREVIEW_COUNT
+        val sheetState = rememberBottomSheetState(
+            dismissedBound = collapsedSheetHeight,
+            expandedBound = maxHeight,
+            collapsedBound = collapsedSheetHeight,
+            initialAnchor = collapsedAnchor,
         )
+        val rewardsListState = rememberLazyListState()
+        val sheetNestedScrollConnection = remember(sheetState) {
+            sheetState.preUpPostDownNestedScrollConnection
+        }
+        val sheetColor = MaterialTheme.colorScheme.surfaceContainer
+        BottomSheet(
+            state = sheetState,
+            modifier = Modifier.fillMaxSize(),
+            isExpandable = canExpand,
+            fadeContentWithProgress = false,
+            collapsedContent = {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(sheetColor),
+                ) {
+                    RecentRewardsCollapsedContent(
+                        history = history,
+                        bottomPadding = sheetContentBottomPadding,
+                        interactive = canExpand,
+                        onHeaderClick = { if (canExpand) sheetState.expandSoft() },
+                        modifier = Modifier.align(Alignment.TopCenter),
+                    )
+                }
+            },
+        ) {
+            RecentRewardsExpandedContent(
+                history = history,
+                bottomPadding = sheetContentBottomPadding,
+                topInset = systemInsets.calculateTopPadding(),
+                sheetProgress = { sheetState.progress },
+                onCollapse = { sheetState.collapseSoft() },
+                listState = rewardsListState,
+                nestedScrollConnection = sheetNestedScrollConnection,
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
 
         selectedTrophy?.let { trophy ->
             MedalDetailsDialog(
@@ -230,6 +302,12 @@ fun AchievementRoadmapScreen(
             AchievementCelebrationOverlay(
                 trophy = trophy,
                 onDismiss = { previewTrophy = null },
+            )
+        }
+        if (BuildConfig.DEBUG && showPreviewPicker) {
+            DebugMedalPreviewDialog(
+                onDismiss = { showPreviewPicker = false },
+                onPreview = { previewTrophy = it },
             )
         }
     }
@@ -803,151 +881,151 @@ private fun RoadmapCompleteCard() {
 }
 
 @Composable
-private fun RecentRewardsPanel(
-    history: List<RewardHistoryEntry>,
+private fun RecentRewardsHeader(
     expanded: Boolean,
-    onExpandedChange: (Boolean) -> Unit,
-    bottomInset: Dp,
-    maxListHeight: Dp,
+    interactive: Boolean,
+    onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val canExpand = history.size > RECENT_REWARDS_PREVIEW_COUNT
-    val dragThreshold = with(LocalDensity.current) { 32.dp.toPx() }
-    var dragTotal by remember { mutableFloatStateOf(0f) }
-    val handleLabel = stringResource(
+    val actionLabel = stringResource(
         if (expanded) R.string.roadmap_collapse_rewards else R.string.roadmap_expand_rewards,
     )
-
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-        color = MaterialTheme.colorScheme.surface,
-        shadowElevation = 12.dp,
-        tonalElevation = 2.dp,
-    ) {
-        Column(Modifier.fillMaxWidth().padding(bottom = bottomInset)) {
+    val headerModifier = if (interactive) {
+        modifier
+            .fillMaxWidth()
+            .clickable(role = Role.Button, onClickLabel = actionLabel, onClick = onClick)
+    } else {
+        modifier.fillMaxWidth()
+    }
+    Column(headerModifier.padding(top = 10.dp, bottom = 4.dp)) {
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
             Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable(
-                        enabled = canExpand,
-                        role = Role.Button,
-                        onClickLabel = handleLabel,
-                        onClick = { onExpandedChange(!expanded) },
-                    )
-                    .pointerInput(canExpand, expanded) {
-                        detectVerticalDragGestures(
-                            onDragStart = { dragTotal = 0f },
-                            onVerticalDrag = { change, dragAmount ->
-                                change.consume()
-                                dragTotal += dragAmount
-                            },
-                            onDragEnd = {
-                                if (canExpand) {
-                                    if (dragTotal < -dragThreshold) onExpandedChange(true)
-                                    else if (dragTotal > dragThreshold && expanded) onExpandedChange(false)
-                                }
-                                dragTotal = 0f
-                            },
-                            onDragCancel = { dragTotal = 0f },
-                        )
-                    }
-                    .padding(top = 10.dp, bottom = 4.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Box(
-                    Modifier
-                        .width(40.dp)
-                        .height(4.dp)
-                        .clip(RoundedCornerShape(50))
-                        .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f)),
-                )
-            }
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = stringResource(R.string.reward_recent_activity),
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.weight(1f),
-                )
-                if (canExpand) {
-                    IconButton(onClick = { onExpandedChange(!expanded) }) {
-                        Icon(
-                            painter = painterResource(
-                                if (expanded) R.drawable.arrow_downward else R.drawable.arrow_upward,
-                            ),
-                            contentDescription = handleLabel,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                } else {
-                    Spacer(Modifier.width(12.dp))
-                }
-            }
-            if (history.isEmpty()) {
-                Text(
-                    text = stringResource(R.string.reward_no_activity),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp),
-                )
-            } else {
-                val visible = recentRewardsForDisplay(history, expanded)
-                if (expanded) {
-                    LazyColumn(
-                        modifier = Modifier.fillMaxWidth().heightIn(max = maxListHeight),
-                        contentPadding = PaddingValues(horizontal = 12.dp),
-                        verticalArrangement = Arrangement.spacedBy(2.dp),
-                    ) {
-                        items(visible, key = { it.eventKey }) { entry -> HistoryRow(entry) }
-                    }
-                } else {
-                    Column(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
-                        verticalArrangement = Arrangement.spacedBy(2.dp),
-                    ) {
-                        visible.forEach { entry -> HistoryRow(entry) }
-                    }
-                }
-            }
-            if (canExpand) {
-                Spacer(Modifier.height(6.dp))
-                Surface(
-                    onClick = { onExpandedChange(!expanded) },
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                    shape = RoundedCornerShape(50),
-                    color = MaterialTheme.colorScheme.primaryContainer,
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            text = stringResource(
-                                if (expanded) R.string.roadmap_show_fewer_rewards else R.string.roadmap_view_all_rewards,
-                            ),
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer,
-                        )
-                        Spacer(Modifier.width(6.dp))
-                        Icon(
-                            painter = painterResource(R.drawable.arrow_forward),
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                            modifier = Modifier.size(18.dp),
-                        )
-                    }
-                }
-            }
-            Spacer(Modifier.height(12.dp))
+                Modifier
+                    .width(40.dp)
+                    .height(4.dp)
+                    .clip(RoundedCornerShape(50))
+                    .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f)),
+            )
+        }
+        Spacer(Modifier.height(8.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = stringResource(R.string.reward_recent_activity),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
         }
     }
+}
+
+@Composable
+private fun RecentRewardsCollapsedContent(
+    history: List<RewardHistoryEntry>,
+    bottomPadding: Dp,
+    interactive: Boolean,
+    onHeaderClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val visible = recentRewardsForDisplay(history, expanded = false)
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(bottom = bottomPadding),
+    ) {
+        RecentRewardsHeader(
+            expanded = false,
+            interactive = interactive,
+            onClick = onHeaderClick,
+        )
+        if (visible.isEmpty()) {
+            Text(
+                text = stringResource(R.string.reward_no_activity_short),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 10.dp),
+            )
+        } else {
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                visible.forEach { entry -> HistoryRow(entry) }
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+    }
+}
+
+@Composable
+private fun RecentRewardsExpandedContent(
+    history: List<RewardHistoryEntry>,
+    bottomPadding: Dp,
+    topInset: Dp,
+    sheetProgress: () -> Float,
+    onCollapse: () -> Unit,
+    listState: LazyListState,
+    nestedScrollConnection: NestedScrollConnection,
+    modifier: Modifier = Modifier,
+) {
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.surfaceContainer),
+    ) {
+        Column(Modifier.fillMaxSize()) {
+            SheetTopInsetSpacer(topInset = topInset, progress = sheetProgress)
+            RecentRewardsHeader(
+                expanded = true,
+                interactive = true,
+                onClick = onCollapse,
+            )
+            if (history.isEmpty()) {
+                Text(
+                    text = stringResource(R.string.reward_no_activity_short),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 10.dp),
+                )
+            } else {
+                LazyColumn(
+                    state = listState,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f)
+                        .nestedScroll(nestedScrollConnection),
+                    contentPadding = PaddingValues(
+                        start = 12.dp,
+                        end = 12.dp,
+                        bottom = bottomPadding + 12.dp,
+                    ),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    items(history, key = { it.eventKey }) { entry -> HistoryRow(entry) }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SheetTopInsetSpacer(
+    topInset: Dp,
+    progress: () -> Float,
+) {
+    val topInsetPx = with(LocalDensity.current) { topInset.roundToPx() }
+    Spacer(
+        modifier = Modifier
+            .fillMaxWidth()
+            .layout { measurable, constraints ->
+                val height = (topInsetPx * progress().coerceIn(0f, 1f)).roundToInt()
+                val placeable = measurable.measure(Constraints.fixed(constraints.maxWidth, height))
+                layout(placeable.width, height) { placeable.place(0, 0) }
+            },
+    )
 }
 
 @Composable
@@ -1228,6 +1306,71 @@ fun RoadmapIntroDialog(
                         text = stringResource(R.string.roadmap_intro_dismiss),
                         style = MaterialTheme.typography.labelLarge,
                     )
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Debug-only medal picker. It previews any celebration without changing stored rewards,
+ * acknowledgments, points, streaks or history.
+ */
+@Composable
+fun DebugMedalPreviewDialog(
+    onDismiss: () -> Unit,
+    onPreview: (TrophyDefinition) -> Unit,
+) {
+    HuniModalDialog(onDismissRequest = onDismiss) {
+        HuniModalCard {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = LocalHuniModalMaxHeight.current)
+                    .verticalScroll(rememberScrollState())
+                    .padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    text = stringResource(R.string.reward_debug_preview_title),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                HuniTrophies.all.forEach { trophy ->
+                    Surface(
+                        onClick = {
+                            onPreview(trophy)
+                            onDismiss()
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(16.dp),
+                        color = MaterialTheme.colorScheme.surfaceVariant,
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            Image(
+                                painter = painterResource(trophy.drawableRes),
+                                contentDescription = null,
+                                modifier = Modifier.size(36.dp),
+                            )
+                            Text(
+                                text = stringResource(trophy.titleRes),
+                                style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
+                    }
+                }
+                TextButton(
+                    onClick = onDismiss,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(text = stringResource(R.string.reward_medal_done))
                 }
             }
         }

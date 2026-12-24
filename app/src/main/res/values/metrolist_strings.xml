@@ -365,6 +365,7 @@
     <!-- Material 3 Settings Sections -->
     <string name="settings_section_ui">Interface</string>
     <string name="settings_section_privacy">Privacy &amp; security</string>
+    <string name="settings_section_appearance">Look and feel</string>
     <string name="settings_section_player_content">Player &amp; content</string>
     <string name="settings_section_storage">Storage &amp; data</string>
     <string name="settings_section_system">System &amp; about</string>

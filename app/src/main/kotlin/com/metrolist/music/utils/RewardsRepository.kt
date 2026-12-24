@@ -135,6 +135,14 @@ object RewardRules {
 
     fun encodedSongId(songId: String): String = encode(songId)
 
+    /**
+     * Unlocks that must be marked as already seen during the one-time acknowledgment migration.
+     * Old medals from before acknowledgments existed never replay. A new user's first unlock must
+     * never be passed here because the migration now runs before any new unlock is written.
+     */
+    fun trophiesToAcknowledgeOnMigration(unlocked: Set<String>, alreadyMigrated: Boolean): Set<String> =
+        if (alreadyMigrated) emptySet() else unlocked
+
     private fun encode(value: String): String =
         Base64.getUrlEncoder().withoutPadding().encodeToString(value.toByteArray(Charsets.UTF_8))
 }
@@ -186,6 +194,9 @@ class RewardsRepository @Inject constructor(
         if (songId.isBlank() || playedDurationMillis < RewardPolicy.MIN_LISTENING_DURATION_MS) return RewardAwardResult()
         var awarded = RewardAwardResult()
         val saved = context.safeDataStoreEdit { preferences ->
+            // Migrate old unlocks before this session can add a new one. A fresh install therefore
+            // never has its first medal marked as acknowledged.
+            migrateAcknowledgments(preferences)
             val unlockedNow = mutableListOf<String>()
             var pointsEarned = 0
             val activityKeys = preferences[QualifiedListenEventKeys].orEmpty()
@@ -298,11 +309,20 @@ class RewardsRepository @Inject constructor(
      */
     suspend fun initializeAcknowledgments() {
         context.safeDataStoreEdit { preferences ->
-            if (preferences[AcknowledgmentMigratedKey] == true) return@safeDataStoreEdit
-            val unlocked = preferences[UnlockedTrophyIds].orEmpty()
-            if (unlocked.isNotEmpty()) {
-                preferences[AcknowledgedTrophyIds] = preferences[AcknowledgedTrophyIds].orEmpty() + unlocked
-            }
+            migrateAcknowledgments(preferences)
+        }
+    }
+
+    private fun migrateAcknowledgments(preferences: androidx.datastore.preferences.core.MutablePreferences) {
+        val alreadyMigrated = preferences[AcknowledgmentMigratedKey] == true
+        val toAcknowledge = RewardRules.trophiesToAcknowledgeOnMigration(
+            unlocked = preferences[UnlockedTrophyIds].orEmpty(),
+            alreadyMigrated = alreadyMigrated,
+        )
+        if (toAcknowledge.isNotEmpty()) {
+            preferences[AcknowledgedTrophyIds] = preferences[AcknowledgedTrophyIds].orEmpty() + toAcknowledge
+        }
+        if (!alreadyMigrated) {
             preferences[AcknowledgmentMigratedKey] = true
         }
     }
@@ -459,8 +479,8 @@ fun roadmapInitialIndex(snapshot: RewardsSnapshot): Int? =
         HuniTrophies.all.indexOfFirst { it.id == next.id }.takeIf { it >= 0 }
     }
 
-const val RECENT_REWARDS_PREVIEW_COUNT = 4
+const val RECENT_REWARDS_PREVIEW_COUNT = 2
 
-/** Collapsed Recent Rewards shows the latest four entries; expanded shows the full history. */
+/** Collapsed Recent Rewards shows the latest two entries; expanded shows the full history. */
 fun recentRewardsForDisplay(history: List<RewardHistoryEntry>, expanded: Boolean): List<RewardHistoryEntry> =
     if (expanded) history else history.take(RECENT_REWARDS_PREVIEW_COUNT)
