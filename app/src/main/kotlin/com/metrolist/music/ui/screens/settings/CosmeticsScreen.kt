@@ -88,7 +88,6 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import com.metrolist.music.LocalPlayerAwareWindowInsets
 import com.metrolist.music.R
 import com.metrolist.music.constants.UserAvatarKey
-import com.metrolist.music.ui.component.FreePicksPopup
 import com.metrolist.music.ui.component.HuniAvatar
 import com.metrolist.music.ui.component.HuniBackground
 import com.metrolist.music.ui.component.HuniScreenTitle
@@ -134,7 +133,6 @@ fun CosmeticsScreen(
     val avatarId by rememberPreference(UserAvatarKey, "avatar_amber")
     val backgroundStore = remember(context) { BackgroundStore(context.filesDir) }
     var category by rememberSaveable { mutableStateOf(initialCategory ?: CosmeticCategory.HAT) }
-    var showFreePicker by remember { mutableStateOf(false) }
     var confirmItem by remember { mutableStateOf<CosmeticItem?>(null) }
     var claimedItem by remember { mutableStateOf<CosmeticItem?>(null) }
     var pendingItem by remember { mutableStateOf<CosmeticItem?>(null) }
@@ -351,16 +349,7 @@ fun CosmeticsScreen(
         StreakFrameClaimOverlay(item = item, onDismiss = { claimedItem = null })
     }
 
-    if (showFreePicker) {
-        FreePicksPopup(
-            categories = CosmeticCatalog.unusedFreePickCategories(cosmetics.freePicksUsed),
-            onClaim = { chosen ->
-                category = chosen
-                showFreePicker = false
-            },
-            onLater = { showFreePicker = false },
-        )
-    }
+
 }
 
 private fun CosmeticsSnapshot.equippedId(category: CosmeticCategory): String? = when (category) {
