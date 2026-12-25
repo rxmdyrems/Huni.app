@@ -41,6 +41,19 @@ private val AcknowledgedTrophyIds = stringSetPreferencesKey("huni_reward_acknowl
 private val AcknowledgmentMigratedKey = booleanPreferencesKey("huni_reward_acknowledgments_migrated_v1")
 private val RoadmapIntroSeenKey = booleanPreferencesKey("huni_reward_roadmap_intro_v1")
 private val RecentRewardHistoryKey = stringPreferencesKey("huni_reward_recent_history_v1")
+private val CosmeticOwnedIdsKey = stringSetPreferencesKey("huni_cosmetic_owned_v1")
+private val CosmeticFreePicksKey = stringSetPreferencesKey("huni_cosmetic_free_picks_v1")
+private val CosmeticHatKey = stringPreferencesKey("huni_cosmetic_hat_v1")
+private val CosmeticGlassesKey = stringPreferencesKey("huni_cosmetic_glasses_v1")
+private val CosmeticFrameKey = stringPreferencesKey("huni_cosmetic_frame_v1")
+private val CosmeticBackgroundKey = stringPreferencesKey("huni_cosmetic_background_v1")
+
+private fun cosmeticEquipKey(category: CosmeticCategory): Preferences.Key<String> = when (category) {
+    CosmeticCategory.HAT -> CosmeticHatKey
+    CosmeticCategory.GLASSES -> CosmeticGlassesKey
+    CosmeticCategory.FRAME, CosmeticCategory.STREAK_FRAME -> CosmeticFrameKey
+    CosmeticCategory.BACKGROUND -> CosmeticBackgroundKey
+}
 
 /** Reward values are intentionally centralized so the balance can be tuned without changing UI logic. */
 object RewardPolicy {
@@ -64,7 +77,26 @@ object RewardPolicy {
     )
 }
 
-enum class RewardCategory { LISTENING, DOWNLOAD, STREAK, TROPHY }
+enum class RewardCategory { LISTENING, DOWNLOAD, STREAK, TROPHY, COSMETIC }
+
+data class CosmeticsSnapshot(
+    val ownedIds: Set<String> = emptySet(),
+    val freePicksUsed: Set<CosmeticCategory> = emptySet(),
+    val equippedHat: String? = null,
+    val equippedGlasses: String? = null,
+    val equippedFrame: String? = null,
+    val equippedBackground: String? = null,
+    val isLoaded: Boolean = false,
+)
+
+sealed interface CosmeticActionResult {
+    data class Purchased(val pricePaid: Int, val usedFreePick: Boolean) : CosmeticActionResult
+    data object Claimed : CosmeticActionResult
+    data object Equipped : CosmeticActionResult
+    data class NotEnoughPoints(val shortfall: Int) : CosmeticActionResult
+    data object Locked : CosmeticActionResult
+    data object Failed : CosmeticActionResult
+}
 
 data class RewardHistoryEntry(
     val eventKey: String,
@@ -182,6 +214,107 @@ class RewardsRepository @Inject constructor(
         }
         .map(::toSnapshot)
         .distinctUntilChanged()
+
+    val cosmetics: Flow<CosmeticsSnapshot> = context.dataStore.data
+        .catch { error ->
+            Timber.e(error, "Could not read local cosmetics; showing defaults")
+            emit(androidx.datastore.preferences.core.emptyPreferences())
+        }
+        .map(::toCosmeticsSnapshot)
+        .distinctUntilChanged()
+
+    /**
+     * Buys (or claims, for streak frames) and equips an item in one atomic DataStore edit.
+     * An owned item is only equipped, so points are never charged twice.
+     */
+    suspend fun buyOrClaimCosmetic(itemId: String, nowMillis: Long = System.currentTimeMillis()): CosmeticActionResult {
+        val item = CosmeticCatalog.byId[itemId] ?: return CosmeticActionResult.Failed
+        var result: CosmeticActionResult? = null
+        val saved = context.safeDataStoreEdit { preferences ->
+            val owned = preferences[CosmeticOwnedIdsKey].orEmpty()
+            if (item.id in owned) {
+                preferences[cosmeticEquipKey(item.category)] = item.id
+                result = CosmeticActionResult.Equipped
+                return@safeDataStoreEdit
+            }
+            val freePicks = preferences[CosmeticFreePicksKey].orEmpty().mapNotNull { name ->
+                runCatching { CosmeticCategory.valueOf(name) }.getOrNull()
+            }.toSet()
+            val plan = CosmeticRules.plan(
+                item = item,
+                ownedIds = owned,
+                freePicksUsed = freePicks,
+                unlockedTrophies = preferences[UnlockedTrophyIds].orEmpty(),
+                points = preferences[RewardPointsKey] ?: 0,
+            )
+            when (plan.action) {
+                PurchaseAction.ALREADY_OWNED -> {
+                    preferences[cosmeticEquipKey(item.category)] = item.id
+                    result = CosmeticActionResult.Equipped
+                }
+                PurchaseAction.CLAIM_STREAK -> {
+                    preferences[CosmeticOwnedIdsKey] = owned + item.id
+                    preferences[cosmeticEquipKey(item.category)] = item.id
+                    addHistory(
+                        preferences,
+                        RewardHistoryEntry(
+                            eventKey = "cosmetic:${item.id}",
+                            category = RewardCategory.COSMETIC,
+                            points = 0,
+                            createdAtMillis = nowMillis,
+                            label = "Claimed streak frame: ${item.name}",
+                        ),
+                    )
+                    result = CosmeticActionResult.Claimed
+                }
+                PurchaseAction.LOCKED_STREAK -> result = CosmeticActionResult.Locked
+                PurchaseAction.NOT_ENOUGH_POINTS -> result = CosmeticActionResult.NotEnoughPoints(plan.shortfall)
+                PurchaseAction.FREE_PICK, PurchaseAction.BUY -> {
+                    val usedFreePick = plan.action == PurchaseAction.FREE_PICK
+                    preferences[CosmeticOwnedIdsKey] = owned + item.id
+                    if (usedFreePick) {
+                        preferences[CosmeticFreePicksKey] = freePicks.map { it.name }.toSet() + item.category.name
+                    } else {
+                        preferences[RewardPointsKey] = safePointAdd(preferences[RewardPointsKey] ?: 0, -plan.price)
+                    }
+                    preferences[cosmeticEquipKey(item.category)] = item.id
+                    addHistory(
+                        preferences,
+                        RewardHistoryEntry(
+                            eventKey = "cosmetic:${item.id}",
+                            category = RewardCategory.COSMETIC,
+                            points = -plan.price,
+                            createdAtMillis = nowMillis,
+                            label = if (usedFreePick) "Picked ${item.name} (free pick)" else "Bought ${item.name}",
+                        ),
+                    )
+                    result = CosmeticActionResult.Purchased(plan.price, usedFreePick)
+                }
+                PurchaseAction.UNKNOWN -> result = CosmeticActionResult.Failed
+            }
+        }
+        if (!saved) return CosmeticActionResult.Failed
+        return result ?: CosmeticActionResult.Failed
+    }
+
+    suspend fun equipCosmetic(itemId: String): Boolean {
+        val item = CosmeticCatalog.byId[itemId] ?: return false
+        return context.safeDataStoreEdit { preferences ->
+            if (itemId in preferences[CosmeticOwnedIdsKey].orEmpty()) {
+                preferences[cosmeticEquipKey(item.category)] = itemId
+            }
+        }
+    }
+
+    suspend fun unequipCosmetic(category: CosmeticCategory): Boolean =
+        context.safeDataStoreEdit { preferences ->
+            preferences[cosmeticEquipKey(category)] = ""
+        }
+
+    suspend fun equipCustomBackground(revision: Long): Boolean =
+        context.safeDataStoreEdit { preferences ->
+            preferences[CosmeticBackgroundKey] = CustomBackground.id(revision)
+        }
 
     /** Called only after Media3 reports enough actually played time for one item. */
     suspend fun recordListening(
@@ -375,7 +508,7 @@ class RewardsRepository @Inject constructor(
             RewardCategory.LISTENING -> preferences[ListeningPointsKey] = safePointAdd(preferences[ListeningPointsKey] ?: 0, amount)
             RewardCategory.DOWNLOAD -> preferences[DownloadPointsKey] = safePointAdd(preferences[DownloadPointsKey] ?: 0, amount)
             RewardCategory.STREAK -> preferences[StreakPointsKey] = safePointAdd(preferences[StreakPointsKey] ?: 0, amount)
-            RewardCategory.TROPHY -> Unit
+            RewardCategory.TROPHY, RewardCategory.COSMETIC -> Unit
         }
         addHistory(preferences, RewardHistoryEntry(eventKey, category, amount, nowMillis, label))
     }
@@ -389,6 +522,23 @@ class RewardsRepository @Inject constructor(
             .toMutableList()
         history.add(0, entry)
         preferences[RecentRewardHistoryKey] = encodeHistory(history.take(RewardPolicy.RECENT_HISTORY_LIMIT))
+    }
+
+    private fun toCosmeticsSnapshot(preferences: Preferences): CosmeticsSnapshot {
+        val owned = preferences[CosmeticOwnedIdsKey].orEmpty()
+        val freePicks = preferences[CosmeticFreePicksKey].orEmpty().mapNotNull { name ->
+            runCatching { CosmeticCategory.valueOf(name) }.getOrNull()
+        }.toSet()
+        val background = preferences[CosmeticBackgroundKey]?.ifBlank { null }
+        return CosmeticsSnapshot(
+            ownedIds = owned,
+            freePicksUsed = freePicks,
+            equippedHat = preferences[CosmeticHatKey]?.ifBlank { null }?.takeIf { it in owned },
+            equippedGlasses = preferences[CosmeticGlassesKey]?.ifBlank { null }?.takeIf { it in owned },
+            equippedFrame = preferences[CosmeticFrameKey]?.ifBlank { null }?.takeIf { it in owned },
+            equippedBackground = background?.takeIf { CustomBackground.isCustomId(it) || it in owned },
+            isLoaded = true,
+        )
     }
 
     private fun toSnapshot(preferences: Preferences): RewardsSnapshot {

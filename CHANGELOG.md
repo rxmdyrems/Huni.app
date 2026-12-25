@@ -1,6 +1,32 @@
 # Huni Changelog
 > Every notable change to Huni, newest first. New release-text emoji prefixes follow CONTRIBUTING.md.
 
+## v0.9.34 (2026-12-25)
+### ✨ New Features
+- ✨ Added cosmetics in Settings > Cosmetics: 10 hats, 6 pairs of glasses, 6 frames, 5 streak frames and 18 backgrounds, plus your own photo as a custom background kept on device. One shared avatar component draws your bird with its hat, glasses and frame in the Home header, the profile page, onboarding and the shop. Hats and glasses sit only on the bird, and its tuft hides under a hat.
+- ✨ Every user gets one free hat, one free frame and one free background. Other items cost 50, 120 or 250 points. Glasses always cost points. A purchase is charged once and owned items stay owned.
+- ✨ Streak frames are claim-only. Reach 3, 7, 14, 30 or 100 days, then claim the matching frame with a small confetti popup. Medals you already earned can be claimed too.
+- ✨ Added free player chat bubbles to the expanded player. Huni says a short, varied line now and then with a long cooldown. Bubbles have no click area, never touch audio or controls, stop on pause and can be turned off in Settings.
+- ✨ Added "View onboarding again" in Settings. The welcome pages now include a "Make it yours" page that introduces cosmetics, streak frames and player bubbles, and you can swipe forwards and backwards. Your name, avatar, points and items stay the same.
+### 🎨 UI & Design
+- 🎨 The onboarding avatar picker, the profile page and the Home header now use the same Huni avatar. The profile page can show your equipped background behind your card.
+### 🐛 Bug Fixes
+- 🐛 Fixed the blank gap at the bottom of the account sheet while signed out. The sheet now wraps its content.
+- 🐛 Retrying an update after a failed install or a missing permission no longer downloads the APK again when the cached file is still valid. A verified APK is kept until install succeeds or you cancel.
+- 🐛 Fixed the avatar art alignment. The bird, glasses, hats and frames now use one shared centre, so hats sit on the head, glasses on the face and frames around the bird in onboarding, pickers, Cosmetics, About and the Home header. Nothing is shifted or clipped.
+- 🐛 Removed the light notch at the top of the bird background. A hat now hides only the tuft with the backdrop colour. The gamer headset keeps the tuft visible.
+- 🐛 Onboarding now has one Back button at the bottom and keeps Close at the top. The "Make it yours" page uses shorter text and tighter spacing, and the avatar picker scrolls so all choices fit on small screens.
+- 🐛 The Cosmetics screen now leaves room for the mini-player, so it no longer covers items or labels. Category tabs wrap instead of being cut off, and the grid scrolls to the last item.
+- 🐛 The About top bar now matches the page background, including a chosen background image.
+- 🐛 The About preset sheet opens fully, uses an even 4-column grid and marks the selected bird with a ring and check badge.
+- 🐛 The Cosmetics header now shows a Claim free item button while any free pick is unused.
+### 🎨 UI & Design
+- 🎨 Added a one-time free pick popup with confetti. It lists an unused free hat, frame and background with Claim and Later. Claim opens that category in Cosmetics, and a free pick is used only after you choose an item. The popup never shows over onboarding or another dialog.
+- 🎨 Each frame now has a soft glow in its main colour. Epic and Mythic frames glow stronger. The glow is still in lists, pulses slowly on the profile, and does not animate when system animations are off.
+### 🛠 Internal Changes
+- 🛠 Converted the cosmetics SVG art to Android vector drawables with gradients. Replaced unsupported text with a rainbow note tile. Background textures draw as small cached tiles.
+- 🛠 Bumped `versionName` to `0.9.34` and `versionCode` to `61` for the fixed debug build. The earlier local 0.9.34 build used code 60.
+
 ## v0.9.33 (2026-12-24)
 ### ✨ New Features
 - ✨ Recent rewards on the Achievement Roadmap is now a bottom sheet above the mini player. It starts collapsed with a drag handle, the title and only the latest two rewards. Swipe up or tap the header to see the full history. Swipe down or Back collapses it. With no rewards it shows one short line.

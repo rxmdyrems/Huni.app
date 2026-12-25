@@ -104,8 +104,7 @@ object UpdateInstaller {
                     }
                 }
                 PackageInstaller.STATUS_SUCCESS -> {
-                    downloadedFile?.delete()
-                    downloadedFile = null
+                    deleteCachedApk()
                     if (release != null) _state.value = UpdateInstallState.Installed(release)
                     else _state.value = UpdateInstallState.Idle
                 }
@@ -151,6 +150,7 @@ object UpdateInstaller {
             return
         }
         val appContext = context.applicationContext
+        lastContext = appContext
         registerReceiver(appContext)
         downloadJob?.cancel()
         val asset = Updater.selectAssetForCurrentDevice(release)
@@ -164,6 +164,14 @@ object UpdateInstaller {
         }
         currentRelease = release
         downloadedFile = null
+        val cached = validCachedApk(appContext, release)
+        if (cached != null) {
+            // Reuse a previously downloaded, still valid APK instead of downloading it again.
+            downloadedFile = cached
+            _state.value = UpdateInstallState.Verifying(release)
+            downloadJob = scope.launch { installFromCachedApk(appContext, release, cached) }
+            return
+        }
         _state.value = UpdateInstallState.Downloading(release, asset, 0L, asset.size)
         downloadJob = scope.launch {
             downloadVerifyAndStartInstall(appContext, release, asset)
@@ -174,21 +182,37 @@ object UpdateInstaller {
         val release = currentRelease ?: return
         downloadJob?.cancel()
         downloadJob = null
-        downloadedFile?.delete()
-        downloadedFile = null
+        deleteCachedApk()
         if (_state.value is UpdateInstallState.Downloading || _state.value is UpdateInstallState.Verifying) {
             _state.value = UpdateInstallState.Cancelled(release)
         }
     }
 
+    /** Retries install without downloading again when a verified APK is still cached. */
     fun retry(context: Context) {
         val release = currentRelease ?: return
-        startDownload(context, release)
+        val appContext = context.applicationContext
+        registerReceiver(appContext)
+        val cached = downloadedFile?.takeIf { it.isFile }?.takeIf { fileIsValidFor(appContext, it, release) }
+            ?: validCachedApk(appContext, release)
+        if (cached != null) {
+            downloadJob?.cancel()
+            downloadJob = null
+            downloadedFile = cached
+            _state.value = UpdateInstallState.Verifying(release)
+            downloadJob = scope.launch { installFromCachedApk(appContext, release, cached) }
+        } else {
+            startDownload(context, release)
+        }
     }
 
     fun installDownloaded(context: Context) {
-        val release = currentRelease ?: return
-        val file = downloadedFile?.takeIf { it.exists() } ?: return
+        val release = currentRelease ?: Updater.getCachedLatestRelease() ?: return
+        val appContext = context.applicationContext
+        val file = downloadedFile?.takeIf { it.isFile }?.takeIf { fileIsValidFor(appContext, it, release) }
+            ?: validCachedApk(appContext, release)
+            ?: return
+        downloadedFile = file
         if (!canInstallPackages(context)) {
             _state.value = UpdateInstallState.NeedsPermission(release)
             return
@@ -209,6 +233,57 @@ object UpdateInstaller {
         }
     }
 
+    private fun updatesDir(context: Context): File = File(context.cacheDir, "updates").apply { mkdirs() }
+
+    private fun apkFile(context: Context, release: ReleaseInfo): File =
+        File(updatesDir(context), "Huni-${release.versionName}.apk")
+
+    private fun metaFile(context: Context, release: ReleaseInfo): File =
+        File(updatesDir(context), "Huni-${release.versionName}.apk.meta")
+
+    private fun saveMeta(context: Context, release: ReleaseInfo) {
+        runCatching { metaFile(context, release).writeText(release.versionCode?.toString().orEmpty()) }
+    }
+
+    private fun deleteCachedApk(release: ReleaseInfo? = currentRelease) {
+        val appContext = lastContext
+        if (release != null && appContext != null) {
+            metaFile(appContext, release).delete()
+        }
+        downloadedFile?.delete()
+        downloadedFile = null
+    }
+
+    private var lastContext: Context? = null
+
+    private fun fileIsValidFor(context: Context, file: File, release: ReleaseInfo): Boolean =
+        file.isFile && file.length() > 0 && runCatching { verifyApk(context, file, release) }.isSuccess
+
+    /** Returns the cached APK only when it still matches this release, package and signing key. */
+    private fun validCachedApk(context: Context, release: ReleaseInfo): File? {
+        val file = apkFile(context, release)
+        return file.takeIf { fileIsValidFor(context, it, release) }
+    }
+
+    private suspend fun installFromCachedApk(context: Context, release: ReleaseInfo, file: File) {
+        try {
+            if (canInstallPackages(context)) {
+                _state.value = UpdateInstallState.Installing(release)
+                install(context, release, file)
+            } else {
+                _state.value = UpdateInstallState.NeedsPermission(release)
+            }
+        } catch (e: UpdateException) {
+            _state.value = UpdateInstallState.Failed(release, e.kind, e.message ?: e.kind.userMessage())
+        } catch (e: Exception) {
+            _state.value = UpdateInstallState.Failed(
+                release,
+                UpdateErrorKind.INSTALL,
+                e.message ?: UpdateErrorKind.INSTALL.userMessage(),
+            )
+        }
+    }
+
     fun canInstallPackages(context: Context): Boolean =
         context.packageManager.canRequestPackageInstalls()
 
@@ -222,11 +297,22 @@ object UpdateInstaller {
             return
         }
         if (current !is UpdateInstallState.Installed) {
-            downloadedFile?.delete()
+            deleteCachedApk(current.releaseOrNull() ?: currentRelease)
         }
         downloadedFile = null
         currentRelease = null
         _state.value = UpdateInstallState.Idle
+    }
+
+    private fun UpdateInstallState.releaseOrNull(): ReleaseInfo? = when (this) {
+        is UpdateInstallState.Downloading -> release
+        is UpdateInstallState.Verifying -> release
+        is UpdateInstallState.NeedsPermission -> release
+        is UpdateInstallState.Installing -> release
+        is UpdateInstallState.Installed -> release
+        is UpdateInstallState.Cancelled -> release
+        is UpdateInstallState.Failed -> release
+        UpdateInstallState.Idle -> null
     }
 
     private suspend fun downloadVerifyAndStartInstall(
@@ -259,6 +345,7 @@ object UpdateInstaller {
             temp = null
             downloadedFile = target
             currentRelease = release
+            saveMeta(context, release)
 
             if (canInstallPackages(context)) {
                 _state.value = UpdateInstallState.Installing(release)
@@ -268,14 +355,15 @@ object UpdateInstaller {
             }
         } catch (cancelled: CancellationException) {
             temp?.delete()
-            downloadedFile?.delete()
-            downloadedFile = null
+            deleteCachedApk(release)
             _state.value = UpdateInstallState.Cancelled(release)
             throw cancelled
         } catch (e: UpdateException) {
             temp?.delete()
-            downloadedFile?.delete()
-            downloadedFile = null
+            // Keep a verified APK after an installer/permission problem so Retry does not download it again.
+            val keepValid = (e.kind == UpdateErrorKind.INSTALL || e.kind == UpdateErrorKind.PERMISSION) &&
+                downloadedFile?.let { file -> fileIsValidFor(context, file, release) } == true
+            if (!keepValid) deleteCachedApk(release)
             _state.value = UpdateInstallState.Failed(
                 release,
                 e.kind,
@@ -287,8 +375,8 @@ object UpdateInstaller {
             )
         } catch (e: IOException) {
             temp?.delete()
-            downloadedFile?.delete()
-            downloadedFile = null
+            val keepValid = downloadedFile?.let { file -> fileIsValidFor(context, file, release) } == true
+            if (!keepValid) deleteCachedApk(release)
             val message = e.message.orEmpty()
             val kind = if (message.contains("ENOSPC", true) || message.contains("No space", true)) {
                 UpdateErrorKind.STORAGE
@@ -298,8 +386,8 @@ object UpdateInstaller {
             _state.value = UpdateInstallState.Failed(release, kind, kind.userMessage())
         } catch (e: Exception) {
             temp?.delete()
-            downloadedFile?.delete()
-            downloadedFile = null
+            val keepValid = downloadedFile?.let { file -> fileIsValidFor(context, file, release) } == true
+            if (!keepValid) deleteCachedApk(release)
             _state.value = UpdateInstallState.Failed(
                 release,
                 UpdateErrorKind.INSTALL,

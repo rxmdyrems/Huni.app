@@ -37,7 +37,7 @@ fun EmptyPlaceholder(
             .fillMaxSize()
             .padding(24.dp),
     ) {
-        HuniMascot(
+        HuniBuddy(
             expression = mascot,
             size = 136.dp,
             contentDescription = null,

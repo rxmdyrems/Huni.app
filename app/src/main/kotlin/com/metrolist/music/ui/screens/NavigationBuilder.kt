@@ -83,6 +83,7 @@ fun NavGraphBuilder.navigationBuilder(
     latestVersionCode: Int,
     activity: Activity,
     snackbarHostState: SnackbarHostState,
+    onReplayOnboarding: () -> Unit = {},
 ) {
     composable(Screens.Home.route) {
         HomeScreen(snackbarHostState = snackbarHostState)
@@ -398,7 +399,28 @@ fun NavGraphBuilder.navigationBuilder(
     }
 
     composable("settings") {
-        SettingsScreen(navController, latestVersionName, latestVersionCode)
+        SettingsScreen(navController, latestVersionName, latestVersionCode, onReplayOnboarding)
+    }
+
+    composable(
+        route = "settings/cosmetics?category={category}",
+        arguments =
+            listOf(
+                navArgument("category") {
+                    type = NavType.StringType
+                    nullable = true
+                    defaultValue = null
+                },
+            ),
+    ) { backStackEntry ->
+        val initialCategory = backStackEntry.arguments?.getString("category")?.let { name ->
+            runCatching { com.metrolist.music.utils.CosmeticCategory.valueOf(name) }.getOrNull()
+        }
+        com.metrolist.music.ui.screens.settings.CosmeticsScreen(navController, initialCategory)
+    }
+
+    composable("settings/free_picks") {
+        com.metrolist.music.ui.screens.settings.FreePicksScreen(navController)
     }
 
     composable("settings/personalization") {

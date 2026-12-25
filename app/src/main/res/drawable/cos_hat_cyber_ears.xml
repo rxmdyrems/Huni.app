@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="100dp" android:height="100dp"
+    android:viewportWidth="112" android:viewportHeight="122">
+    <group android:translateX="6" android:translateY="18">
+        <path android:fillColor="#241B2F" android:strokeColor="#241B2F" android:strokeWidth="2" android:strokeLineJoin="round" android:pathData="M18 38L14 -4L46 24Z"/>
+        <path android:pathData="M21 28L19 7L35 22Z">
+            <aapt:attr name="android:fillColor">
+                <gradient android:type="linear" android:startX="0" android:startY="7" android:endX="0" android:endY="28">
+                    <item android:offset="0" android:color="#F0D8FF"/>
+                    <item android:offset="0.5" android:color="#9B4DF0"/>
+                    <item android:offset="1" android:color="#3B1180"/>
+                </gradient>
+            </aapt:attr>
+        </path>
+        <path android:strokeColor="#8CFFE9" android:strokeWidth="1.5" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M14 -4L46 24"/>
+        <path android:fillColor="#241B2F" android:strokeColor="#241B2F" android:strokeWidth="2" android:strokeLineJoin="round" android:pathData="M 82,38 L 86,-4 L 54,24 L 82,38"/>
+        <path android:pathData="M 79,28 L 81,7 L 65,22 L 79,28">
+            <aapt:attr name="android:fillColor">
+                <gradient android:type="linear" android:startX="0" android:startY="7" android:endX="0" android:endY="28">
+                    <item android:offset="0" android:color="#F0D8FF"/>
+                    <item android:offset="0.5" android:color="#9B4DF0"/>
+                    <item android:offset="1" android:color="#3B1180"/>
+                </gradient>
+            </aapt:attr>
+        </path>
+        <path android:strokeColor="#8CFFE9" android:strokeWidth="1.5" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M 86,-4 L 54,24"/>
+    </group>
+</vector>

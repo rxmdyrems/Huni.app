@@ -37,7 +37,7 @@ fun ReleaseNotesCard() {
         HuniCard(modifier = Modifier.fillMaxWidth()) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    HuniMascot(expression = HuniExpression.SINGING, size = 56.dp)
+                    HuniBuddy(expression = HuniExpression.SINGING, size = 56.dp)
                     Spacer(Modifier.width(10.dp))
                     Column(Modifier.weight(1f)) {
                         Text(

@@ -5,8 +5,12 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -34,6 +38,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -45,6 +51,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
@@ -63,7 +70,9 @@ import com.metrolist.music.ui.component.IconButton
 import com.metrolist.music.ui.utils.backToMain
 import com.metrolist.music.utils.AppDataWiper
 import com.metrolist.music.utils.AvatarStore
-import com.metrolist.music.utils.UserAvatarImage
+import com.metrolist.music.ui.component.HuniAvatar
+import com.metrolist.music.ui.component.HuniBackground
+import com.metrolist.music.ui.component.rememberCosmeticsSnapshot
 import com.metrolist.music.utils.dataStore
 import com.metrolist.music.utils.rememberPreference
 import com.metrolist.music.utils.safeDataStoreEdit
@@ -102,6 +111,7 @@ fun AboutScreen(navController: NavController, scrollBehavior: androidx.compose.m
     var wiping by remember { mutableStateOf(false) }
     var wipeError by remember { mutableStateOf(false) }
     val avatarStore = remember(context) { AvatarStore(context.filesDir) }
+    val cosmetics = rememberCosmeticsSnapshot()
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null) scope.launch(Dispatchers.IO) {
             val previousPhoto = try { avatarStore.snapshot() } catch (_: Exception) { return@launch }
@@ -120,10 +130,23 @@ fun AboutScreen(navController: NavController, scrollBehavior: androidx.compose.m
         }
     }
 
+    Box(Modifier.fillMaxSize()) {
+    HuniBackground(backgroundId = cosmetics.equippedBackground, modifier = Modifier.matchParentSize())
+    if (cosmetics.equippedBackground != null) {
+        Box(Modifier.matchParentSize().background(MaterialTheme.colorScheme.background.copy(alpha = 0.74f)))
+    }
     Column(Modifier.fillMaxSize().windowInsetsPadding(LocalPlayerAwareWindowInsets.current.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Spacer(Modifier.windowInsetsPadding(LocalPlayerAwareWindowInsets.current.only(WindowInsetsSides.Top)))
         Spacer(Modifier.height(18.dp))
-        ProfileAvatar(avatar, 84)
+        HuniAvatar(
+            avatarId = avatar,
+            hatId = cosmetics.equippedHat,
+            glassesId = cosmetics.equippedGlasses,
+            frameId = cosmetics.equippedFrame,
+            contentDescription = "Profile avatar",
+            modifier = Modifier.size(116.dp),
+            glowPulse = true,
+        )
         Spacer(Modifier.height(10.dp))
         Text(name.ifBlank { "Music lover" }, style = MaterialTheme.typography.headlineSmall.copy(fontSize = 22.sp), maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
         Text("Your music, your way.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
@@ -131,6 +154,8 @@ fun AboutScreen(navController: NavController, scrollBehavior: androidx.compose.m
         SectionLabel("You")
         CardColumn {
             ActionRow(R.drawable.edit, "Edit name", "Change the name Huni uses for you") { nameDraft = name; editName = true }
+            DividerRow()
+            ActionRow(R.drawable.crown, stringResource(R.string.cosmetics), "Hats, glasses, frames and backgrounds") { navController.navigate("settings/cosmetics") }
             DividerRow()
             ActionRow(R.drawable.hide_image, "Photo", "Choose a gallery photo or Huni preset") {
                 choosePreset = false
@@ -154,28 +179,69 @@ fun AboutScreen(navController: NavController, scrollBehavior: androidx.compose.m
         CardColumn { UpstreamRow("Metrolist / InnerTune", "GPL v3"); UpstreamRow("AndroidX Media3", "Apache 2.0"); UpstreamRow("Ktor, Coil, and Material 3", "Apache 2.0") }
         Spacer(Modifier.height(28.dp))
     }
+    }
 
     if (editName) AlertDialog(onDismissRequest = { editName = false }, title = { Text("Edit name") }, text = { OutlinedTextField(value = nameDraft, onValueChange = { nameDraft = it.take(20) }, label = { Text("Name") }, singleLine = true) }, confirmButton = { Button(onClick = { scope.launch { context.safeDataStoreEdit { it[UserNameKey] = nameDraft.trim().ifBlank { "Music lover" } } }; editName = false }) { Text("Save") } }, dismissButton = { TextButton(onClick = { editName = false }) { Text("Cancel") } })
-    if (photoSheet) ModalBottomSheet(onDismissRequest = {
-        photoSheet = false
-        choosePreset = false
-    }) {
-        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    if (photoSheet) ModalBottomSheet(
+        onDismissRequest = {
+            photoSheet = false
+            choosePreset = false
+        },
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+    ) {
+        Column(
+            Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
             if (choosePreset) {
-                TextButton(onClick = { choosePreset = false }) { Text("Back") }
                 Text("Choose a preset", style = MaterialTheme.typography.titleLarge)
-                avatarPresets.chunked(6).forEach { rowPresets ->
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                        rowPresets.forEach { preset ->
-                            val index = avatarPresets.indexOf(preset)
-                            Image(painterResource(preset), avatarIds[index], Modifier.size(48.dp).clip(CircleShape).clickable {
-                                scope.launch(Dispatchers.IO) {
-                                    if (context.safeDataStoreEdit { it[UserAvatarKey] = avatarIds[index] }) avatarStore.selectPreset()
+                Text(
+                    "Pick a bird for your profile.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                avatarIds.chunked(4).forEach { rowIds ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        rowIds.forEach { id ->
+                            val isSelected = avatar == id
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .aspectRatio(1f)
+                                    .clip(RoundedCornerShape(20.dp))
+                                    .border(
+                                        width = if (isSelected) 2.dp else 1.dp,
+                                        color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
+                                        shape = RoundedCornerShape(20.dp),
+                                    )
+                                    .clickable {
+                                        scope.launch(Dispatchers.IO) {
+                                            if (context.safeDataStoreEdit { it[UserAvatarKey] = id }) avatarStore.selectPreset()
+                                        }
+                                        photoSheet = false
+                                        choosePreset = false
+                                    },
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                HuniAvatar(
+                                    avatarId = id,
+                                    contentDescription = "Profile bird",
+                                    modifier = Modifier.fillMaxSize().padding(6.dp),
+                                )
+                                if (isSelected) {
+                                    Surface(
+                                        modifier = Modifier.align(Alignment.BottomEnd).padding(4.dp).size(22.dp),
+                                        shape = CircleShape,
+                                        color = MaterialTheme.colorScheme.primary,
+                                    ) {
+                                        Box(contentAlignment = Alignment.Center) {
+                                            Icon(painterResource(R.drawable.check), contentDescription = "Selected", tint = Color.White, modifier = Modifier.size(14.dp))
+                                        }
+                                    }
                                 }
-                                photoSheet = false
-                                choosePreset = false
-                            })
+                            }
                         }
+                        repeat(4 - rowIds.size) { Spacer(Modifier.weight(1f)) }
                     }
                 }
             } else {
@@ -207,10 +273,17 @@ fun AboutScreen(navController: NavController, scrollBehavior: androidx.compose.m
                                     wipeError = true
                                 }
                             } else { wiping = false; wipeError = true } } }) { Text("Delete everything") } }, dismissButton = { TextButton(enabled = !wiping, onClick = { deleteDialog = false }) { Text("Cancel") } })
-    TopAppBar(title = { com.metrolist.music.ui.component.HuniScreenTitle(stringResource(R.string.about)) }, navigationIcon = { IconButton(onClick = navController::navigateUp, onLongClick = navController::backToMain) { Icon(painterResource(R.drawable.arrow_back), stringResource(R.string.cd_back)) } }, scrollBehavior = scrollBehavior)
+    TopAppBar(
+        title = { com.metrolist.music.ui.component.HuniScreenTitle(stringResource(R.string.about)) },
+        navigationIcon = { IconButton(onClick = navController::navigateUp, onLongClick = navController::backToMain) { Icon(painterResource(R.drawable.arrow_back), stringResource(R.string.cd_back)) } },
+        scrollBehavior = scrollBehavior,
+        colors = TopAppBarDefaults.topAppBarColors(
+            containerColor = Color.Transparent,
+            scrolledContainerColor = Color.Transparent,
+        ),
+    )
 }
 
-@Composable private fun ProfileAvatar(id: String, size: Int) { Surface(Modifier.size(size.dp), CircleShape, MaterialTheme.colorScheme.surface, border = BorderStroke(2.dp, MaterialTheme.colorScheme.primary)) { UserAvatarImage(id, Modifier.padding(2.dp).clip(CircleShape), "Profile avatar", ContentScale.Crop) } }
 @Composable private fun CardColumn(content: @Composable ColumnScope.() -> Unit) { Surface(Modifier.fillMaxWidth(), RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh, content = { Column(content = content) }) }
 @Composable private fun SectionLabel(text: String) { Text(text, Modifier.fillMaxWidth(), style = MaterialTheme.typography.titleMedium) }
 @Composable private fun DividerRow() { HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant) }

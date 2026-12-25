@@ -559,6 +559,7 @@ class MainActivity : FragmentActivity() {
         val checkForUpdates by rememberPreference(CheckForUpdatesKey, defaultValue = true)
         val updateNotificationsEnabled by rememberPreference(UpdateNotificationsEnabledKey, defaultValue = true)
         var onboardingDone by remember { mutableStateOf<Boolean?>(null) }
+        var replayingOnboarding by remember { mutableStateOf(false) }
         var resolvedInitialDarkMode by remember { mutableStateOf(initialDarkMode) }
         var resolvedInitialPaletteId by remember { mutableStateOf(initialPaletteId) }
         var resolvedInitialFont by remember { mutableStateOf(HuniFont.FREDOKA) }
@@ -606,7 +607,7 @@ class MainActivity : FragmentActivity() {
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(16.dp),
                     ) {
-                        com.metrolist.music.ui.component.HuniMascot(
+                        com.metrolist.music.ui.component.HuniBuddy(
                             expression = com.metrolist.music.ui.component.HuniExpression.CURIOUS,
                             size = 144.dp,
                         )
@@ -669,6 +670,20 @@ class MainActivity : FragmentActivity() {
                 fontWeight = resolvedInitialFontWeight,
             ) {
                 OnboardingScreen(onFinished = { onboardingDone = true })
+            }
+            return
+        }
+        if (replayingOnboarding) {
+            MetrolistTheme(
+                darkTheme = startupDarkTheme,
+                pureBlack = false,
+                themeColor = if (startupDarkTheme) startupPalette.accentDark else startupPalette.accentLight,
+                palette = startupPalette,
+                fontFamily = resolvedInitialFont,
+                fontWeight = resolvedInitialFontWeight,
+            ) {
+                // Replay only: leaving or finishing changes nothing already saved.
+                OnboardingScreen(onFinished = { replayingOnboarding = false }, replay = true)
             }
             return
         }
@@ -792,6 +807,10 @@ class MainActivity : FragmentActivity() {
         val appFont by rememberEnumPreference(AppFontFamilyKey, defaultValue = resolvedInitialFont)
         val appFontWeight by rememberEnumPreference(AppFontWeightKey, defaultValue = resolvedInitialFontWeight)
         val showChangelog = rememberSaveable { mutableStateOf(false) }
+        val (freePickPopupSeen, setFreePickPopupSeen) = rememberPreference(
+            com.metrolist.music.constants.CosmeticFreePickPopupSeenKey,
+            defaultValue = false,
+        )
         MetrolistTheme(
             darkTheme = useDarkTheme,
             pureBlack = pureBlack,
@@ -1163,6 +1182,7 @@ class MainActivity : FragmentActivity() {
                 val eventCount by database.eventCount().collectAsStateWithLifecycle(initialValue = 0)
                 val rewardsViewModel: RewardsViewModel = hiltViewModel()
                 val rewardsState by rewardsViewModel.snapshot.collectAsStateWithLifecycle()
+                val cosmeticsState by rewardsViewModel.cosmetics.collectAsStateWithLifecycle()
                 val showHistoryButton =
                     remember(pauseListenHistory, eventCount) {
                         !(pauseListenHistory && eventCount == 0)
@@ -1196,8 +1216,13 @@ class MainActivity : FragmentActivity() {
                         ChangelogScreen(onDismiss = { showChangelog.value = false })
                     }
 
-                    Scaffold(
-                        containerColor = if (pureBlack) Color.Black else MaterialTheme.colorScheme.background,
+                    Box(Modifier.fillMaxSize()) {
+                        com.metrolist.music.ui.component.HuniBackground(backgroundId = cosmeticsState.equippedBackground, modifier = Modifier.matchParentSize())
+                        if (cosmeticsState.equippedBackground != null) {
+                            Box(Modifier.matchParentSize().background(MaterialTheme.colorScheme.background.copy(alpha = 0.74f)))
+                        }
+                        Scaffold(
+                            containerColor = Color.Transparent,
                         snackbarHost = { SnackbarHost(snackbarHostState) },
                         topBar = {
                             AnimatedVisibility(
@@ -1264,9 +1289,12 @@ class MainActivity : FragmentActivity() {
 
                                             if (navBackStackEntry?.destination?.route == Screens.Home.route) {
                                                 IconButton(onClick = { navController.navigate("settings/about") }) {
-                                                    com.metrolist.music.utils.UserAvatarImage(
+                                                    com.metrolist.music.ui.component.HuniAvatar(
                                                         avatarId = profileAvatar,
-                                                        modifier = Modifier.size(32.dp).clip(CircleShape),
+                                                        hatId = cosmeticsState.equippedHat,
+                                                        glassesId = cosmeticsState.equippedGlasses,
+                                                        frameId = cosmeticsState.equippedFrame,
+                                                        modifier = Modifier.size(36.dp),
                                                         contentDescription = stringResource(R.string.local_profile),
                                                     )
                                                 }
@@ -1546,10 +1574,12 @@ class MainActivity : FragmentActivity() {
                                         latestVersionCode = latestVersionCode,
                                         activity = this@MainActivity,
                                         snackbarHostState = snackbarHostState,
+                                        onReplayOnboarding = { replayingOnboarding = true },
                                     )
                                 }
                             }
                         }
+                    }
                     }
 
                     if ((showRail || !shouldShowNavigationBar) &&
@@ -1666,6 +1696,22 @@ class MainActivity : FragmentActivity() {
                             },
                             onDismiss = UpdateInstaller::dismiss,
                         )
+                    }
+
+                    // Free-pick reminder: shown once, never above onboarding or another dialog.
+                    val freePickCategories = com.metrolist.music.utils.CosmeticCatalog
+                        .unusedFreePickCategories(cosmeticsState.freePicksUsed)
+                    val otherOverlayVisible = showCrashReport || showChangelog.value ||
+                        availableUpdate != null || installState !is UpdateInstallState.Idle ||
+                        showAccountDialog || sharedSong != null ||
+                        rewardsState.pendingTrophies.isNotEmpty() || !rewardsState.roadmapIntroSeen
+                    if (!freePickPopupSeen && cosmeticsState.isLoaded &&
+                        freePickCategories.isNotEmpty() && !otherOverlayVisible
+                    ) {
+                        androidx.compose.runtime.LaunchedEffect(freePickCategories) {
+                            setFreePickPopupSeen(true)
+                            navController.navigate("settings/free_picks")
+                        }
                     }
 
                     AchievementCelebrationHost()

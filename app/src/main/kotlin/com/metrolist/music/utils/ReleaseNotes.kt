@@ -18,6 +18,28 @@ data class ReleaseSummary(
 
 object ReleaseNotes {
     private val bundled: Map<String, ReleaseSummary> = mapOf(
+        "0.9.34" to ReleaseSummary(
+            versionName = "0.9.34",
+            title = "Cosmetics, streak frames and chat bubbles",
+            summary = "Huni 0.9.34 adds hats, glasses, frames and backgrounds, claimable streak frames, player chat bubbles and a replayable onboarding.",
+            highlights = listOf(
+                "Dress up your bird in Settings > Cosmetics with hats, glasses, frames and backgrounds. Pick one hat, one frame and one background for free.",
+                "Other items cost 50, 120 or 250 points. Glasses always cost points. You are never charged twice.",
+                "Reach a 3, 7, 14, 30 or 100-day streak and claim the matching frame with a little confetti. Medals you already earned work too.",
+                "Huni now drops short chat bubbles in the expanded player. Turn them off any time in Settings.",
+                "Replay the welcome pages from Settings with View onboarding again. Your data stays the same.",
+            ),
+            fixes = listOf(
+                "The account sheet no longer shows a blank gap while signed out.",
+                "Retrying an update no longer downloads a valid APK again.",
+                "Hats, glasses, bird and frames now line up in every avatar, and the light notch at the top of a hat is gone.",
+                "Onboarding has one Back button, shorter text and fits small screens.",
+                "Cosmetics no longer hides under the mini-player, tabs wrap and About matches the page background.",
+                "The preset picker uses a 4-column grid and marks the chosen bird.",
+                "A one-time free pick popup lists unused picks, and frames now have a soft colour glow.",
+            ),
+            fromBundledNotes = true,
+        ),
         "0.9.33" to ReleaseSummary(
             versionName = "0.9.33",
             title = "Clearer Home, compact rewards and lively mascots",

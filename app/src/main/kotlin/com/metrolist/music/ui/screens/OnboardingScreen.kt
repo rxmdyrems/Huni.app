@@ -38,6 +38,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
@@ -87,8 +88,9 @@ import com.metrolist.music.R
 import com.metrolist.music.constants.OnboardingDoneKey
 import com.metrolist.music.constants.UserAvatarKey
 import com.metrolist.music.constants.UserNameKey
+import com.metrolist.music.ui.component.HuniAvatar
 import com.metrolist.music.ui.component.HuniExpression
-import com.metrolist.music.ui.component.HuniMascot
+import com.metrolist.music.ui.component.HuniBuddy
 import com.metrolist.music.ui.component.HuniPrimaryButton
 import com.metrolist.music.ui.component.HuniSecondaryButton
 import com.metrolist.music.ui.component.HuniWordmark
@@ -129,7 +131,7 @@ fun sanitizeProfileName(value: String): String =
 fun placeholderForEmptyName(index: Int = 0): String = placeholders[index.coerceIn(placeholders.indices)]
 
 @Composable
-fun OnboardingScreen(onFinished: () -> Unit) {
+fun OnboardingScreen(onFinished: () -> Unit, replay: Boolean = false) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val density = LocalDensity.current
@@ -146,6 +148,12 @@ fun OnboardingScreen(onFinished: () -> Unit) {
     var photoSelectionError by rememberSaveable { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val avatarStore = remember(context) { AvatarStore(context.filesDir) }
+    LaunchedEffect(replay) {
+        if (replay) {
+            val storedName = withContext(Dispatchers.IO) { context.dataStore.data.first()[UserNameKey] }
+            if (!storedName.isNullOrBlank()) name = sanitizeProfileName(storedName)
+        }
+    }
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null && !avatarSaving) {
@@ -191,7 +199,7 @@ fun OnboardingScreen(onFinished: () -> Unit) {
 
     fun goToPage(targetPage: Int) {
         if (transitioning || settingUp) return
-        val target = targetPage.coerceIn(0, 3)
+        val target = targetPage.coerceIn(0, 4)
         if (target != page) {
             transitionDirection = if (target > page) 1 else -1
             transitioning = true
@@ -205,6 +213,11 @@ fun OnboardingScreen(onFinished: () -> Unit) {
 
     fun finish(skip: Boolean = false) {
         if (avatarSaving || settingUp) return
+        if (replay) {
+            // Replaying the welcome pages never changes the saved name, avatar or points.
+            onFinished()
+            return
+        }
         settingUp = true
         val clean = if (skip && name.isBlank()) placeholderForEmptyName() else sanitizeProfileName(name).ifBlank { placeholderForEmptyName() }
         scope.launch {
@@ -225,7 +238,7 @@ fun OnboardingScreen(onFinished: () -> Unit) {
 
     BackHandler {
         if (settingUp) return@BackHandler
-        if (page > 0) goToPage(page - 1) else (context as? Activity)?.finish()
+        if (page > 0) goToPage(page - 1) else if (replay) onFinished() else (context as? Activity)?.finish()
     }
 
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
@@ -240,20 +253,17 @@ fun OnboardingScreen(onFinished: () -> Unit) {
                     .fillMaxSize()
                     .windowInsetsPadding(WindowInsets.safeDrawing)
                     .imePadding()
-                    .padding(horizontal = 24.dp, vertical = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                    .padding(horizontal = 20.dp, vertical = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Row(
                     Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
-                    TextButton(
-                        onClick = { if (page > 0) goToPage(page - 1) },
-                        enabled = page > 0 && !transitioning && !avatarSaving,
-                    ) { Text(if (page > 0) "Back" else "") }
+                    Spacer(Modifier.width(56.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                        repeat(4) { index ->
+                        repeat(5) { index ->
                             Box(
                                 Modifier
                                     .size(width = if (page == index) 22.dp else 8.dp, height = 8.dp)
@@ -262,7 +272,7 @@ fun OnboardingScreen(onFinished: () -> Unit) {
                             )
                         }
                     }
-                    TextButton(onClick = { finish(skip = true) }, enabled = !transitioning && !avatarSaving) { Text("Skip") }
+                    TextButton(onClick = { finish(skip = true) }, enabled = !transitioning && !avatarSaving) { Text(if (replay) "Close" else "Skip") }
                 }
 
                 Box(
@@ -306,7 +316,8 @@ fun OnboardingScreen(onFinished: () -> Unit) {
                         when (targetPage) {
                             0 -> WelcomePage()
                             1 -> EarnPage()
-                            2 -> NamePage(name, greeting, onChange = { name = sanitizeProfileName(it) })
+                            2 -> MakeItYoursPage(avatarId)
+                            3 -> NamePage(name, greeting, onChange = { name = sanitizeProfileName(it) })
                             else -> AvatarPage(
                                 selected = avatarId,
                                 enabled = !avatarSaving,
@@ -333,18 +344,18 @@ fun OnboardingScreen(onFinished: () -> Unit) {
                     }
                 }
 
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     HuniSecondaryButton(
-                        text = if (page == 0) "Skip" else "Back",
+                        text = if (page == 0) (if (replay) "Close" else "Skip") else "Back",
                         modifier = Modifier.weight(1f),
                         enabled = !transitioning && !avatarSaving,
                         onClick = { if (page > 0) goToPage(page - 1) else finish(skip = true) },
                     )
                     HuniPrimaryButton(
-                        text = when (page) { 0 -> "Get started"; 1, 2 -> "Next"; else -> "Finish" },
+                        text = when (page) { 0 -> "Get started"; 1, 2, 3 -> "Next"; else -> if (replay) "Done" else "Finish" },
                         modifier = Modifier.weight(1f),
                         enabled = !transitioning && !avatarSaving,
-                        onClick = { if (page < 3) goToPage(page + 1) else finish() },
+                        onClick = { if (page < 4) goToPage(page + 1) else finish() },
                     )
                 }
             }
@@ -359,7 +370,7 @@ private fun WelcomePage() {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        HuniMascot(
+        HuniBuddy(
             expression = HuniExpression.SINGING,
             size = 188.dp,
             contentDescription = "Huni mascot",
@@ -467,6 +478,56 @@ private fun EarnPage() {
 }
 
 @Composable
+private fun MakeItYoursPage(avatarId: String) {
+    Column(
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical = 4.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(
+            text = "Make it yours",
+            style = MaterialTheme.typography.headlineSmall,
+            textAlign = TextAlign.Center,
+        )
+        Text(
+            text = "Dress up your bird and pick a background.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
+        HuniAvatar(
+            avatarId = avatarId,
+            hatId = "hat_cyber_ears",
+            glassesId = "glasses_shades",
+            frameId = "frame_neon_edge",
+            contentDescription = "Huni wearing a sample hat, glasses and frame",
+            modifier = Modifier.size(108.dp),
+        )
+        EarnInfoRow(
+            icon = R.drawable.crown,
+            title = "Hats, glasses and frames",
+            body = "Pick one hat, one frame and one background free. Other items cost 50 to 250 points. Glasses cost points.",
+        )
+        EarnInfoRow(
+            icon = R.drawable.ic_trophy,
+            title = "Streak frames",
+            body = "Reach 3, 7, 14, 30 or 100 days, then claim the matching frame.",
+        )
+        EarnInfoRow(
+            icon = R.drawable.music_note,
+            title = "Player chat bubbles",
+            body = "Huni says a short line now and then. Turn bubbles off in Settings.",
+        )
+        Text(
+            text = "Find them in Settings > Accessories.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
+    }
+}
+
+@Composable
 private fun EarnInfoRow(
     @DrawableRes icon: Int,
     title: String,
@@ -517,7 +578,7 @@ private fun NamePage(name: String, greeting: String, onChange: (String) -> Unit)
         verticalArrangement = Arrangement.spacedBy(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        HuniMascot(
+        HuniBuddy(
             expression = HuniExpression.CURIOUS,
             size = 96.dp,
             contentDescription = null,
@@ -555,58 +616,68 @@ private fun AvatarPage(
     onSelected: (String) -> Unit,
     onUpload: () -> Unit,
 ) {
-    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text("Pick your bird", style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
-        Text(
-            "Photos never leave this phone.",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth(),
-        )
-        LazyVerticalGrid(
-            columns = GridCells.Fixed(3),
-            modifier = Modifier.weight(1f).fillMaxWidth().heightIn(min = 210.dp),
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = 6.dp),
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            items(avatarPresets, key = { it.id }) { preset ->
-                AvatarChoice(
-                    preset = preset,
-                    selected = selected == preset.id,
-                    enabled = enabled,
-                    onClick = { onSelected(preset.id) },
+    LazyVerticalGrid(
+        columns = GridCells.Fixed(3),
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(top = 2.dp, bottom = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        item(key = "title", span = { GridItemSpan(maxLineSpan) }) {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text("Pick your bird", style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+                Text(
+                    "Photos never leave this phone.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth(),
                 )
             }
         }
-        if (AvatarStore.isCustomAvatarId(selected)) {
-            Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(MaterialTheme.colorScheme.surfaceVariant).padding(10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                UserAvatarImage(selected, Modifier.size(44.dp).clip(CircleShape), "Your uploaded photo")
-                Text("Your photo", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-                Icon(painterResource(R.drawable.check), contentDescription = "Selected", tint = MaterialTheme.colorScheme.primary)
-            }
-        }
-        OutlinedButton(enabled = enabled, onClick = onUpload, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-            Text("Upload a photo")
-        }
-        if (photoSelectionError) {
-            Text(
-                text = androidx.compose.ui.res.stringResource(R.string.onboarding_photo_unavailable),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.error,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth(),
+        items(avatarPresets, key = { it.id }) { preset ->
+            AvatarChoice(
+                preset = preset,
+                selected = selected == preset.id,
+                enabled = enabled,
+                onClick = { onSelected(preset.id) },
             )
         }
+        if (AvatarStore.isCustomAvatarId(selected)) {
+            item(key = "custom", span = { GridItemSpan(maxLineSpan) }) {
+                Row(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(MaterialTheme.colorScheme.surfaceVariant).padding(10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    HuniAvatar(selected, Modifier.size(44.dp), contentDescription = "Your uploaded photo")
+                    Text("Your photo", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                    Icon(painterResource(R.drawable.check), contentDescription = "Selected", tint = MaterialTheme.colorScheme.primary)
+                }
+            }
+        }
+        item(key = "upload", span = { GridItemSpan(maxLineSpan) }) {
+            OutlinedButton(enabled = enabled, onClick = onUpload, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                Text("Upload a photo")
+            }
+        }
+        if (photoSelectionError) {
+            item(key = "photoError", span = { GridItemSpan(maxLineSpan) }) {
+                Text(
+                    text = androidx.compose.ui.res.stringResource(R.string.onboarding_photo_unavailable),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        }
         if (!enabled) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-                Text(" Saving avatar…", style = MaterialTheme.typography.bodySmall)
+            item(key = "saving", span = { GridItemSpan(maxLineSpan) }) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                    CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                    Text(" Saving avatar…", style = MaterialTheme.typography.bodySmall)
+                }
             }
         }
     }
@@ -615,22 +686,27 @@ private fun AvatarPage(
 @Composable
 private fun AvatarChoice(preset: AvatarPreset, selected: Boolean, enabled: Boolean, onClick: () -> Unit) {
     Box(
-        Modifier.fillMaxWidth().aspectRatio(1f).selectable(selected = selected, enabled = enabled, role = Role.RadioButton, onClick = onClick),
+        Modifier.fillMaxWidth().aspectRatio(1f).padding(2.dp).selectable(selected = selected, enabled = enabled, role = Role.RadioButton, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Image(
-            painter = painterResource(preset.drawable),
-            contentDescription = preset.label,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxSize().padding(4.dp).clip(CircleShape)
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .clip(RoundedCornerShape(26.dp))
                 .border(
                     width = if (selected) 3.dp else 1.dp,
                     color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
-                    shape = CircleShape,
+                    shape = RoundedCornerShape(26.dp),
                 )
-                .padding(if (selected) 3.dp else 1.dp)
-                .clip(CircleShape),
-        )
+                .padding(5.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            HuniAvatar(
+                avatarId = preset.id,
+                contentDescription = preset.label,
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
         if (selected) {
             Surface(
                 modifier = Modifier.align(Alignment.BottomEnd).padding(2.dp).size(24.dp),
