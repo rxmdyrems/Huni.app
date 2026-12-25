@@ -50,7 +50,12 @@ fun SettingsScreen(
     navController: NavController,
     latestVersionName: String,
     latestVersionCode: Int,
+    onReplayOnboarding: () -> Unit = {},
 ) {
+    val (playerBubblesEnabled, onPlayerBubblesChange) = com.metrolist.music.utils.rememberPreference(
+        com.metrolist.music.constants.PlayerBubblesEnabledKey,
+        defaultValue = true,
+    )
     val uriHandler = LocalUriHandler.current
     val context = LocalContext.current
     val isAndroid12OrLater = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
@@ -116,6 +121,12 @@ fun SettingsScreen(
                     icon = painterResource(R.drawable.tune),
                     title = { Text(stringResource(R.string.appearance), maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) },
                     onClick = { navController.navigate("settings/appearance") }
+                ),
+                Material3SettingsItem(
+                    icon = painterResource(R.drawable.crown),
+                    title = { Text(stringResource(R.string.cosmetics), maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) },
+                    description = { Text("Hats, glasses, frames and backgrounds", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) },
+                    onClick = { navController.navigate("settings/cosmetics") }
                 )
             )
         )
@@ -140,6 +151,19 @@ fun SettingsScreen(
                     icon = painterResource(R.drawable.translate),
                     title = { Text(stringResource(R.string.ai_lyrics_translation), maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) },
                     onClick = { navController.navigate("settings/ai") }
+                ),
+                Material3SettingsItem(
+                    icon = painterResource(R.drawable.music_note),
+                    title = { Text(stringResource(R.string.player_chat_bubbles), maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) },
+                    description = { Text(stringResource(R.string.player_chat_bubbles_desc), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) },
+                    trailingContent = {
+                        com.metrolist.music.ui.component.HuniSwitch(
+                            enabled = true,
+                            checked = playerBubblesEnabled,
+                            onCheckedChange = onPlayerBubblesChange,
+                        )
+                    },
+                    onClick = { onPlayerBubblesChange(!playerBubblesEnabled) }
                 )
             )
         )
@@ -265,6 +289,14 @@ fun SettingsScreen(
                         icon = painterResource(R.drawable.info),
                         title = { Text(stringResource(R.string.about), maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) },
                         onClick = { navController.navigate("settings/about") }
+                    )
+                )
+                add(
+                    Material3SettingsItem(
+                        icon = painterResource(R.drawable.cached),
+                        title = { Text(stringResource(R.string.view_onboarding_again), maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) },
+                        description = { Text(stringResource(R.string.view_onboarding_again_desc), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) },
+                        onClick = onReplayOnboarding
                     )
                 )
                 if (BuildConfig.UPDATER_AVAILABLE && latestVersionCode > BuildConfig.VERSION_CODE) {

@@ -83,6 +83,7 @@ fun NavGraphBuilder.navigationBuilder(
     latestVersionCode: Int,
     activity: Activity,
     snackbarHostState: SnackbarHostState,
+    onReplayOnboarding: () -> Unit = {},
 ) {
     composable(Screens.Home.route) {
         HomeScreen(snackbarHostState = snackbarHostState)
@@ -398,7 +399,11 @@ fun NavGraphBuilder.navigationBuilder(
     }
 
     composable("settings") {
-        SettingsScreen(navController, latestVersionName, latestVersionCode)
+        SettingsScreen(navController, latestVersionName, latestVersionCode, onReplayOnboarding)
+    }
+
+    composable("settings/cosmetics") {
+        com.metrolist.music.ui.screens.settings.CosmeticsScreen(navController)
     }
 
     composable("settings/personalization") {

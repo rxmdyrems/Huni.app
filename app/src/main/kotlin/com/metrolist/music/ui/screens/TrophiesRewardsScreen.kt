@@ -370,6 +370,7 @@ private fun HistoryRow(entry: RewardHistoryEntry) {
         RewardCategory.DOWNLOAD -> stringResource(R.string.reward_category_download)
         RewardCategory.STREAK -> stringResource(R.string.reward_category_streak)
         RewardCategory.TROPHY -> stringResource(R.string.reward_category_trophy)
+        RewardCategory.COSMETIC -> stringResource(R.string.cosmetics)
     }
     val dateText = DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(entry.createdAtMillis))
     Row(

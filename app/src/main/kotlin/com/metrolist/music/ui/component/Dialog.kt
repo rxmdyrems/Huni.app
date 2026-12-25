@@ -6,6 +6,7 @@
 package com.metrolist.music.ui.component
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -42,6 +43,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -201,7 +204,9 @@ fun AccountSettingsDialog(
         SideEffect { dialogWindow?.setDimAmount(0f) }
         androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
             val targetWidth = (maxWidth - 48.dp).coerceAtLeast(64.dp).coerceAtMost(400.dp)
-            val targetHeight = (maxHeight - 152.dp).coerceAtLeast(240.dp)
+            // The sheet wraps its content up to this limit, so short (signed-out) content
+            // no longer leaves a blank gap at the bottom.
+            val maxSheetHeight = (maxHeight - 72.dp - 80.dp - bottomInset).coerceAtLeast(240.dp)
             val startX = (maxWidth - 80.dp).coerceAtLeast(0.dp)
             val startY = (maxHeight - bottomInset - 72.dp).coerceAtLeast(0.dp)
             val offsetX by animateDpAsState(
@@ -218,11 +223,6 @@ fun AccountSettingsDialog(
                 targetValue = if (visible.value) targetWidth else 64.dp,
                 animationSpec = spring(dampingRatio = 0.82f, stiffness = Spring.StiffnessMedium),
                 label = "accountModalWidth",
-            )
-            val height by animateDpAsState(
-                targetValue = if (visible.value) targetHeight else 64.dp,
-                animationSpec = spring(dampingRatio = 0.82f, stiffness = Spring.StiffnessMedium),
-                label = "accountModalHeight",
             )
             val corner by animateDpAsState(
                 targetValue = if (visible.value) 28.dp else 32.dp,
@@ -245,7 +245,11 @@ fun AccountSettingsDialog(
                         .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { closeModal() },
                 )
                 Box(
-                    Modifier.offset(x = offsetX, y = offsetY).size(width, height)
+                    Modifier.offset(x = offsetX, y = offsetY).width(width)
+                        .heightIn(max = maxSheetHeight)
+                        .animateContentSize(
+                            animationSpec = spring(dampingRatio = 0.82f, stiffness = Spring.StiffnessMedium),
+                        )
                         .clip(RoundedCornerShape(corner))
                         .background(
                             Brush.verticalGradient(

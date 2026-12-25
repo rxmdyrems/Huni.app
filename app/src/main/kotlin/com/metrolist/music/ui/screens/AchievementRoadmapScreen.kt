@@ -1049,6 +1049,10 @@ private fun HistoryRow(entry: RewardHistoryEntry) {
             titleRes = R.string.reward_title_trophy
             iconRes = R.drawable.ic_trophy
         }
+        RewardCategory.COSMETIC -> {
+            titleRes = R.string.cosmetics
+            iconRes = R.drawable.crown
+        }
     }
     val dateFormat = remember { DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT) }
     val dateText = remember(entry.createdAtMillis) { dateFormat.format(Date(entry.createdAtMillis)) }
@@ -1070,7 +1074,7 @@ private fun HistoryRow(entry: RewardHistoryEntry) {
             Icon(
                 painter = painterResource(iconRes),
                 contentDescription = null,
-                tint = if (entry.category == RewardCategory.TROPHY || entry.category == RewardCategory.STREAK) {
+                tint = if (entry.category == RewardCategory.TROPHY || entry.category == RewardCategory.STREAK || entry.category == RewardCategory.COSMETIC) {
                     Color.Unspecified
                 } else {
                     MaterialTheme.colorScheme.onPrimaryContainer

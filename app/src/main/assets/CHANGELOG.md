@@ -1,6 +1,22 @@
 # Huni Changelog
 > Every notable change to Huni, newest first. New release-text emoji prefixes follow CONTRIBUTING.md.
 
+## v0.9.34 (2026-12-25)
+### ✨ New Features
+- ✨ Added cosmetics in Settings > Cosmetics: 10 hats, 6 pairs of glasses, 6 frames, 5 streak frames and 18 backgrounds, plus your own photo as a custom background kept on device. One shared avatar component draws your bird with its hat, glasses and frame in the Home header, the profile page, onboarding and the shop. Hats and glasses sit only on the bird, and its tuft hides under a hat.
+- ✨ Every user gets one free hat, one free frame and one free background. Other items cost 50, 120 or 250 points. Glasses always cost points. A purchase is charged once and owned items stay owned.
+- ✨ Streak frames are claim-only. Reach 3, 7, 14, 30 or 100 days, then claim the matching frame with a small confetti popup. Medals you already earned can be claimed too.
+- ✨ Added free player chat bubbles to the expanded player. Huni says a short, varied line now and then with a long cooldown. Bubbles have no click area, never touch audio or controls, stop on pause and can be turned off in Settings.
+- ✨ Added "View onboarding again" in Settings. The welcome pages now include a "Make it yours" page that introduces cosmetics, streak frames and player bubbles, and you can swipe forwards and backwards. Your name, avatar, points and items stay the same.
+### 🎨 UI & Design
+- 🎨 The onboarding avatar picker, the profile page and the Home header now use the same Huni avatar. The profile page can show your equipped background behind your card.
+### 🐛 Bug Fixes
+- 🐛 Fixed the blank gap at the bottom of the account sheet while signed out. The sheet now wraps its content.
+- 🐛 Retrying an update after a failed install or a missing permission no longer downloads the APK again when the cached file is still valid. A verified APK is kept until install succeeds or you cancel.
+### 🛠 Internal Changes
+- 🛠 Converted the cosmetics SVG art to Android vector drawables with gradients. Replaced unsupported text with a rainbow note tile. Background textures draw as small cached tiles.
+- 🛠 Bumped `versionName` to `0.9.34` and `versionCode` to `60`.
+
 ## v0.9.33 (2026-12-24)
 ### ✨ New Features
 - ✨ Recent rewards on the Achievement Roadmap is now a bottom sheet above the mini player. It starts collapsed with a drag handle, the title and only the latest two rewards. Swipe up or tap the header to see the full history. Swipe down or Back collapses it. With no rewards it shows one short line.

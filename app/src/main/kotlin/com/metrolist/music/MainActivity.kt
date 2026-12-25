@@ -559,6 +559,7 @@ class MainActivity : FragmentActivity() {
         val checkForUpdates by rememberPreference(CheckForUpdatesKey, defaultValue = true)
         val updateNotificationsEnabled by rememberPreference(UpdateNotificationsEnabledKey, defaultValue = true)
         var onboardingDone by remember { mutableStateOf<Boolean?>(null) }
+        var replayingOnboarding by remember { mutableStateOf(false) }
         var resolvedInitialDarkMode by remember { mutableStateOf(initialDarkMode) }
         var resolvedInitialPaletteId by remember { mutableStateOf(initialPaletteId) }
         var resolvedInitialFont by remember { mutableStateOf(HuniFont.FREDOKA) }
@@ -669,6 +670,20 @@ class MainActivity : FragmentActivity() {
                 fontWeight = resolvedInitialFontWeight,
             ) {
                 OnboardingScreen(onFinished = { onboardingDone = true })
+            }
+            return
+        }
+        if (replayingOnboarding) {
+            MetrolistTheme(
+                darkTheme = startupDarkTheme,
+                pureBlack = false,
+                themeColor = if (startupDarkTheme) startupPalette.accentDark else startupPalette.accentLight,
+                palette = startupPalette,
+                fontFamily = resolvedInitialFont,
+                fontWeight = resolvedInitialFontWeight,
+            ) {
+                // Replay only: leaving or finishing changes nothing already saved.
+                OnboardingScreen(onFinished = { replayingOnboarding = false }, replay = true)
             }
             return
         }
@@ -1163,6 +1178,7 @@ class MainActivity : FragmentActivity() {
                 val eventCount by database.eventCount().collectAsStateWithLifecycle(initialValue = 0)
                 val rewardsViewModel: RewardsViewModel = hiltViewModel()
                 val rewardsState by rewardsViewModel.snapshot.collectAsStateWithLifecycle()
+                val cosmeticsState by rewardsViewModel.cosmetics.collectAsStateWithLifecycle()
                 val showHistoryButton =
                     remember(pauseListenHistory, eventCount) {
                         !(pauseListenHistory && eventCount == 0)
@@ -1264,9 +1280,12 @@ class MainActivity : FragmentActivity() {
 
                                             if (navBackStackEntry?.destination?.route == Screens.Home.route) {
                                                 IconButton(onClick = { navController.navigate("settings/about") }) {
-                                                    com.metrolist.music.utils.UserAvatarImage(
+                                                    com.metrolist.music.ui.component.HuniAvatar(
                                                         avatarId = profileAvatar,
-                                                        modifier = Modifier.size(32.dp).clip(CircleShape),
+                                                        hatId = cosmeticsState.equippedHat,
+                                                        glassesId = cosmeticsState.equippedGlasses,
+                                                        frameId = cosmeticsState.equippedFrame,
+                                                        modifier = Modifier.size(36.dp),
                                                         contentDescription = stringResource(R.string.local_profile),
                                                     )
                                                 }
@@ -1546,6 +1565,7 @@ class MainActivity : FragmentActivity() {
                                         latestVersionCode = latestVersionCode,
                                         activity = this@MainActivity,
                                         snackbarHostState = snackbarHostState,
+                                        onReplayOnboarding = { replayingOnboarding = true },
                                     )
                                 }
                             }
