@@ -27,6 +27,12 @@ data class CosmeticItem(
     val tileKind: String? = null,
     val streakDays: Int? = null,
     val trophyId: String? = null,
+    /** Glow colour for frames, as ARGB. */
+    val glowColor: Long? = null,
+    /** 1 = normal frame glow, 2 = Epic, 3 = Mythic. */
+    val glowLevel: Int = 0,
+    /** False for hats that leave the bird's tuft visible, such as headphones. */
+    val hidesTuft: Boolean = true,
 ) {
     val isStreakReward: Boolean get() = category == CosmeticCategory.STREAK_FRAME
 }
@@ -35,7 +41,7 @@ object CosmeticCatalog {
     val hats: List<CosmeticItem> = listOf(
         CosmeticItem("hat_snapback", "Snapback", CosmeticCategory.HAT, 50, R.drawable.cos_hat_snapback),
         CosmeticItem("hat_street_beanie", "Street beanie", CosmeticCategory.HAT, 50, R.drawable.cos_hat_street_beanie),
-        CosmeticItem("hat_gamer_headset", "Gamer headset", CosmeticCategory.HAT, 50, R.drawable.cos_hat_gamer_headset),
+        CosmeticItem("hat_gamer_headset", "Gamer headset", CosmeticCategory.HAT, 50, R.drawable.cos_hat_gamer_headset, hidesTuft = false),
         CosmeticItem("hat_frost_santa", "Frost santa", CosmeticCategory.HAT, 50, R.drawable.cos_hat_frost_santa),
         CosmeticItem("hat_arcane_wizard", "Arcane wizard", CosmeticCategory.HAT, 120, R.drawable.cos_hat_arcane_wizard),
         CosmeticItem("hat_samurai_helm", "Samurai helm", CosmeticCategory.HAT, 120, R.drawable.cos_hat_samurai_helm),
@@ -55,12 +61,12 @@ object CosmeticCatalog {
     )
 
     val frames: List<CosmeticItem> = listOf(
-        CosmeticItem("frame_frostbite", "Frostbite", CosmeticCategory.FRAME, 50, R.drawable.cos_frame_frostbite),
-        CosmeticItem("frame_neon_edge", "Neon Edge", CosmeticCategory.FRAME, 50, R.drawable.cos_frame_neon_edge),
-        CosmeticItem("frame_inferno", "Inferno", CosmeticCategory.FRAME, 120, R.drawable.cos_frame_inferno),
-        CosmeticItem("frame_thunder", "Thunder", CosmeticCategory.FRAME, 120, R.drawable.cos_frame_thunder),
-        CosmeticItem("frame_golden_wing", "Golden Wing", CosmeticCategory.FRAME, 250, R.drawable.cos_frame_golden_wing),
-        CosmeticItem("frame_shadow_blade", "Shadow Blade", CosmeticCategory.FRAME, 250, R.drawable.cos_frame_shadow_blade),
+        CosmeticItem("frame_frostbite", "Frostbite", CosmeticCategory.FRAME, 50, R.drawable.cos_frame_frostbite, glowColor = 0xFF6FD6FF, glowLevel = 1),
+        CosmeticItem("frame_neon_edge", "Neon Edge", CosmeticCategory.FRAME, 50, R.drawable.cos_frame_neon_edge, glowColor = 0xFF19D3C5, glowLevel = 1),
+        CosmeticItem("frame_inferno", "Inferno", CosmeticCategory.FRAME, 120, R.drawable.cos_frame_inferno, glowColor = 0xFFFF7A1A, glowLevel = 1),
+        CosmeticItem("frame_thunder", "Thunder", CosmeticCategory.FRAME, 120, R.drawable.cos_frame_thunder, glowColor = 0xFFFFD400, glowLevel = 1),
+        CosmeticItem("frame_golden_wing", "Golden Wing", CosmeticCategory.FRAME, 250, R.drawable.cos_frame_golden_wing, glowColor = 0xFFF2B21B, glowLevel = 2),
+        CosmeticItem("frame_shadow_blade", "Shadow Blade", CosmeticCategory.FRAME, 250, R.drawable.cos_frame_shadow_blade, glowColor = 0xFF9B4DF0, glowLevel = 2),
     )
 
     val backgrounds: List<CosmeticItem> = listOf(
@@ -85,11 +91,11 @@ object CosmeticCatalog {
     )
 
     val streakFrames: List<CosmeticItem> = listOf(
-        CosmeticItem("streak_3", "Bronze", CosmeticCategory.STREAK_FRAME, 0, R.drawable.cos_streak_bronze, streakDays = 3, trophyId = "streak_3"),
-        CosmeticItem("streak_7", "Silver", CosmeticCategory.STREAK_FRAME, 0, R.drawable.cos_streak_silver, streakDays = 7, trophyId = "streak_7"),
-        CosmeticItem("streak_14", "Gold", CosmeticCategory.STREAK_FRAME, 0, R.drawable.cos_streak_gold, streakDays = 14, trophyId = "streak_14"),
-        CosmeticItem("streak_30", "Epic", CosmeticCategory.STREAK_FRAME, 0, R.drawable.cos_streak_epic, streakDays = 30, trophyId = "streak_30"),
-        CosmeticItem("streak_100", "Mythic", CosmeticCategory.STREAK_FRAME, 0, R.drawable.cos_streak_mythic, streakDays = 100, trophyId = "streak_100"),
+        CosmeticItem("streak_3", "Bronze", CosmeticCategory.STREAK_FRAME, 0, R.drawable.cos_streak_bronze, streakDays = 3, trophyId = "streak_3", glowColor = 0xFFC9742F, glowLevel = 1),
+        CosmeticItem("streak_7", "Silver", CosmeticCategory.STREAK_FRAME, 0, R.drawable.cos_streak_silver, streakDays = 7, trophyId = "streak_7", glowColor = 0xFFB9C6D8, glowLevel = 1),
+        CosmeticItem("streak_14", "Gold", CosmeticCategory.STREAK_FRAME, 0, R.drawable.cos_streak_gold, streakDays = 14, trophyId = "streak_14", glowColor = 0xFFF2B21B, glowLevel = 2),
+        CosmeticItem("streak_30", "Epic", CosmeticCategory.STREAK_FRAME, 0, R.drawable.cos_streak_epic, streakDays = 30, trophyId = "streak_30", glowColor = 0xFF9B4DF0, glowLevel = 2),
+        CosmeticItem("streak_100", "Mythic", CosmeticCategory.STREAK_FRAME, 0, R.drawable.cos_streak_mythic, streakDays = 100, trophyId = "streak_100", glowColor = 0xFFF0324B, glowLevel = 3),
     )
 
     val all: List<CosmeticItem> = hats + glasses + frames + backgrounds + streakFrames
@@ -102,6 +108,10 @@ object CosmeticCatalog {
         CosmeticCategory.BACKGROUND -> backgrounds
         CosmeticCategory.STREAK_FRAME -> streakFrames
     }
+
+    /** Categories that still have a free pick the user can claim. */
+    fun unusedFreePickCategories(freePicksUsed: Set<CosmeticCategory>): List<CosmeticCategory> =
+        CosmeticCategory.entries.filter { it.hasFreePick && it !in freePicksUsed }
 
     val backgroundById: Map<String, CosmeticItem> = backgrounds.associateBy { it.id }
     val frameById: Map<String, CosmeticItem> = (frames + streakFrames).associateBy { it.id }

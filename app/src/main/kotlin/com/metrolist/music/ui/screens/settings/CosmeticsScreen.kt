@@ -21,13 +21,19 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -82,6 +88,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import com.metrolist.music.LocalPlayerAwareWindowInsets
 import com.metrolist.music.R
 import com.metrolist.music.constants.UserAvatarKey
+import com.metrolist.music.ui.component.FreePicksPopup
 import com.metrolist.music.ui.component.HuniAvatar
 import com.metrolist.music.ui.component.HuniBackground
 import com.metrolist.music.ui.component.HuniScreenTitle
@@ -113,10 +120,11 @@ private val categories = listOf(
     CosmeticCategory.STREAK_FRAME,
 )
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun CosmeticsScreen(
     navController: NavController,
+    initialCategory: CosmeticCategory? = null,
     viewModel: RewardsViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
@@ -125,7 +133,8 @@ fun CosmeticsScreen(
     val cosmetics by viewModel.cosmetics.collectAsStateWithLifecycle()
     val avatarId by rememberPreference(UserAvatarKey, "avatar_amber")
     val backgroundStore = remember(context) { BackgroundStore(context.filesDir) }
-    var category by rememberSaveable { mutableStateOf(CosmeticCategory.HAT) }
+    var category by rememberSaveable { mutableStateOf(initialCategory ?: CosmeticCategory.HAT) }
+    var showFreePicker by remember { mutableStateOf(false) }
     var confirmItem by remember { mutableStateOf<CosmeticItem?>(null) }
     var claimedItem by remember { mutableStateOf<CosmeticItem?>(null) }
     var pendingItem by remember { mutableStateOf<CosmeticItem?>(null) }
@@ -189,17 +198,20 @@ fun CosmeticsScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
+                .windowInsetsPadding(LocalPlayerAwareWindowInsets.current.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
                 .padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             CosmeticsHeader(
                 avatarId = avatarId,
                 cosmetics = cosmetics,
                 rewards = rewards,
+                onClaimFree = { navController.navigate("settings/free_picks") },
             )
-            Row(
-                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
                 categories.forEach { entry ->
                     FilterChip(
@@ -238,7 +250,7 @@ fun CosmeticsScreen(
                 modifier = Modifier.weight(1f).fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 24.dp),
+                contentPadding = PaddingValues(bottom = 16.dp),
             ) {
                 if (category != CosmeticCategory.STREAK_FRAME) {
                     item(key = "none") {
@@ -338,6 +350,17 @@ fun CosmeticsScreen(
     claimedItem?.let { item ->
         StreakFrameClaimOverlay(item = item, onDismiss = { claimedItem = null })
     }
+
+    if (showFreePicker) {
+        FreePicksPopup(
+            categories = CosmeticCatalog.unusedFreePickCategories(cosmetics.freePicksUsed),
+            onClaim = { chosen ->
+                category = chosen
+                showFreePicker = false
+            },
+            onLater = { showFreePicker = false },
+        )
+    }
 }
 
 private fun CosmeticsSnapshot.equippedId(category: CosmeticCategory): String? = when (category) {
@@ -354,6 +377,7 @@ private fun CosmeticsHeader(
     avatarId: String,
     cosmetics: CosmeticsSnapshot,
     rewards: RewardsSnapshot,
+    onClaimFree: () -> Unit,
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -374,7 +398,7 @@ private fun CosmeticsHeader(
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
             )
-            val freeLeft = CosmeticCategory.entries.filter { it.hasFreePick && it !in cosmetics.freePicksUsed }
+            val freeLeft = CosmeticCatalog.unusedFreePickCategories(cosmetics.freePicksUsed)
             Text(
                 text = if (freeLeft.isEmpty()) {
                     "Your free picks are used."
@@ -384,6 +408,15 @@ private fun CosmeticsHeader(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            if (freeLeft.isNotEmpty()) {
+                TextButton(
+                    onClick = onClaimFree,
+                    contentPadding = PaddingValues(horizontal = 0.dp, vertical = 0.dp),
+                    modifier = Modifier.height(30.dp),
+                ) {
+                    Text("Claim free item")
+                }
+            }
         }
     }
 }

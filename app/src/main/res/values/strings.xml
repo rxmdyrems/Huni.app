@@ -422,8 +422,8 @@
     <string name="ask_before_sending_crash_reports">Ask before sending crash reports</string>
     <string name="preview_crash_report">Preview crash report</string>
     <string name="preview_crash_report_desc">Shows a sample report. Nothing is sent.</string>
-    <string name="cosmetics">Cosmetics</string>
-    <string name="reward_category_cosmetic">Cosmetics</string>
+    <string name="cosmetics">Accessories</string>
+    <string name="reward_category_cosmetic">Accessories</string>
     <string name="view_onboarding_again">View onboarding again</string>
     <string name="view_onboarding_again_desc">Replay the welcome pages. Your name, avatar and points stay the same.</string>
     <string name="player_chat_bubbles">Player chat bubbles</string>

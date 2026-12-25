@@ -353,7 +353,7 @@ fun LoginScreen(
                 .padding(horizontal = 12.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            com.metrolist.music.ui.component.HuniMascot(
+            com.metrolist.music.ui.component.HuniBuddy(
                 expression = com.metrolist.music.ui.component.HuniExpression.CURIOUS,
                 size = 52.dp,
             )

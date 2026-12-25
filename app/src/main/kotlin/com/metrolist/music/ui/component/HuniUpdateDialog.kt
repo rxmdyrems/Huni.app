@@ -58,7 +58,7 @@ fun HuniUpdateDialog(
                     .padding(24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                HuniMascot(
+                HuniBuddy(
                     expression = if (isKmp) HuniExpression.CURIOUS else HuniExpression.SINGING,
                     size = 96.dp,
                 )

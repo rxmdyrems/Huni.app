@@ -1971,7 +1971,7 @@ fun BottomSheetPlayer(
                                         modifier = Modifier.padding(bottom = 4.dp),
                                     )
                                 }
-                                com.metrolist.music.ui.component.HuniMascot(
+                                com.metrolist.music.ui.component.HuniBuddy(
                                     expression = if (effectiveIsPlaying) {
                                         com.metrolist.music.ui.component.HuniExpression.SINGING
                                     } else {

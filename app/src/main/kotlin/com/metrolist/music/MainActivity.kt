@@ -607,7 +607,7 @@ class MainActivity : FragmentActivity() {
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(16.dp),
                     ) {
-                        com.metrolist.music.ui.component.HuniMascot(
+                        com.metrolist.music.ui.component.HuniBuddy(
                             expression = com.metrolist.music.ui.component.HuniExpression.CURIOUS,
                             size = 144.dp,
                         )
@@ -807,6 +807,10 @@ class MainActivity : FragmentActivity() {
         val appFont by rememberEnumPreference(AppFontFamilyKey, defaultValue = resolvedInitialFont)
         val appFontWeight by rememberEnumPreference(AppFontWeightKey, defaultValue = resolvedInitialFontWeight)
         val showChangelog = rememberSaveable { mutableStateOf(false) }
+        val (freePickPopupSeen, setFreePickPopupSeen) = rememberPreference(
+            com.metrolist.music.constants.CosmeticFreePickPopupSeenKey,
+            defaultValue = false,
+        )
         MetrolistTheme(
             darkTheme = useDarkTheme,
             pureBlack = pureBlack,
@@ -1212,8 +1216,13 @@ class MainActivity : FragmentActivity() {
                         ChangelogScreen(onDismiss = { showChangelog.value = false })
                     }
 
-                    Scaffold(
-                        containerColor = if (pureBlack) Color.Black else MaterialTheme.colorScheme.background,
+                    Box(Modifier.fillMaxSize()) {
+                        com.metrolist.music.ui.component.HuniBackground(backgroundId = cosmeticsState.equippedBackground, modifier = Modifier.matchParentSize())
+                        if (cosmeticsState.equippedBackground != null) {
+                            Box(Modifier.matchParentSize().background(MaterialTheme.colorScheme.background.copy(alpha = 0.74f)))
+                        }
+                        Scaffold(
+                            containerColor = Color.Transparent,
                         snackbarHost = { SnackbarHost(snackbarHostState) },
                         topBar = {
                             AnimatedVisibility(
@@ -1571,6 +1580,7 @@ class MainActivity : FragmentActivity() {
                             }
                         }
                     }
+                    }
 
                     if ((showRail || !shouldShowNavigationBar) &&
                         currentRoute != "wrapped" &&
@@ -1686,6 +1696,22 @@ class MainActivity : FragmentActivity() {
                             },
                             onDismiss = UpdateInstaller::dismiss,
                         )
+                    }
+
+                    // Free-pick reminder: shown once, never above onboarding or another dialog.
+                    val freePickCategories = com.metrolist.music.utils.CosmeticCatalog
+                        .unusedFreePickCategories(cosmeticsState.freePicksUsed)
+                    val otherOverlayVisible = showCrashReport || showChangelog.value ||
+                        availableUpdate != null || installState !is UpdateInstallState.Idle ||
+                        showAccountDialog || sharedSong != null ||
+                        rewardsState.pendingTrophies.isNotEmpty() || !rewardsState.roadmapIntroSeen
+                    if (!freePickPopupSeen && cosmeticsState.isLoaded &&
+                        freePickCategories.isNotEmpty() && !otherOverlayVisible
+                    ) {
+                        androidx.compose.runtime.LaunchedEffect(freePickCategories) {
+                            setFreePickPopupSeen(true)
+                            navController.navigate("settings/free_picks")
+                        }
                     }
 
                     AchievementCelebrationHost()

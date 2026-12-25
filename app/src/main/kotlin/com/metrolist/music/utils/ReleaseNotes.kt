@@ -32,6 +32,11 @@ object ReleaseNotes {
             fixes = listOf(
                 "The account sheet no longer shows a blank gap while signed out.",
                 "Retrying an update no longer downloads a valid APK again.",
+                "Hats, glasses, bird and frames now line up in every avatar, and the light notch at the top of a hat is gone.",
+                "Onboarding has one Back button, shorter text and fits small screens.",
+                "Cosmetics no longer hides under the mini-player, tabs wrap and About matches the page background.",
+                "The preset picker uses a 4-column grid and marks the chosen bird.",
+                "A one-time free pick popup lists unused picks, and frames now have a soft colour glow.",
             ),
             fromBundledNotes = true,
         ),

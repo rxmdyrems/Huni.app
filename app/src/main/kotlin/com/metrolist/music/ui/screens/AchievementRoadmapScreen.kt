@@ -106,7 +106,7 @@ import com.metrolist.music.ui.component.BottomSheet
 import com.metrolist.music.ui.component.collapsedAnchor
 import com.metrolist.music.ui.component.rememberBottomSheetState
 import com.metrolist.music.ui.component.HuniExpression
-import com.metrolist.music.ui.component.HuniMascot
+import com.metrolist.music.ui.component.HuniBuddy
 import com.metrolist.music.ui.component.HuniModalCard
 import com.metrolist.music.ui.component.HuniModalDialog
 import com.metrolist.music.ui.component.HuniPrimaryButton
@@ -353,7 +353,7 @@ private fun RoadmapTopBar(onBack: () -> Unit) {
                 textAlign = TextAlign.Center,
             )
         }
-        HuniMascot(expression = HuniExpression.HAPPY, size = 56.dp)
+        HuniBuddy(expression = HuniExpression.HAPPY, size = 56.dp)
     }
 }
 
@@ -1282,7 +1282,7 @@ fun RoadmapIntroDialog(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                HuniMascot(expression = HuniExpression.HAPPY, size = 88.dp)
+                HuniBuddy(expression = HuniExpression.HAPPY, size = 88.dp)
                 Text(
                     text = stringResource(R.string.roadmap_intro_title),
                     style = MaterialTheme.typography.headlineSmall,

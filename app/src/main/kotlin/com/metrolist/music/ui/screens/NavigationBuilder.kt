@@ -402,8 +402,25 @@ fun NavGraphBuilder.navigationBuilder(
         SettingsScreen(navController, latestVersionName, latestVersionCode, onReplayOnboarding)
     }
 
-    composable("settings/cosmetics") {
-        com.metrolist.music.ui.screens.settings.CosmeticsScreen(navController)
+    composable(
+        route = "settings/cosmetics?category={category}",
+        arguments =
+            listOf(
+                navArgument("category") {
+                    type = NavType.StringType
+                    nullable = true
+                    defaultValue = null
+                },
+            ),
+    ) { backStackEntry ->
+        val initialCategory = backStackEntry.arguments?.getString("category")?.let { name ->
+            runCatching { com.metrolist.music.utils.CosmeticCategory.valueOf(name) }.getOrNull()
+        }
+        com.metrolist.music.ui.screens.settings.CosmeticsScreen(navController, initialCategory)
+    }
+
+    composable("settings/free_picks") {
+        com.metrolist.music.ui.screens.settings.FreePicksScreen(navController)
     }
 
     composable("settings/personalization") {

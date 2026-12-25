@@ -13,9 +13,19 @@
 ### 🐛 Bug Fixes
 - 🐛 Fixed the blank gap at the bottom of the account sheet while signed out. The sheet now wraps its content.
 - 🐛 Retrying an update after a failed install or a missing permission no longer downloads the APK again when the cached file is still valid. A verified APK is kept until install succeeds or you cancel.
+- 🐛 Fixed the avatar art alignment. The bird, glasses, hats and frames now use one shared centre, so hats sit on the head, glasses on the face and frames around the bird in onboarding, pickers, Cosmetics, About and the Home header. Nothing is shifted or clipped.
+- 🐛 Removed the light notch at the top of the bird background. A hat now hides only the tuft with the backdrop colour. The gamer headset keeps the tuft visible.
+- 🐛 Onboarding now has one Back button at the bottom and keeps Close at the top. The "Make it yours" page uses shorter text and tighter spacing, and the avatar picker scrolls so all choices fit on small screens.
+- 🐛 The Cosmetics screen now leaves room for the mini-player, so it no longer covers items or labels. Category tabs wrap instead of being cut off, and the grid scrolls to the last item.
+- 🐛 The About top bar now matches the page background, including a chosen background image.
+- 🐛 The About preset sheet opens fully, uses an even 4-column grid and marks the selected bird with a ring and check badge.
+- 🐛 The Cosmetics header now shows a Claim free item button while any free pick is unused.
+### 🎨 UI & Design
+- 🎨 Added a one-time free pick popup with confetti. It lists an unused free hat, frame and background with Claim and Later. Claim opens that category in Cosmetics, and a free pick is used only after you choose an item. The popup never shows over onboarding or another dialog.
+- 🎨 Each frame now has a soft glow in its main colour. Epic and Mythic frames glow stronger. The glow is still in lists, pulses slowly on the profile, and does not animate when system animations are off.
 ### 🛠 Internal Changes
 - 🛠 Converted the cosmetics SVG art to Android vector drawables with gradients. Replaced unsupported text with a rainbow note tile. Background textures draw as small cached tiles.
-- 🛠 Bumped `versionName` to `0.9.34` and `versionCode` to `60`.
+- 🛠 Bumped `versionName` to `0.9.34` and `versionCode` to `61` for the fixed debug build. The earlier local 0.9.34 build used code 60.
 
 ## v0.9.33 (2026-12-24)
 ### ✨ New Features

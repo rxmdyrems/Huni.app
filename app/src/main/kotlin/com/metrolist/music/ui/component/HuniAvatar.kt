@@ -1,12 +1,14 @@
 package com.metrolist.music.ui.component
 
-import androidx.compose.ui.unit.LayoutDirection
-import androidx.compose.ui.unit.Density
-import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.PathFillType
-import androidx.compose.ui.graphics.Outline
-import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.geometry.Size
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import android.graphics.Bitmap
 import android.graphics.Canvas as AndroidCanvas
 import android.graphics.Paint
@@ -42,6 +44,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import coil3.request.CachePolicy
 import coil3.request.ImageRequest
+import com.metrolist.music.ui.screens.rememberSystemAnimationsEnabled
+import com.metrolist.music.utils.AvatarStore
 import com.metrolist.music.utils.BackgroundStore
 import com.metrolist.music.utils.CosmeticsSnapshot
 import com.metrolist.music.utils.CosmeticCatalog
@@ -58,9 +62,11 @@ fun rememberCosmeticsSnapshot(): CosmeticsSnapshot {
 }
 
 /**
- * The single avatar component used everywhere. The design canvas is 148 x 148 units:
- * the bird sits at (24, 24) with size 100, glasses share that box, hats use the
- * 112 x 122 hat canvas at (18, 6), and frames fill all 148 units so wings never clip.
+ * The single avatar component used everywhere. All art shares one design space centred at
+ * (50, 50): the bird is 100 x 100 at (0, 0), glasses use the same box, hats use the
+ * 112 x 122 viewBox (-6, -18) and frames use the 148 x 148 viewBox (-24, -24).
+ * The visible canvas is 148 x 148 covering design coords -24..124, so every layer is placed
+ * from its design origin plus 24 units. Nothing is shifted from the centre.
  */
 @Composable
 fun HuniAvatar(
@@ -70,6 +76,7 @@ fun HuniAvatar(
     glassesId: String? = null,
     frameId: String? = null,
     contentDescription: String? = "Profile avatar",
+    glowPulse: Boolean = false,
 ) {
     val hat = hatId?.let { CosmeticCatalog.hatById[it] }
     val glasses = glassesId?.let { CosmeticCatalog.glassesById[it] }
@@ -78,59 +85,123 @@ fun HuniAvatar(
         val side = minOf(maxWidth, maxHeight)
         val unit = side / 148f
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            // Bird: circular when a frame is worn, rounded square otherwise.
-            val birdShape = if (frame != null) CircleShape else RoundedCornerShape(unit * 24f)
-            Box(
-                modifier = Modifier
-                    .align(Alignment.Center)
-                    .offset(x = unit * 24f, y = unit * 24f)
-                    .size(unit * 100f)
-                    .clip(birdShape)
-                    // The tuft pokes out at the top centre; hats hide it by clipping that notch.
-                    .then(if (hat != null) Modifier.clip(NoTuftShape) else Modifier),
-            ) {
-                UserAvatarImage(
-                    avatarId = avatarId,
-                    modifier = Modifier.fillMaxSize(),
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                )
-            }
-            if (glasses?.drawableRes != null) {
-                Image(
-                    painter = painterResource(glasses.drawableRes),
-                    contentDescription = null,
-                    contentScale = ContentScale.Fit,
+            Box(Modifier.size(side)) {
+                // Soft glow behind the frame, in the frame's main colour.
+                val glowColor = frame?.glowColor?.let { Color(it) }
+                val frameGlowColor = glowColor
+                if (frame != null && frameGlowColor != null) {
+                    val animationsEnabled = rememberSystemAnimationsEnabled()
+                    val pulseAlpha = if (glowPulse && animationsEnabled) {
+                        val transition = rememberInfiniteTransition(label = "frameGlow")
+                        transition.animateFloat(
+                            initialValue = 0.62f,
+                            targetValue = 1f,
+                            animationSpec = infiniteRepeatable(
+                                animation = tween(2200, easing = FastOutSlowInEasing),
+                                repeatMode = RepeatMode.Reverse,
+                            ),
+                            label = "frameGlowAlpha",
+                        ).value
+                    } else {
+                        1f
+                    }
+                    val baseAlpha = when (frame.glowLevel) {
+                        3 -> 0.62f
+                        2 -> 0.50f
+                        else -> 0.36f
+                    }
+                    val radiusScale = when (frame.glowLevel) {
+                        3 -> 0.64f
+                        2 -> 0.58f
+                        else -> 0.50f
+                    }
+                    Canvas(Modifier.matchParentSize()) {
+                        val center = Offset(size.width / 2f, size.height / 2f)
+                        val radius = size.minDimension * radiusScale
+                        drawCircle(
+                            brush = Brush.radialGradient(
+                                colorStops = arrayOf(
+                                    0f to frameGlowColor.copy(alpha = baseAlpha * pulseAlpha),
+                                    0.55f to frameGlowColor.copy(alpha = baseAlpha * 0.45f * pulseAlpha),
+                                    1f to Color.Transparent,
+                                ),
+                                center = center,
+                                radius = radius,
+                            ),
+                            radius = radius,
+                            center = center,
+                        )
+                    }
+                }
+
+                // Bird: 100 x 100 at design (0, 0); circular when a frame is worn.
+                val birdShape = if (frame != null) CircleShape else RoundedCornerShape(unit * 24f)
+                Box(
                     modifier = Modifier
-                        .align(Alignment.Center)
+                        .align(Alignment.TopStart)
                         .offset(x = unit * 24f, y = unit * 24f)
-                        .size(unit * 100f),
-                )
-            }
-            if (hat?.drawableRes != null) {
-                Image(
-                    painter = painterResource(hat.drawableRes),
-                    contentDescription = null,
-                    contentScale = ContentScale.Fit,
-                    modifier = Modifier
-                        .align(Alignment.Center)
-                        .offset(x = unit * 18f, y = unit * 6f)
-                        .size(width = unit * 112f, height = unit * 122f),
-                )
-            }
-            if (frame?.drawableRes != null) {
-                Image(
-                    painter = painterResource(frame.drawableRes),
-                    contentDescription = null,
-                    contentScale = ContentScale.Fit,
-                    modifier = Modifier
-                        .align(Alignment.Center)
-                        .size(side),
-                )
+                        .size(unit * 100f)
+                        .clip(birdShape),
+                ) {
+                    UserAvatarImage(
+                        avatarId = avatarId,
+                        modifier = Modifier.fillMaxSize(),
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                    )
+                    // Presets keep the tuft after y = 24. A hat that covers it hides only the
+                    // tuft area with the backdrop colour, so no light notch appears.
+                    if (hat != null && hat.hidesTuft && !AvatarStore.isCustomAvatarId(avatarId)) {
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.TopCenter)
+                                .size(width = unit * 36f, height = unit * 27f)
+                                .background(AvatarBackdrop),
+                        )
+                    }
+                }
+                // Glasses share the bird box at design (0, 0), size 100.
+                if (glasses?.drawableRes != null) {
+                    Image(
+                        painter = painterResource(glasses.drawableRes),
+                        contentDescription = null,
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier
+                            .align(Alignment.TopStart)
+                            .offset(x = unit * 24f, y = unit * 24f)
+                            .size(unit * 100f),
+                    )
+                }
+                // Hat viewBox (-6, -18, 112, 122) maps to canvas (18, 6), size 112 x 122.
+                if (hat?.drawableRes != null) {
+                    Image(
+                        painter = painterResource(hat.drawableRes),
+                        contentDescription = null,
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier
+                            .align(Alignment.TopStart)
+                            .offset(x = unit * 18f, y = unit * 0f)
+                            .size(width = unit * 112f, height = unit * 128f),
+                    )
+                }
+                // Frame viewBox (-24, -24, 148, 148) maps to the full canvas at (0, 0).
+                if (frame?.drawableRes != null) {
+                    Image(
+                        painter = painterResource(frame.drawableRes),
+                        contentDescription = null,
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier
+                            .align(Alignment.TopStart)
+                            .size(side),
+                    )
+                }
             }
         }
     }
 }
+
+/** Backdrop colour shared by all bird presets. */
+private val AvatarBackdrop = Color(0xFF241B2F)
 
 /** Draws the selected background: scene vector, cached pattern tile, or the custom device photo. */
 @Composable
@@ -340,17 +411,5 @@ private object PatternTiles {
         spec.draw(canvas, widthPx / spec.width.toFloat())
         cache.put(key, bitmap)
         return bitmap
-    }
-}
-
-/** Full square minus the small top-centre tuft area of the bird preset, used when a hat is worn. */
-private val NoTuftShape = object : Shape {
-    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
-        val path = androidx.compose.ui.graphics.Path().apply {
-            fillType = PathFillType.EvenOdd
-            addRect(Rect(0f, 0f, size.width, size.height))
-            addRect(Rect(size.width * 0.34f, 0f, size.width * 0.68f, size.height * 0.27f))
-        }
-        return Outline.Generic(path)
     }
 }

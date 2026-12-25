@@ -89,6 +89,27 @@ class CosmeticsRulesTest {
     }
 
     @Test
+    fun `every frame has a glow and free pick list follows used categories`() {
+        for (item in CosmeticCatalog.frames + CosmeticCatalog.streakFrames) {
+            assertTrue(item.id, item.glowColor != null)
+            assertTrue(item.id, item.glowLevel >= 1)
+        }
+        assertEquals(2, CosmeticCatalog.byId.getValue("streak_30").glowLevel)
+        assertEquals(3, CosmeticCatalog.byId.getValue("streak_100").glowLevel)
+        assertEquals(
+            listOf(CosmeticCategory.HAT, CosmeticCategory.FRAME, CosmeticCategory.BACKGROUND),
+            CosmeticCatalog.unusedFreePickCategories(emptySet()),
+        )
+        assertEquals(
+            listOf(CosmeticCategory.FRAME, CosmeticCategory.BACKGROUND),
+            CosmeticCatalog.unusedFreePickCategories(setOf(CosmeticCategory.HAT)),
+        )
+        assertTrue(CosmeticCatalog.unusedFreePickCategories(setOf(CosmeticCategory.HAT, CosmeticCategory.FRAME, CosmeticCategory.BACKGROUND)).isEmpty())
+        assertFalse(CosmeticCatalog.hatById.getValue("hat_gamer_headset").hidesTuft)
+        assertTrue(CosmeticCatalog.hats.filterNot { it.id == "hat_gamer_headset" }.all { it.hidesTuft })
+    }
+
+    @Test
     fun `custom background ids are free-form and never a catalog item`() {
         assertTrue(CustomBackground.isCustomId("custom"))
         val id = CustomBackground.id(42L)

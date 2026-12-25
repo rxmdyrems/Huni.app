@@ -26,7 +26,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.metrolist.music.R
 import com.metrolist.music.ui.component.HuniExpression
-import com.metrolist.music.ui.component.HuniMascot
+import com.metrolist.music.ui.component.HuniBuddy
 import kotlinx.coroutines.delay
 
 @Composable
@@ -75,7 +75,7 @@ fun FirstRunSetupContent(
         verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        HuniMascot(
+        HuniBuddy(
             expression = SetupExpressions[expressionIndex],
             size = 128.dp,
             pulse = animationsEnabled,

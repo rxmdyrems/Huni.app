@@ -89,7 +89,7 @@ fun SettingsScreen(
             contentPadding = 16.dp,
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                com.metrolist.music.ui.component.HuniMascot(
+                com.metrolist.music.ui.component.HuniBuddy(
                     expression = if (BuildConfig.UPDATER_AVAILABLE && latestVersionCode > BuildConfig.VERSION_CODE)
                         com.metrolist.music.ui.component.HuniExpression.THUMBS_UP
                     else com.metrolist.music.ui.component.HuniExpression.HAPPY,
