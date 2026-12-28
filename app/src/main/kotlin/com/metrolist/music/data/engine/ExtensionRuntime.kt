@@ -58,6 +58,9 @@ class ExtensionRuntime(private val context: Context) {
     suspend fun fetchPopular(apkFile: File, pkg: String, sourceId: Long, page: Int = 1): MangasPage =
         withContext(Dispatchers.IO) { sourceFor(apkFile, pkg, sourceId).getPopularManga(page) }
 
+    suspend fun fetchLatest(apkFile: File, pkg: String, sourceId: Long, page: Int = 1): MangasPage =
+        withContext(Dispatchers.IO) { sourceFor(apkFile, pkg, sourceId).getLatestUpdates(page) }
+
     suspend fun fetchSearch(apkFile: File, pkg: String, sourceId: Long, query: String, page: Int = 1): MangasPage =
         withContext(Dispatchers.IO) {
             val source = sourceFor(apkFile, pkg, sourceId)

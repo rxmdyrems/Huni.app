@@ -9,9 +9,12 @@ import androidx.room.withTransaction
 import com.metrolist.music.data.engine.ExtensionRuntime
 import com.metrolist.music.data.repository.ExtensionRepository
 import com.metrolist.music.reader.db.ReaderBookEntity
+import com.metrolist.music.reader.db.ReaderChapterEntity
 import com.metrolist.music.reader.db.ReaderDatabase
 import com.metrolist.music.reader.db.ReaderPageEntity
+import com.metrolist.music.utils.NetworkConnectivityObserver
 import dagger.hilt.android.lifecycle.HiltViewModel
+import eu.kanade.tachiyomi.source.model.SChapter
 import eu.kanade.tachiyomi.source.model.SManga
 import java.io.File
 import java.net.HttpURLConnection
@@ -33,11 +36,136 @@ class ReaderViewModel @Inject constructor(
     private val dao = database.readerDao()
     private val extensionRepository = ExtensionRepository(application.filesDir)
     private val extensionRuntime = ExtensionRuntime(application.applicationContext)
+    private val connectivityObserver = NetworkConnectivityObserver(application.applicationContext)
     val books = dao.books().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    val isOnline = connectivityObserver.networkStatus
+        .stateIn(viewModelScope, SharingStarted.Eagerly, connectivityObserver.isCurrentlyConnected())
 
     fun book(bookId: String) = dao.book(bookId)
 
     fun pages(bookId: String) = dao.pages(bookId)
+
+    fun pageCount(bookId: String) = dao.pageCount(bookId)
+
+    fun storyBooks(storyId: String) = dao.storyBooks(storyId)
+
+    fun chapters(storyId: String) = dao.chapters(storyId)
+
+    suspend fun existingChapter(storyId: String, chapterUrl: String) = dao.chapterForStory(storyId, chapterUrl)
+
+    suspend fun touchLastRead(bookId: String) = withContext(Dispatchers.IO) {
+        dao.touchLastRead(bookId, System.currentTimeMillis())
+    }
+
+    /** Store the source's full chapter list for a story, replacing the previous snapshot. */
+    suspend fun saveChapters(storyId: String, chapters: List<SChapter>) {
+        if (chapters.isEmpty()) return
+        withContext(Dispatchers.IO) {
+            database.withTransaction {
+                dao.deleteChapters(storyId)
+                dao.insertChapters(
+                    chapters.mapIndexed { index, chapter ->
+                        ReaderChapterEntity(
+                            storyId = storyId,
+                            chapterUrl = chapter.url,
+                            name = chapter.name,
+                            chapterNumber = chapter.chapter_number,
+                            scanlator = chapter.scanlator,
+                            sourceOrder = index,
+                        )
+                    },
+                )
+            }
+        }
+    }
+
+    /** Fetch the full chapter list from the installed source and save it for this story. */
+    suspend fun refreshChapters(bookId: String): List<SChapter> = withContext(Dispatchers.IO) {
+        val current = dao.bookOnce(bookId) ?: return@withContext emptyList()
+        val storyId = current.storyId ?: return@withContext emptyList()
+        val (_, chapters) = fetchSourceChapters(current)
+        if (chapters.isNotEmpty()) saveChapters(storyId, chapters)
+        chapters
+    }
+
+    /**
+     * Open a chapter of the same story. A chapter that is already saved keeps
+     * its page; a new one is imported first. Updates last-read so Continue
+     * reading points at it at once.
+     */
+    suspend fun openChapter(bookId: String, chapterUrl: String): String? = withContext(Dispatchers.IO) {
+        val current = dao.bookOnce(bookId) ?: return@withContext null
+        val storyId = current.storyId ?: return@withContext null
+        val existing = dao.chapterForStory(storyId, chapterUrl)
+        if (existing != null) {
+            dao.touchLastRead(existing.id, System.currentTimeMillis())
+            return@withContext existing.id
+        }
+        val (handle, chapters) = fetchSourceChapters(current)
+        val target = chapters.firstOrNull { it.url == chapterUrl } ?: return@withContext null
+        val openedId = importChapterBook(current, handle, target)
+        dao.touchLastRead(openedId, System.currentTimeMillis())
+        openedId
+    }
+
+    private data class ReaderSourceHandle(
+        val apkFile: File,
+        val packageName: String,
+        val sourceId: Long,
+    )
+
+    private suspend fun readerSourceHandle(book: ReaderBookEntity): ReaderSourceHandle {
+        val packageName = book.sourcePackage ?: throw IllegalStateException("This chapter has no source.")
+        val sourceId = book.sourceId ?: throw IllegalStateException("This chapter has no source.")
+        if (book.mangaUrl.isNullOrBlank()) throw IllegalStateException("This chapter has no story link.")
+        val extension = extensionRepository.getInstalled().firstOrNull { it.pkg == packageName }
+            ?: throw IllegalStateException("The source extension is not installed. Reinstall it to refresh chapters.")
+        return ReaderSourceHandle(extensionRepository.apkFile(packageName), packageName, sourceId)
+    }
+
+    private suspend fun fetchSourceChapters(book: ReaderBookEntity): Pair<ReaderSourceHandle, List<SChapter>> {
+        val handle = readerSourceHandle(book)
+        val manga = SManga.create().apply {
+            url = book.mangaUrl.orEmpty()
+            title = book.storyTitle ?: book.title.substringBefore(" — ")
+            thumbnail_url = book.coverUrl.orEmpty()
+        }
+        val chapters = extensionRuntime.fetchChapters(handle.apkFile, handle.packageName, handle.sourceId, manga)
+        return handle to chapters
+    }
+
+    private suspend fun importChapterBook(
+        current: ReaderBookEntity,
+        handle: ReaderSourceHandle,
+        chapter: SChapter,
+    ): String {
+        val storyId = current.storyId ?: throw IllegalStateException("This chapter has no story.")
+        val storyTitle = current.storyTitle ?: current.title.substringBefore(" — ")
+        val pageUrls = extensionRuntime.fetchPages(handle.apkFile, handle.packageName, handle.sourceId, chapter)
+            .mapNotNull { it.imageUrl?.takeIf { url -> url.startsWith("https://") || url.startsWith("http://") } }
+        require(pageUrls.isNotEmpty()) { "The chapter contains no readable pages." }
+        val id = UUID.randomUUID().toString()
+        database.withTransaction {
+            dao.insertBook(
+                ReaderBookEntity(
+                    id = id,
+                    title = "$storyTitle — ${chapter.name}",
+                    sourceName = current.sourceName,
+                    referer = current.referer,
+                    storyId = storyId,
+                    storyTitle = storyTitle,
+                    chapterUrl = chapter.url,
+                    chapterName = chapter.name,
+                    mangaUrl = current.mangaUrl,
+                    sourcePackage = current.sourcePackage,
+                    sourceId = current.sourceId,
+                    coverUrl = current.coverUrl ?: pageUrls.firstOrNull(),
+                ),
+            )
+            dao.insertPages(pageUrls.mapIndexed { index, url -> ReaderPageEntity(id, index, url) })
+        }
+        return id
+    }
 
     fun importUris(uris: List<Uri>) {
         viewModelScope.launch(Dispatchers.IO) {
@@ -89,47 +217,18 @@ class ReaderViewModel @Inject constructor(
         val current = dao.bookOnce(bookId) ?: return@withContext null
         val storyId = current.storyId ?: return@withContext null
         val chapterUrl = current.chapterUrl ?: return@withContext null
-        val mangaUrl = current.mangaUrl ?: return@withContext null
-        val packageName = current.sourcePackage ?: return@withContext null
-        val sourceId = current.sourceId ?: return@withContext null
-        val extension = extensionRepository.getInstalled().firstOrNull { it.pkg == packageName }
-            ?: throw IllegalStateException("The source extension is not installed. Reinstall it to continue this story.")
-        val apkFile = extensionRepository.apkFile(packageName)
-        val manga = SManga.create().apply {
-            url = mangaUrl
-            title = current.storyTitle ?: current.title.substringBefore(" — ")
-            thumbnail_url = current.coverUrl.orEmpty()
-        }
-        val chapters = extensionRuntime.fetchChapters(apkFile, packageName, sourceId, manga)
+        val (handle, chapters) = fetchSourceChapters(current)
+        if (chapters.isNotEmpty()) saveChapters(storyId, chapters)
         val currentIndex = chapters.indexOfFirst { it.url == chapterUrl }
         if (currentIndex < 0) return@withContext null
         val nextChapter = chapters.getOrNull(currentIndex + 1) ?: return@withContext null
-        dao.chapterForStory(storyId, nextChapter.url)?.let { return@withContext it.id }
-
-        val pageUrls = extensionRuntime.fetchPages(apkFile, packageName, sourceId, nextChapter)
-            .mapNotNull { it.imageUrl?.takeIf { url -> url.startsWith("https://") || url.startsWith("http://") } }
-        require(pageUrls.isNotEmpty()) { "The next chapter contains no readable pages." }
-        val nextId = UUID.randomUUID().toString()
-        val storyTitle = current.storyTitle ?: current.title.substringBefore(" — ")
-        database.withTransaction {
-            dao.insertBook(
-                ReaderBookEntity(
-                    id = nextId,
-                    title = "$storyTitle — ${nextChapter.name}",
-                    sourceName = current.sourceName,
-                    referer = current.referer,
-                    storyId = storyId,
-                    storyTitle = storyTitle,
-                    chapterUrl = nextChapter.url,
-                    chapterName = nextChapter.name,
-                    mangaUrl = mangaUrl,
-                    sourcePackage = packageName,
-                    sourceId = sourceId,
-                    coverUrl = current.coverUrl ?: pageUrls.firstOrNull(),
-                ),
-            )
-            dao.insertPages(pageUrls.mapIndexed { index, url -> ReaderPageEntity(nextId, index, url) })
+        val existing = dao.chapterForStory(storyId, nextChapter.url)
+        if (existing != null) {
+            dao.touchLastRead(existing.id, System.currentTimeMillis())
+            return@withContext existing.id
         }
+        val nextId = importChapterBook(current, handle, nextChapter)
+        dao.touchLastRead(nextId, System.currentTimeMillis())
         nextId
     }
 
@@ -210,6 +309,7 @@ class ReaderViewModel @Inject constructor(
     }
 
     override fun onCleared() {
+        connectivityObserver.unregister()
         extensionRuntime.close()
         extensionRepository.close()
         super.onCleared()

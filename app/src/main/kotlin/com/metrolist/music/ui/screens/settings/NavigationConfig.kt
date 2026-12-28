@@ -11,7 +11,19 @@ object NavigationConfig {
         NavigationTab.READER,
     )
 
-    const val defaultValue = "READER"
+    const val defaultValue = ""
+
+    /**
+     * One-time migration from the old default that hid the Reader tab.
+     * Any saved hidden-tab value gets READER removed once and keeps the other
+     * saved choices. Null means nothing was stored: the new default shows all.
+     */
+    fun migratedValue(stored: String?): String? {
+        if (stored == null) return null
+        val hidden = stored.split(',').map { it.trim() }.filter { it.isNotEmpty() }
+        if (NavigationTab.READER.name !in hidden) return null
+        return hidden.filterNot { it == NavigationTab.READER.name }.joinToString(",")
+    }
 
     /** Stored values are hidden tabs; an empty value keeps every ordered tab visible. */
     fun parse(value: String): Set<NavigationTab> {

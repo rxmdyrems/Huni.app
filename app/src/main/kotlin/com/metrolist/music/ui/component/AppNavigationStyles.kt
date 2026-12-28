@@ -33,6 +33,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -88,7 +89,10 @@ fun AppNavigationBar(
     keepExpanded: Boolean = false,
     fluidInteraction: Boolean = true,
     collapseProgress: Float = 0f,
-    style: NavigationBarStyle = NavigationBarStyle.CLASSIC,
+    style: NavigationBarStyle = NavigationBarStyle.DOCK,
+    backdrop: BackdropState? = null,
+    onMenuDismiss: () -> Unit = {},
+    menuPanel: (@Composable () -> Unit)? = null,
 ) {
     when (style) {
         NavigationBarStyle.CLASSIC -> ClassicNavigationBar(
@@ -109,7 +113,7 @@ fun AppNavigationBar(
             fluidInteraction = fluidInteraction,
             collapseProgress = collapseProgress,
         )
-        NavigationBarStyle.DOCK -> HuniCapsuleNavigationBar(
+        NavigationBarStyle.DOCK -> HuniDockNavigationBar(
             navigationItems = navigationItems,
             currentRoute = currentRoute,
             onItemClick = onItemClick,
@@ -125,15 +129,14 @@ fun AppNavigationBar(
             keepExpanded = keepExpanded,
             fluidInteraction = fluidInteraction,
             collapseProgress = collapseProgress,
-            liquid = false,
+            backdrop = backdrop,
         )
-        NavigationBarStyle.LIQUID -> HuniCapsuleNavigationBar(
+        NavigationBarStyle.LIQUID -> HuniLiquidGlassBar(
             navigationItems = navigationItems,
             currentRoute = currentRoute,
             onItemClick = onItemClick,
             modifier = modifier,
             pureBlack = pureBlack,
-            slimNav = slimNav,
             onSearchLongClick = onSearchLongClick,
             onHomeLongHold = onHomeLongHold,
             onMenuClick = onMenuClick,
@@ -143,7 +146,29 @@ fun AppNavigationBar(
             keepExpanded = keepExpanded,
             fluidInteraction = fluidInteraction,
             collapseProgress = collapseProgress,
-            liquid = true,
+            backdrop = backdrop,
+            slimNav = slimNav,
+        )
+    }
+    // Keep the popup composed briefly after it closes so the collapse animation can play.
+    var menuPresent by remember { mutableStateOf(false) }
+    LaunchedEffect(menuExpanded) {
+        if (menuExpanded) {
+            menuPresent = true
+        } else {
+            kotlinx.coroutines.delay(300)
+            menuPresent = false
+        }
+    }
+    if (menuPresent && menuPanel != null) {
+        NavigationMenuPopup(
+            expanded = menuExpanded,
+            bottomOffset = bottomInset + if (style == NavigationBarStyle.LIQUID) 80.dp else 86.dp,
+            liquid = style == NavigationBarStyle.LIQUID,
+            backdrop = backdrop,
+            fluidInteraction = fluidInteraction,
+            onDismiss = onMenuDismiss,
+            content = menuPanel,
         )
     }
 }

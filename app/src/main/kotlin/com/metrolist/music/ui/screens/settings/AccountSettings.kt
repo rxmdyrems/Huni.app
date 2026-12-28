@@ -9,6 +9,7 @@ import com.metrolist.music.ui.component.HuniSwitch
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -81,6 +82,7 @@ fun AccountSettings(
     latestVersionName: String,
     latestVersionCode: Int,
     onSettingsClick: (() -> Unit)? = null,
+    compact: Boolean = false,
 ) {
     val context = LocalContext.current
     val uriHandler = LocalUriHandler.current
@@ -111,33 +113,35 @@ fun AccountSettings(
 
     Column(
         modifier = Modifier
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-            .padding(16.dp)
+            .then(if (compact) Modifier else Modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh))
+            .padding(if (compact) 8.dp else 16.dp)
             .verticalScroll(rememberScrollState())
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = 8.dp, end = 8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            com.metrolist.music.ui.component.HuniWordmark(fontSize = 22)
-            Spacer(modifier = Modifier.weight(1f))
-            IconButton(onClick = onClose) {
-                Icon(painterResource(R.drawable.close), contentDescription = null)
+        if (!compact) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 8.dp, end = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                com.metrolist.music.ui.component.HuniWordmark(fontSize = 22)
+                Spacer(modifier = Modifier.weight(1f))
+                IconButton(onClick = onClose) {
+                    Icon(painterResource(R.drawable.close), contentDescription = null)
+                }
             }
+            Spacer(Modifier.height(12.dp))
         }
-
-        Spacer(Modifier.height(12.dp))
         OutlinedButton(
             onClick = { onClose(); navController.navigate("stats") },
-            modifier = Modifier.fillMaxWidth().height(48.dp),
+            modifier = Modifier.fillMaxWidth().height(if (compact) 40.dp else 48.dp),
+            contentPadding = if (compact) PaddingValues(horizontal = 12.dp, vertical = 4.dp) else ButtonDefaults.ContentPadding,
         ) {
-            Icon(painterResource(R.drawable.stats), contentDescription = null, modifier = Modifier.size(18.dp))
-            Spacer(Modifier.width(8.dp))
+            Icon(painterResource(R.drawable.stats), contentDescription = null, modifier = Modifier.size(if (compact) 16.dp else 18.dp))
+            Spacer(Modifier.width(if (compact) 6.dp else 8.dp))
             Text(stringResource(R.string.stats))
         }
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(if (compact) 4.dp else 12.dp))
 
         // Logout confirmation dialog
         if (showLogoutDialog) {
@@ -277,7 +281,7 @@ fun AccountSettings(
                                     model = accountImageUrl,
                                     contentDescription = null,
                                     contentScale = ContentScale.Crop,
-                                    modifier = Modifier.size(40.dp).clip(CircleShape)
+                                    modifier = Modifier.size(if (compact) 26.dp else 40.dp).clip(CircleShape)
                                 )
 
                                 Spacer(Modifier.width(12.dp))
@@ -325,10 +329,11 @@ fun AccountSettings(
                     )
                 } else null,
             ),
-            useLowContrast = true
+            useLowContrast = true,
+            compact = compact,
         )
 
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(if (compact) 4.dp else 8.dp))
 
         Material3SettingsGroup(
             items = listOf(
@@ -395,10 +400,11 @@ fun AccountSettings(
                     enabled = isLoggedIn
                 )
             ),
-            useLowContrast = true
+            useLowContrast = true,
+            compact = compact,
         )
 
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(if (compact) 4.dp else 12.dp))
 
         Material3SettingsGroup(
             items = buildList {
@@ -443,7 +449,8 @@ fun AccountSettings(
                     }
                 }
             },
-            useLowContrast = true
+            useLowContrast = true,
+            compact = compact,
         )
     }
 }

@@ -51,17 +51,12 @@ fun HuniWordmark(greeting: String, name: String) {
                 .aspectRatio(2172f / 724f),
             contentScale = ContentScale.Fit,
         )
-        Row(
+        val line = if (name.isBlank()) greeting else "$greeting, $name"
+        GreetingLine(
+            text = line,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            GreetingLine(text = "$greeting, ", color = MaterialTheme.colorScheme.onSurfaceVariant)
-            GreetingLine(
-                text = name,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.weight(1f),
-            )
-        }
+        )
     }
 }
 

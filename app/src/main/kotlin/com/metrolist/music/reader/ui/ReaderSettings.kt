@@ -4,8 +4,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 
 enum class ReaderLibraryLayout(val title: String) {
-    BLOCKS("Blocks"),
-    BIG_TYPE("Big type"),
+    BLOCKS("Cover grid"),
+    BIG_TYPE("List"),
 }
 
 /** Reading layouts supported by Huni's local image/archive reader. */

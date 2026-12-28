@@ -10,6 +10,7 @@ import com.metrolist.music.ui.component.HuniSwitch
 import android.os.Build
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
@@ -55,6 +56,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -82,6 +84,7 @@ import com.metrolist.music.constants.AppFontWeightKey
 import com.metrolist.music.constants.DarkModeKey
 import com.metrolist.music.constants.NavBarStyleKey
 import com.metrolist.music.constants.NavigationBarStyle
+import com.metrolist.music.constants.NavigationDefaults
 import com.metrolist.music.constants.EnableHighRefreshRateKey
 import com.metrolist.music.constants.EnableLandscapeScalingKey
 import com.metrolist.music.constants.ExperimentalLyricsKey
@@ -133,6 +136,13 @@ import com.metrolist.music.constants.UseNewMiniPlayerDesignKey
 import com.metrolist.music.constants.UseNewPlayerDesignKey
 import com.metrolist.music.ui.component.DefaultDialog
 import com.metrolist.music.ui.component.HuniCard
+import com.metrolist.music.ui.component.HuniDockNavigationBar
+import com.metrolist.music.ui.component.HuniLiquidGlassBar
+import com.metrolist.music.ui.component.backdropSource
+import com.metrolist.music.ui.component.rememberBackdropState
+import androidx.compose.foundation.Canvas
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import com.metrolist.music.ui.component.EnumDialog
 import com.metrolist.music.ui.component.IconButton
 import com.metrolist.music.ui.component.Material3SettingsGroup
@@ -177,7 +187,7 @@ fun AppearanceSettings(
     val (darkMode, onDarkModeChange) = rememberEnumPreference(DarkModeKey, DarkMode.OFF)
     val (fontFamily, onFontFamilyChange) = rememberEnumPreference(AppFontFamilyKey, HuniFont.FREDOKA)
     val (fontWeight, onFontWeightChange) = rememberEnumPreference(AppFontWeightKey, HuniFontWeight.DEFAULT)
-    val (navStyleId, onNavStyleChange) = rememberPreference(NavBarStyleKey, NavigationBarStyle.CLASSIC.id)
+    val (navStyleId, onNavStyleChange) = rememberPreference(NavBarStyleKey, NavigationBarStyle.DEFAULT_ID)
     val navStyle = remember(navStyleId) { NavigationBarStyle.fromId(navStyleId) }
     val (selectedPaletteId, onSelectedPaletteChange) = rememberPreference(ThemePaletteKey, DefaultPalette.id)
     val selectedPalette = remember(selectedPaletteId) { resolveHuniPalette(selectedPaletteId) }
@@ -1683,13 +1693,16 @@ fun AppearanceSettings(
         Spacer(modifier = Modifier.height(27.dp))
 
         Text("Navigation style", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+        Text("Pick a floating dock or a Liquid Glass capsule. A live preview is below.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(modifier = Modifier.height(8.dp))
+        NavigationStylePreview(style = navStyle, tabs = visibleNavigationTabs)
+        Spacer(modifier = Modifier.height(10.dp))
         HuniCard(
             modifier = Modifier.fillMaxWidth(),
             contentPadding = 0.dp,
         ) {
             Column {
-                NavigationBarStyle.entries.forEachIndexed { index, style ->
+                NavigationBarStyle.selectable.forEachIndexed { index, style ->
                     val selected = navStyle == style
                     Row(
                         modifier = Modifier
@@ -1740,29 +1753,39 @@ fun AppearanceSettings(
                             Spacer(Modifier.size(18.dp))
                         }
                     }
-                    if (index != NavigationBarStyle.entries.lastIndex) {
+                    if (index != NavigationBarStyle.selectable.lastIndex) {
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     }
                 }
             }
         }
-        Spacer(modifier = Modifier.height(16.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Text(
+                stringResource(R.string.personalization_preview),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            TextButton(onClick = {
+                onNavStyleChange(NavigationDefaults.STYLE)
+                onGlassNavigationChange(NavigationDefaults.GLASS)
+                onNavCollapseOnScrollChange(NavigationDefaults.COLLAPSE_ON_SCROLL)
+                onNavKeepExpandedChange(NavigationDefaults.KEEP_EXPANDED)
+                onNavFluidInteractionChange(NavigationDefaults.FLUID_INTERACTION)
+                onNavigationTabsChange(NavigationConfig.defaultValue)
+            }) {
+                Icon(painterResource(R.drawable.refresh), contentDescription = null, modifier = Modifier.size(16.dp))
+                Spacer(Modifier.size(6.dp))
+                Text("Reset", maxLines = 1)
+            }
+        }
+        Spacer(modifier = Modifier.height(10.dp))
         Text("Navigation bar", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
         Text("Choose which tabs stay visible. At least two must remain on.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(modifier = Modifier.height(8.dp))
-        if (navStyle == NavigationBarStyle.CLASSIC) {
-            Material3SettingsGroup(
-                items = listOf(
-                    Material3SettingsItem(
-                        title = { Text("Floating glass bar") },
-                        description = { Text("Use a translucent frosted pill and round menu button.") },
-                        trailingContent = { HuniSwitch(checked = glassNavigation, onCheckedChange = onGlassNavigationChange) },
-                        onClick = { onGlassNavigationChange(!glassNavigation) },
-                    ),
-                ),
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-        }
         Material3SettingsGroup(
             items = listOf(
                 Material3SettingsItem(
@@ -1820,15 +1843,6 @@ fun AppearanceSettings(
                 )
             },
         )
-        Text(stringResource(R.string.personalization_preview), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp))
-        Row(
-            modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerHigh, RoundedCornerShape(18.dp)).padding(12.dp),
-            horizontalArrangement = Arrangement.SpaceEvenly,
-        ) {
-            NavigationConfig.screens(visibleNavigationTabs).forEach { screen ->
-                Text(stringResource(screen.titleId), style = MaterialTheme.typography.labelSmall, maxLines = 1)
-            }
-        }
         Spacer(modifier = Modifier.height(27.dp))
 
         Material3SettingsGroup(
@@ -2404,6 +2418,71 @@ private fun ThemeLivePreview(palette: HuniPalette, dark: Boolean) {
                     modifier = Modifier.size(20.dp),
                 )
             }
+        }
+    }
+}
+
+@Composable
+private fun NavigationStylePreview(
+    style: NavigationBarStyle,
+    tabs: Set<NavigationTab>,
+) {
+    val screens = remember(tabs) { NavigationConfig.screens(tabs) }
+    val backdrop = rememberBackdropState()
+    val shape = RoundedCornerShape(22.dp)
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(196.dp)
+            .clip(shape)
+            .background(MaterialTheme.colorScheme.surfaceContainerLow),
+    ) {
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .backdropSource(backdrop)
+                .background(
+                    Brush.linearGradient(
+                        listOf(
+                            Color(0xFF7C5CFF),
+                            Color(0xFF3EA6FF),
+                            Color(0xFFF5B942),
+                            Color(0xFFF26B8A),
+                        ),
+                    ),
+                ),
+        ) {
+            Canvas(Modifier.matchParentSize()) {
+                drawCircle(Color.White.copy(alpha = 0.35f), radius = size.minDimension * 0.34f, center = Offset(size.width * 0.18f, size.height * 0.25f))
+                drawCircle(Color(0xFFFF7AD9).copy(alpha = 0.5f), radius = size.minDimension * 0.42f, center = Offset(size.width * 0.86f, size.height * 0.55f))
+                drawCircle(Color(0xFF2DE2A6).copy(alpha = 0.45f), radius = size.minDimension * 0.28f, center = Offset(size.width * 0.45f, size.height * 0.9f))
+                drawRect(Color.Black.copy(alpha = 0.16f), topLeft = Offset(0f, size.height * 0.55f), size = Size(size.width, size.height * 0.45f))
+            }
+        }
+        if (style == NavigationBarStyle.LIQUID) {
+            HuniLiquidGlassBar(
+                navigationItems = screens,
+                currentRoute = screens.firstOrNull()?.route,
+                onItemClick = { _, _ -> },
+                onMenuClick = {},
+                menuExpanded = false,
+                bottomInset = 0.dp,
+                collapseOnScroll = false,
+                modifier = Modifier.fillMaxSize(),
+                backdrop = backdrop,
+            )
+        } else {
+            HuniDockNavigationBar(
+                navigationItems = screens,
+                currentRoute = screens.firstOrNull()?.route,
+                onItemClick = { _, _ -> },
+                onMenuClick = {},
+                menuExpanded = false,
+                bottomInset = 0.dp,
+                collapseOnScroll = false,
+                modifier = Modifier.fillMaxSize(),
+                backdrop = backdrop,
+            )
         }
     }
 }

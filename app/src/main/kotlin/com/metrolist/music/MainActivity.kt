@@ -166,9 +166,13 @@ import com.metrolist.music.constants.MiniPlayerBottomSpacing
 import com.metrolist.music.constants.MiniPlayerHeight
 import com.metrolist.music.constants.NavigationBarAnimationSpec
 import com.metrolist.music.constants.NavBarStyleKey
+import com.metrolist.music.constants.ReaderBackgroundKey
+import com.metrolist.music.reader.ui.ReaderBackground
 import com.metrolist.music.constants.NavigationBarHeight
 import com.metrolist.music.constants.NavigationBarStyle
 import com.metrolist.music.constants.NavigationTabsKey
+import com.metrolist.music.constants.NavigationTabsMigratedKey
+import androidx.datastore.preferences.core.edit
 import com.metrolist.music.constants.GlassNavigationKey
 import com.metrolist.music.constants.NavCollapseOnScrollKey
 import com.metrolist.music.constants.NavKeepExpandedKey
@@ -201,6 +205,9 @@ import com.metrolist.music.playback.MusicService.MusicBinder
 import com.metrolist.music.playback.PlayerConnection
 import com.metrolist.music.playback.queues.YouTubeQueue
 import com.metrolist.music.ui.component.AccountSettingsDialog
+import com.metrolist.music.ui.component.backdropSource
+import com.metrolist.music.ui.component.rememberBackdropState
+import com.metrolist.music.ui.screens.settings.AccountSettings
 import com.metrolist.music.ui.component.AppNavigationBar
 import com.metrolist.music.ui.component.AppNavigationRail
 import com.metrolist.music.ui.component.BottomSheetMenu
@@ -894,6 +901,17 @@ class MainActivity : FragmentActivity() {
 
                 val (listenTogetherInTopBar) = rememberPreference(ListenTogetherInTopBarKey, defaultValue = true)
                 val navigationTabs by rememberPreference(NavigationTabsKey, NavigationConfig.defaultValue)
+                val migrationContext = this@MainActivity
+                LaunchedEffect(Unit) {
+                    val prefs = migrationContext.dataStore.data.first()
+                    if (prefs[NavigationTabsMigratedKey] != true) {
+                        val migrated = NavigationConfig.migratedValue(prefs[NavigationTabsKey])
+                        migrationContext.dataStore.edit { editable ->
+                            if (migrated != null) editable[NavigationTabsKey] = migrated
+                            editable[NavigationTabsMigratedKey] = true
+                        }
+                    }
+                }
                 val visibleNavigationTabs = remember(navigationTabs) { NavigationConfig.parse(navigationTabs) }
                 val navigationItems = remember(visibleNavigationTabs, listenTogetherInTopBar) {
                     NavigationConfig.screens(visibleNavigationTabs)
@@ -902,7 +920,7 @@ class MainActivity : FragmentActivity() {
                     navigationItems.mapIndexed { i, s -> s.route to i }.toMap()
                 }
                 val (slimNav) = rememberPreference(SlimNavBarKey, defaultValue = false)
-                val (navStyleId) = rememberPreference(NavBarStyleKey, NavigationBarStyle.CLASSIC.id)
+                val (navStyleId) = rememberPreference(NavBarStyleKey, NavigationBarStyle.DEFAULT_ID)
                 val navStyle = remember(navStyleId) { NavigationBarStyle.fromId(navStyleId) }
                 val (glassNavigation) = rememberPreference(GlassNavigationKey, defaultValue = true)
                 val (navCollapseOnScroll) = rememberPreference(NavCollapseOnScrollKey, defaultValue = true)
@@ -964,6 +982,20 @@ class MainActivity : FragmentActivity() {
 
                 val currentRoute = navBackStackEntry?.destination?.route
 
+                // Reader pages can be black, dark gray or white. Match the system bar icons
+                // to the page, not only to the app theme, so icons stay visible on every page.
+                val (readerBackgroundName) = rememberPreference(ReaderBackgroundKey, ReaderBackground.BLACK.name)
+                val readerBookOpen = currentRoute == "reader/{bookId}"
+                val systemBarsDark = if (readerBookOpen) {
+                    readerBackgroundName != ReaderBackground.WHITE.name
+                } else {
+                    useDarkTheme
+                }
+                SideEffect {
+                    lastAppliedDarkTheme = systemBarsDark
+                    setSystemBarAppearance(systemBarsDark)
+                }
+
                 LaunchedEffect(navigationItems, currentRoute) {
                     if (NavigationConfig.shouldRedirectHiddenTopLevelRoute(currentRoute, visibleNavigationTabs)) {
                         navController.navigate(navigationItems.first().route) {
@@ -1004,12 +1036,15 @@ class MainActivity : FragmentActivity() {
                     label = "navBarHeight",
                 )
 
+                // Extra room for the floating bars, which sit above the old nav height.
+                val floatingBarClearance = if (navStyle != NavigationBarStyle.CLASSIC) 8.dp else 0.dp
+
                 val playerBottomSheetState =
                     rememberBottomSheetState(
                         dismissedBound = 0.dp,
                         collapsedBound =
                             bottomInset +
-                                (if (!showRail && shouldShowNavigationBar) navPadding else 0.dp) +
+                                (if (!showRail && shouldShowNavigationBar) navPadding + floatingBarClearance else 0.dp) +
                                 MiniPlayerBottomSpacing +
                                 MiniPlayerHeight,
                         expandedBound = maxHeight,
@@ -1027,10 +1062,11 @@ class MainActivity : FragmentActivity() {
                         shouldShowNavigationBar,
                         playerBottomSheetState.isDismissed,
                         showRail,
+                        floatingBarClearance,
                     ) {
                         var bottom = bottomInset
                         if (shouldShowNavigationBar && !showRail) {
-                            bottom += NavigationBarHeight
+                            bottom += NavigationBarHeight + floatingBarClearance
                         }
                         if (!playerBottomSheetState.isDismissed) bottom += MiniPlayerBottomSpacing + MiniPlayerHeight
                         bottom += 16.dp
@@ -1194,7 +1230,21 @@ class MainActivity : FragmentActivity() {
                     }
 
                 var showAccountDialog by remember { mutableStateOf(false) }
+                var accountMenuWasOpen by remember { mutableStateOf(false) }
+                var accountMenuClosing by remember { mutableStateOf(false) }
+                LaunchedEffect(showAccountDialog) {
+                    if (showAccountDialog) {
+                        accountMenuWasOpen = true
+                        accountMenuClosing = false
+                    } else if (accountMenuWasOpen) {
+                        accountMenuClosing = true
+                        kotlinx.coroutines.delay(320)
+                        accountMenuClosing = false
+                        accountMenuWasOpen = false
+                    }
+                }
                 var openSettingsAfterAccountClose by remember { mutableStateOf(false) }
+                val navigationBackdrop = rememberBackdropState()
                 val homeGreeting = rememberSaveable { chooseHomeGreeting() }
                 val profileName by rememberPreference(UserNameKey, defaultValue = "")
                 val profileAvatar by rememberPreference(com.metrolist.music.constants.UserAvatarKey, defaultValue = "avatar_amber")
@@ -1410,7 +1460,7 @@ class MainActivity : FragmentActivity() {
 
                             if (!showRail && shouldShowNavigationBar && currentRoute != "wrapped") {
                                 Box {
-                                    if (activePlayerConnection != null) {
+                                    if (activePlayerConnection != null && !showAccountDialog && !accountMenuClosing) {
                                         BottomSheetPlayer(
                                             state = playerBottomSheetState,
                                             navController = navController,
@@ -1426,8 +1476,32 @@ class MainActivity : FragmentActivity() {
                                         slimNav = slimNav,
                                         onSearchLongClick = onSearchLongClick,
                                         onHomeLongHold = { showAccountDialog = true },
-                                        onMenuClick = { showAccountDialog = true },
+                                        onMenuClick = { showAccountDialog = !showAccountDialog },
+                                        onMenuDismiss = { showAccountDialog = false },
                                         menuExpanded = showAccountDialog,
+                                        backdrop = navigationBackdrop,
+                                        menuPanel = {
+                                            AccountSettings(
+                                                navController = navController,
+                                                onClose = {
+                                                    showAccountDialog = false
+                                                    homeViewModel.refresh()
+                                                    if (openSettingsAfterAccountClose) {
+                                                        openSettingsAfterAccountClose = false
+                                                        navController.navigate("settings") { launchSingleTop = true }
+                                                    }
+                                                },
+                                                latestVersionName = latestVersionName,
+                                                latestVersionCode = latestVersionCode,
+                                                onSettingsClick = {
+                                                    showAccountDialog = false
+                                                    homeViewModel.refresh()
+                                                    openSettingsAfterAccountClose = false
+                                                    navController.navigate("settings") { launchSingleTop = true }
+                                                },
+                                                compact = false,
+                                            )
+                                        },
                                         bottomInset = bottomInset,
                                         glassStyle = glassNavigation,
                                         collapseOnScroll = navCollapseOnScroll,
@@ -1438,7 +1512,7 @@ class MainActivity : FragmentActivity() {
                                         modifier =
                                             Modifier
                                                 .align(Alignment.BottomCenter)
-                                                .height(bottomInset + navPadding)
+                                                .height(bottomInset + navPadding + floatingBarClearance)
                                                 // Use graphicsLayer instead of offset to avoid recomposition
                                                 // graphicsLayer runs during draw phase, not composition phase
                                                 .graphicsLayer {
@@ -1511,7 +1585,17 @@ class MainActivity : FragmentActivity() {
                                     onHomeLongHold = { showAccountDialog = true },
                                 )
                             }
-                            Box(Modifier.weight(1f)) {
+                            Box(
+                                Modifier
+                                    .weight(1f)
+                                    .then(
+                                        if (navStyle != NavigationBarStyle.CLASSIC) {
+                                            Modifier.backdropSource(navigationBackdrop)
+                                        } else {
+                                            Modifier
+                                        },
+                                    ),
+                            ) {
                                 // NavHost with animations (Material 3 Expressive style)
                                 NavHost(
                                     navController = navController,
@@ -1624,23 +1708,6 @@ class MainActivity : FragmentActivity() {
                         state = bottomSheetPageState,
                         modifier = Modifier.align(Alignment.BottomCenter),
                     )
-
-                    if (showAccountDialog) {
-                        AccountSettingsDialog(
-                            onDismiss = {
-                                showAccountDialog = false
-                                homeViewModel.refresh()
-                                if (openSettingsAfterAccountClose) {
-                                    openSettingsAfterAccountClose = false
-                                    navController.navigate("settings") { launchSingleTop = true }
-                                }
-                            },
-                            latestVersionName = latestVersionName,
-                            latestVersionCode = latestVersionCode,
-                            onSettingsClick = { openSettingsAfterAccountClose = true },
-                            bottomInset = bottomInset,
-                        )
-                    }
 
                     sharedSong?.let { song ->
                         playerConnection?.let {

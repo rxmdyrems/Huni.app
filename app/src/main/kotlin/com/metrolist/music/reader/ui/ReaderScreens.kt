@@ -6,8 +6,11 @@ import android.content.ContextWrapper
 import android.view.WindowManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -16,18 +19,24 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items as gridItems
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -35,25 +44,30 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.VerticalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.FilterChip
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Slider
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -66,48 +80,114 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavController
-import coil3.compose.AsyncImagePainter
 import coil3.compose.AsyncImage
-import coil3.compose.rememberAsyncImagePainter
+import coil3.compose.AsyncImagePainter
 import coil3.network.NetworkHeaders
 import coil3.network.httpHeaders
 import coil3.request.ImageRequest
+import coil3.request.crossfade
+import com.metrolist.music.LocalPlayerAwareWindowInsets
 import com.metrolist.music.R
-import com.metrolist.music.constants.ReaderBackgroundKey
 import com.metrolist.music.constants.ReaderAutoAdvanceKey
+import com.metrolist.music.constants.ReaderBackgroundKey
 import com.metrolist.music.constants.ReaderFullscreenKey
 import com.metrolist.music.constants.ReaderKeepScreenOnKey
 import com.metrolist.music.constants.ReaderLibraryLayoutKey
 import com.metrolist.music.constants.ReaderReadingModeKey
 import com.metrolist.music.constants.ReaderScaleModeKey
+import com.metrolist.music.reader.db.ReaderBookEntity
+import com.metrolist.music.reader.db.ReaderChapterEntity
+import com.metrolist.music.reader.db.ReaderPageEntity
+import com.metrolist.music.ui.component.HuniBuddy
+import com.metrolist.music.ui.component.HuniExpression
 import com.metrolist.music.utils.rememberEnumPreference
 import com.metrolist.music.utils.rememberPreference
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
+
+private data class ReaderStory(
+    val id: String,
+    val title: String,
+    val resumeBook: ReaderBookEntity,
+    val chapters: List<ReaderBookEntity>,
+    val coverUrl: String?,
+    val lastReadAt: Long,
+)
+
+private data class ReaderChapterRow(
+    val url: String?,
+    val name: String,
+    val book: ReaderBookEntity?,
+    val isCurrent: Boolean,
+)
+
+/**
+ * Full chapter rows for a story: the saved source list first, then any local
+ * books (imported files or chapters saved before the list was stored).
+ */
+private fun buildChapterRows(
+    stored: List<ReaderChapterEntity>,
+    localBooks: List<ReaderBookEntity>,
+    currentBook: ReaderBookEntity?,
+): List<ReaderChapterRow> {
+    val byUrl = localBooks.mapNotNull { book -> book.chapterUrl?.let { it to book } }.toMap()
+    val currentUrl = currentBook?.chapterUrl
+    return if (stored.isNotEmpty()) {
+        stored.map { chapter ->
+            val book = byUrl[chapter.chapterUrl]
+            ReaderChapterRow(
+                url = chapter.chapterUrl,
+                name = chapter.name,
+                book = book,
+                isCurrent = if (currentUrl != null) chapter.chapterUrl == currentUrl else book?.id == currentBook?.id,
+            )
+        }
+    } else {
+        localBooks.sortedBy { it.addedAt }.map { book ->
+            ReaderChapterRow(
+                url = book.chapterUrl,
+                name = book.chapterName ?: book.title,
+                book = book,
+                isCurrent = book.id == currentBook?.id,
+            )
+        }
+    }
+}
+
+private val ReaderImportMimeTypes = arrayOf("application/zip", "application/x-cbz", "image/*")
 
 @Composable
 fun ReaderLibraryScreen(navController: NavController, viewModel: ReaderViewModel = hiltViewModel()) {
     val books by viewModel.books.collectAsState()
+    val online by viewModel.isOnline.collectAsState()
     var chapterStory by remember { mutableStateOf<ReaderStory?>(null) }
     var libraryLayout by rememberEnumPreference(ReaderLibraryLayoutKey, ReaderLibraryLayout.BLOCKS)
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         viewModel.importUris(uris)
     }
+    val importFiles = { launcher.launch(ReaderImportMimeTypes) }
+    val browseSources = { navController.navigate("reader/extensions") }
     val stories = remember(books) {
         books.groupBy { it.storyId ?: it.id }.values.map { chapters ->
             val ordered = chapters.sortedByDescending { if (it.lastReadAt > 0L) it.lastReadAt else it.addedAt }
@@ -122,138 +202,701 @@ fun ReaderLibraryScreen(navController: NavController, viewModel: ReaderViewModel
             )
         }.sortedByDescending { it.lastReadAt }
     }
-    Scaffold { padding ->
-        Column(Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp)) {
-            Spacer(Modifier.height(12.dp))
-            Text("Your stories", style = MaterialTheme.typography.headlineMedium)
-            Text(
-                "Pick up where you left off, or add a story to your library.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Spacer(Modifier.height(16.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    val continueStory = remember(stories) { stories.maxByOrNull { it.lastReadAt } }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+            .windowInsetsPadding(
+                LocalPlayerAwareWindowInsets.current.only(
+                    WindowInsetsSides.Horizontal + WindowInsetsSides.Top + WindowInsetsSides.Bottom,
+                ),
+            ),
+    ) {
+        if (stories.isEmpty()) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 20.dp, vertical = 12.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text(
+                    "Your stories",
+                    style = MaterialTheme.typography.headlineMedium,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Text(
+                    "Pick up where you left off, or add a story to your library.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.fillMaxWidth().padding(top = 2.dp),
+                )
+                ReaderOfflineBanner(offline = !online, modifier = Modifier.padding(top = 8.dp))
+                Spacer(Modifier.height(20.dp))
+                HuniBuddy(
+                    expression = HuniExpression.HAPPY,
+                    size = 148.dp,
+                    contentDescription = "Huni reading buddy",
+                )
+                Spacer(Modifier.height(12.dp))
+                Text(
+                    "Start your library",
+                    style = MaterialTheme.typography.headlineSmall,
+                    textAlign = TextAlign.Center,
+                )
+                Text(
+                    "Import comic files or browse your installed sources.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(top = 4.dp, bottom = 18.dp),
+                )
                 Button(
-                    modifier = Modifier.weight(1f),
-                    onClick = { launcher.launch(arrayOf("application/zip", "application/x-cbz", "image/*")) },
+                    onClick = importFiles,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
                 ) {
-                    Icon(painterResource(R.drawable.library_music_outlined), contentDescription = null)
+                    Icon(painterResource(R.drawable.library_add), contentDescription = null, modifier = Modifier.size(20.dp))
                     Spacer(Modifier.width(8.dp))
                     Text("Import files", maxLines = 1)
                 }
-                OutlinedButton(modifier = Modifier.weight(1f), onClick = { navController.navigate("reader/extensions") }) {
+                Spacer(Modifier.height(10.dp))
+                OutlinedButton(
+                    onClick = browseSources,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+                ) {
+                    Icon(painterResource(R.drawable.language), contentDescription = null, modifier = Modifier.size(20.dp))
+                    Spacer(Modifier.width(8.dp))
                     Text("Browse sources", maxLines = 1)
                 }
             }
-            Spacer(Modifier.height(14.dp))
-            HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
-            Row(
-                Modifier.fillMaxWidth().padding(vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+        } else {
+            LazyVerticalGrid(
+                columns = if (libraryLayout == ReaderLibraryLayout.BLOCKS) GridCells.Fixed(3) else GridCells.Fixed(1),
+                modifier = Modifier.fillMaxSize(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 20.dp),
             ) {
-                Text("Library", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                FilterChip(
-                    selected = libraryLayout == ReaderLibraryLayout.BLOCKS,
-                    onClick = { libraryLayout = ReaderLibraryLayout.BLOCKS },
-                    label = { Text("Blocks") },
-                )
-                FilterChip(
-                    selected = libraryLayout == ReaderLibraryLayout.BIG_TYPE,
-                    onClick = { libraryLayout = ReaderLibraryLayout.BIG_TYPE },
-                    label = { Text("Big type") },
-                )
-            }
-            if (stories.isEmpty()) {
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text("Your reader library is empty.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                item(span = { GridItemSpan(maxLineSpan) }) {
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Column(Modifier.weight(1f)) {
+                                Text("Your stories", style = MaterialTheme.typography.headlineMedium)
+                                Text(
+                                    "Pick up where you left off.",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            Surface(
+                                shape = RoundedCornerShape(50),
+                                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                            ) {
+                                IconButton(
+                                    onClick = {
+                                        libraryLayout = if (libraryLayout == ReaderLibraryLayout.BLOCKS) {
+                                            ReaderLibraryLayout.BIG_TYPE
+                                        } else {
+                                            ReaderLibraryLayout.BLOCKS
+                                        }
+                                    },
+                                    modifier = Modifier.size(40.dp),
+                                ) {
+                                    Icon(
+                                        painter = painterResource(
+                                            if (libraryLayout == ReaderLibraryLayout.BLOCKS) R.drawable.list else R.drawable.grid_view,
+                                        ),
+                                        contentDescription = if (libraryLayout == ReaderLibraryLayout.BLOCKS) {
+                                            "Switch to list"
+                                        } else {
+                                            "Switch to cover grid"
+                                        },
+                                        modifier = Modifier.size(20.dp),
+                                    )
+                                }
+                            }
+                        }
+                        ReaderOfflineBanner(offline = !online, modifier = Modifier.padding(top = 6.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            FilledTonalButton(
+                                onClick = importFiles,
+                                modifier = Modifier.weight(1f),
+                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                            ) {
+                                Icon(painterResource(R.drawable.library_add), contentDescription = null, modifier = Modifier.size(17.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text("Import files", maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelMedium)
+                            }
+                            OutlinedButton(
+                                onClick = browseSources,
+                                modifier = Modifier.weight(1f),
+                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                            ) {
+                                Icon(painterResource(R.drawable.language), contentDescription = null, modifier = Modifier.size(17.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text("Sources", maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelMedium)
+                            }
+                        }
+                    }
                 }
-            } else if (libraryLayout == ReaderLibraryLayout.BLOCKS) {
-                LazyVerticalGrid(
-                    columns = GridCells.Fixed(2),
-                    modifier = Modifier.weight(1f).fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                    contentPadding = PaddingValues(bottom = 24.dp),
-                ) {
-                    gridItems(stories, key = { it.id }) { story ->
-                        ReaderStoryCard(
+                continueStory?.let { story ->
+                    item(span = { GridItemSpan(maxLineSpan) }) {
+                        ContinueReadingHero(
                             story = story,
-                            bigType = false,
+                            viewModel = viewModel,
                             onResume = { navController.navigate("reader/${story.resumeBook.id}") },
-                            onOpenChapters = { chapterStory = story },
-                            onDelete = { viewModel.deleteStory(story.chapters) },
                         )
                     }
                 }
-            } else {
-                LazyColumn(
-                    modifier = Modifier.weight(1f).fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                    contentPadding = PaddingValues(bottom = 24.dp),
-                ) {
-                    items(stories, key = { it.id }) { story ->
-                        ReaderStoryCard(
-                            story = story,
-                            bigType = true,
-                            onResume = { navController.navigate("reader/${story.resumeBook.id}") },
-                            onOpenChapters = { chapterStory = story },
-                            onDelete = { viewModel.deleteStory(story.chapters) },
+                item(span = { GridItemSpan(maxLineSpan) }) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(top = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text("Library", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                        Text(
+                            "${stories.size} ${if (stories.size == 1) "story" else "stories"}",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
+                    }
+                }
+                if (libraryLayout == ReaderLibraryLayout.BLOCKS) {
+                    gridItems(stories, key = { it.id }) { story ->
+                        ReaderStoryTile(
+                            story = story,
+                            viewModel = viewModel,
+                            onOpen = { chapterStory = story },
+                        )
+                    }
+                } else {
+                    item(span = { GridItemSpan(maxLineSpan) }) {
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            stories.forEach { story ->
+                                key(story.id) {
+                                    ReaderStoryRow(
+                                        story = story,
+                                        viewModel = viewModel,
+                                        onOpen = { chapterStory = story },
+                                        onDelete = { viewModel.deleteStory(story.chapters) },
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
             }
         }
     }
+
     chapterStory?.let { story ->
-        AlertDialog(
-            onDismissRequest = { chapterStory = null },
-            title = { Text(story.title) },
-            text = {
-                Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
-                    story.chapters.forEach { chapter ->
-                        TextButton(
-                            onClick = {
-                                chapterStory = null
-                                navController.navigate("reader/${chapter.id}")
-                            },
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.Start) {
-                                Text(chapter.chapterName ?: chapter.sourceName, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                                Text(
-                                    "Page ${chapter.currentPage + 1}${if (chapter.downloadedAt != null) " · Available offline" else ""}",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                        }
-                    }
-                }
+        ReaderStorySheet(
+            story = story,
+            viewModel = viewModel,
+            onDismiss = { chapterStory = null },
+            onOpenBook = { bookId ->
+                chapterStory = null
+                navController.navigate("reader/$bookId")
             },
-            confirmButton = { TextButton(onClick = { chapterStory = null }) { Text("Close") } },
+            onDelete = {
+                chapterStory = null
+                viewModel.deleteStory(story.chapters)
+            },
         )
     }
 }
 
 @Composable
+private fun ContinueReadingHero(
+    story: ReaderStory,
+    viewModel: ReaderViewModel,
+    onResume: () -> Unit,
+) {
+    val pageCount by viewModel.pageCount(story.resumeBook.id).collectAsState(initial = 0)
+    val current = story.resumeBook.currentPage
+    val total = maxOf(pageCount, current + 1)
+    val progress = if (total > 0) ((current + 1).toFloat() / total).coerceIn(0f, 1f) else 0f
+    Surface(
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onResume),
+        shape = RoundedCornerShape(24.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
+    ) {
+        Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                ReaderCover(
+                    url = story.coverUrl,
+                    referer = story.resumeBook.referer,
+                    title = story.title,
+                    modifier = Modifier.width(96.dp).height(138.dp),
+                    shape = RoundedCornerShape(16.dp),
+                )
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Text(
+                        "CONTINUE READING",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                    Text(
+                        story.title,
+                        style = MaterialTheme.typography.headlineSmall,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        story.resumeBook.chapterName ?: story.resumeBook.title,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Spacer(Modifier.height(2.dp))
+                    LinearProgressIndicator(
+                        progress = { progress },
+                        modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(50)),
+                    )
+                    Text(
+                        buildString {
+                            append("Page ${current + 1} of $total")
+                            if (story.resumeBook.downloadedAt != null) append(" · Offline")
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            Button(
+                onClick = onResume,
+                modifier = Modifier.fillMaxWidth(),
+                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+            ) {
+                Icon(painterResource(R.drawable.play), contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text("Resume", maxLines = 1)
+            }
+        }
+    }
+}
+
+@Composable
+private fun ReaderStoryTile(
+    story: ReaderStory,
+    viewModel: ReaderViewModel,
+    onOpen: () -> Unit,
+) {
+    val pageCount by viewModel.pageCount(story.resumeBook.id).collectAsState(initial = 0)
+    val current = story.resumeBook.currentPage
+    val total = maxOf(pageCount, current + 1)
+    Column(
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onOpen),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Box {
+            ReaderCover(
+                url = story.coverUrl,
+                referer = story.resumeBook.referer,
+                title = story.title,
+                modifier = Modifier.fillMaxWidth().aspectRatio(0.68f),
+                shape = RoundedCornerShape(14.dp),
+            )
+            if (story.resumeBook.downloadedAt != null) {
+                Surface(
+                    modifier = Modifier.align(Alignment.TopStart).padding(6.dp),
+                    shape = RoundedCornerShape(50),
+                    color = MaterialTheme.colorScheme.secondaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                ) {
+                    Text(
+                        "Offline",
+                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
+                        style = MaterialTheme.typography.labelSmall,
+                        maxLines = 1,
+                    )
+                }
+            }
+            Surface(
+                modifier = Modifier.align(Alignment.BottomEnd).padding(6.dp),
+                shape = RoundedCornerShape(50),
+                color = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
+            ) {
+                Text(
+                    "${current + 1}/$total",
+                    modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
+                    style = MaterialTheme.typography.labelSmall,
+                    maxLines = 1,
+                )
+            }
+        }
+        Text(
+            story.title,
+            style = MaterialTheme.typography.titleSmall,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Text(
+            story.resumeBook.chapterName ?: "Page ${current + 1}",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@Composable
+private fun ReaderStoryRow(
+    story: ReaderStory,
+    viewModel: ReaderViewModel,
+    onOpen: () -> Unit,
+    onDelete: () -> Unit,
+) {
+    val pageCount by viewModel.pageCount(story.resumeBook.id).collectAsState(initial = 0)
+    val current = story.resumeBook.currentPage
+    val total = maxOf(pageCount, current + 1)
+    val progress = if (total > 0) ((current + 1).toFloat() / total).coerceIn(0f, 1f) else 0f
+    Surface(
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onOpen),
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(10.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            ReaderCover(
+                url = story.coverUrl,
+                referer = story.resumeBook.referer,
+                title = story.title,
+                modifier = Modifier.width(64.dp).height(92.dp),
+                shape = RoundedCornerShape(12.dp),
+            )
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    story.title,
+                    style = MaterialTheme.typography.titleMedium,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    story.resumeBook.chapterName ?: story.resumeBook.title,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                LinearProgressIndicator(
+                    progress = { progress },
+                    modifier = Modifier.fillMaxWidth().height(5.dp).clip(RoundedCornerShape(50)),
+                )
+                Text(
+                    "Page ${current + 1} of $total · ${story.chapters.size} ${if (story.chapters.size == 1) "chapter" else "chapters"}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            IconButton(onClick = onDelete) {
+                Icon(
+                    painter = painterResource(R.drawable.delete),
+                    contentDescription = "Remove story",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ReaderStorySheet(
+    story: ReaderStory,
+    viewModel: ReaderViewModel,
+    onDismiss: () -> Unit,
+    onOpenBook: (String) -> Unit,
+    onDelete: () -> Unit,
+) {
+    val storyId = story.resumeBook.storyId
+    val online by viewModel.isOnline.collectAsState()
+    val chaptersFlow = remember(storyId) {
+        if (storyId != null) viewModel.chapters(storyId) else flowOf(emptyList())
+    }
+    val storedChapters by chaptersFlow.collectAsState(initial = emptyList())
+    var loading by remember(story.id) { mutableStateOf(false) }
+    var error by remember(story.id) { mutableStateOf<String?>(null) }
+    var refreshNonce by remember(story.id) { mutableIntStateOf(0) }
+    var fetchedCount by remember(story.id) { mutableStateOf<Int?>(null) }
+    var fetchedNames by remember(story.id) { mutableStateOf<List<String>>(emptyList()) }
+    var openingUrl by remember(story.id) { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
+
+    LaunchedEffect(story.id, storyId, refreshNonce, online) {
+        if (storyId == null || !online) return@LaunchedEffect
+        loading = true
+        error = null
+        try {
+            val fetched = viewModel.refreshChapters(story.resumeBook.id)
+            fetchedCount = fetched.size
+            fetchedNames = fetched.take(3).map { it.name }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (e: Exception) {
+            error = e.message?.takeIf(String::isNotBlank)
+                ?: "Couldn't refresh chapters. Check the connection and try again."
+        } finally {
+            loading = false
+        }
+    }
+
+    val rows = remember(storedChapters, story.chapters, story.resumeBook) {
+        buildChapterRows(storedChapters, story.chapters, story.resumeBook)
+    }
+    val openChapter: (ReaderChapterRow) -> Unit = { row ->
+        val saved = row.book
+        if (saved != null) {
+            scope.launch {
+                viewModel.touchLastRead(saved.id)
+                onOpenBook(saved.id)
+            }
+        } else if (row.url != null && storyId != null && openingUrl == null) {
+            openingUrl = row.url
+            scope.launch {
+                try {
+                    val opened = viewModel.openChapter(story.resumeBook.id, row.url)
+                    if (opened != null) {
+                        onOpenBook(opened)
+                    } else {
+                        error = "This chapter is no longer in the source's chapter list."
+                    }
+                } catch (e: Exception) {
+                    error = e.message?.takeIf(String::isNotBlank)
+                        ?: "Couldn't open this chapter. Check the connection and try again."
+                } finally {
+                    openingUrl = null
+                }
+            }
+        }
+    }
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+        containerColor = MaterialTheme.colorScheme.surface,
+        dragHandle = { BottomSheetDefaults.DragHandle() },
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(start = 20.dp, end = 20.dp, bottom = 22.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(story.title, style = MaterialTheme.typography.headlineSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(
+                when {
+                    rows.isNotEmpty() -> "${rows.size} ${if (rows.size == 1) "chapter" else "chapters"}"
+                    loading -> "Loading chapters…"
+                    else -> "No chapters yet"
+                },
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Button(
+                onClick = { onOpenBook(story.resumeBook.id) },
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Icon(painterResource(R.drawable.play), contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text("Resume reading")
+            }
+            HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp), color = MaterialTheme.colorScheme.outlineVariant)
+            if (!online) {
+                ReaderOfflineBanner(offline = true, modifier = Modifier.fillMaxWidth())
+            }
+            if (loading) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                    Text("Updating chapters…", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            error?.let { message ->
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.errorContainer,
+                    contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text("Couldn't refresh chapters", style = MaterialTheme.typography.titleSmall)
+                            Text(message, style = MaterialTheme.typography.bodySmall, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                        }
+                        if (online && storyId != null) {
+                            TextButton(onClick = { refreshNonce++ }) { Text("Retry") }
+                        }
+                    }
+                }
+            }
+            fetchedCount?.takeIf { it == 1 }?.let {
+                Text(
+                    "Source returned 1 chapter: ${fetchedNames.joinToString()}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            LazyColumn(
+                modifier = Modifier.fillMaxWidth().heightIn(max = 360.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                itemsIndexed(rows, key = { index, row -> row.url ?: "local-$index" }) { _, chapter ->
+                    val selected = chapter.isCurrent
+                    Surface(
+                        modifier = Modifier.fillMaxWidth().clickable { openChapter(chapter) },
+                        shape = RoundedCornerShape(16.dp),
+                        color = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    chapter.name,
+                                    style = MaterialTheme.typography.titleSmall,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis,
+                                    color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
+                                )
+                                Text(
+                                    buildString {
+                                        chapter.book?.let { append("Page ${it.currentPage + 1}") }
+                                        if (chapter.book?.downloadedAt != null) {
+                                            if (isNotEmpty()) append(" · ")
+                                            append("Available offline")
+                                        }
+                                        if (selected) {
+                                            if (isNotEmpty()) append(" · ")
+                                            append("Last read")
+                                        }
+                                    }.ifBlank { if (chapter.url != null) "Not opened yet" else "" },
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f) else MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            when {
+                                openingUrl != null && openingUrl == chapter.url -> CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                                selected -> Icon(
+                                    painter = painterResource(R.drawable.check),
+                                    contentDescription = "Current chapter",
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(20.dp),
+                                )
+                                else -> Icon(
+                                    painter = painterResource(R.drawable.arrow_forward),
+                                    contentDescription = "Open chapter",
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(20.dp),
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+            TextButton(
+                onClick = onDelete,
+                modifier = Modifier.align(Alignment.Start),
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.delete),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.size(18.dp),
+                )
+                Spacer(Modifier.width(6.dp))
+                Text("Remove from library", color = MaterialTheme.colorScheme.error)
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
 fun ReaderScreen(bookId: String, navController: NavController, viewModel: ReaderViewModel = hiltViewModel()) {
     val book by viewModel.book(bookId).collectAsState(initial = null)
     val pages by viewModel.pages(bookId).collectAsState(initial = emptyList())
+    val online by viewModel.isOnline.collectAsState()
     var readingMode by rememberEnumPreference(ReaderReadingModeKey, ReaderReadingMode.RIGHT_TO_LEFT)
     var scaleMode by rememberEnumPreference(ReaderScaleModeKey, ReaderScaleMode.FIT_SCREEN)
     var pageBackground by rememberEnumPreference(ReaderBackgroundKey, ReaderBackground.BLACK)
     var fullscreen by rememberPreference(ReaderFullscreenKey, false)
     var keepScreenOn by rememberPreference(ReaderKeepScreenOnKey, false)
     var autoAdvance by rememberPreference(ReaderAutoAdvanceKey, false)
-    var showControls by remember(bookId) { mutableStateOf(true) }
-    var showSettings by remember { mutableStateOf(false) }
+    var showControls by rememberSaveable(bookId) { mutableStateOf(true) }
+    var showSettings by rememberSaveable { mutableStateOf(false) }
+    var showChapters by rememberSaveable { mutableStateOf(false) }
     var currentPage by remember(bookId) { mutableIntStateOf(0) }
     var pageInitialized by remember(bookId) { mutableStateOf(false) }
     var chapterActionRunning by remember(bookId) { mutableStateOf(false) }
     var downloadRunning by remember(bookId) { mutableStateOf(false) }
     var autoAdvanceArmed by remember(bookId) { mutableStateOf(false) }
     val snackbarHostState = remember(bookId) { SnackbarHostState() }
+
+    val storyId = book?.storyId
+    val storyBooksFlow = remember(storyId) {
+        if (storyId != null) viewModel.storyBooks(storyId) else flowOf(emptyList())
+    }
+    val storyChapters by storyBooksFlow.collectAsState(initial = emptyList())
+    val storedChaptersFlow = remember(storyId) {
+        if (storyId != null) viewModel.chapters(storyId) else flowOf(emptyList())
+    }
+    val storedChapters by storedChaptersFlow.collectAsState(initial = emptyList())
+    var chapterRefreshNonce by remember(bookId) { mutableIntStateOf(0) }
+    var chapterLoading by remember(bookId) { mutableStateOf(false) }
+    var chapterError by remember(bookId) { mutableStateOf<String?>(null) }
+    var chapterFetchedCount by remember(bookId) { mutableStateOf<Int?>(null) }
+    var chapterFetchedNames by remember(bookId) { mutableStateOf<List<String>>(emptyList()) }
+    var openingChapterUrl by remember(bookId) { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(bookId, storyId, chapterRefreshNonce, online) {
+        if (storyId == null || !online) return@LaunchedEffect
+        chapterLoading = true
+        chapterError = null
+        try {
+            val fetched = viewModel.refreshChapters(bookId)
+            chapterFetchedCount = fetched.size
+            chapterFetchedNames = fetched.take(3).map { it.name }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (e: Exception) {
+            chapterError = e.message?.takeIf(String::isNotBlank)
+                ?: "Couldn't refresh chapters. Check the connection and try again."
+        } finally {
+            chapterLoading = false
+        }
+    }
+    LaunchedEffect(showChapters) {
+        if (showChapters) chapterRefreshNonce++
+    }
 
     val context = LocalContext.current
     val activity = remember(context) { context.findActivity() }
@@ -281,6 +924,14 @@ fun ReaderScreen(bookId: String, navController: NavController, viewModel: Reader
         if (!pageInitialized && loadedBook != null && pages.isNotEmpty()) {
             currentPage = loadedBook.currentPage.coerceIn(0, pages.lastIndex)
             pageInitialized = true
+        }
+    }
+
+    val latestPage by rememberUpdatedState(currentPage)
+    val latestInitialized by rememberUpdatedState(pageInitialized)
+    DisposableEffect(bookId) {
+        onDispose {
+            if (latestInitialized) viewModel.updateProgress(bookId, latestPage)
         }
     }
 
@@ -364,58 +1015,18 @@ fun ReaderScreen(bookId: String, navController: NavController, viewModel: Reader
             loadNextChapter()
         }
     }
-    Scaffold(
-        containerColor = pageBackground.color,
-        snackbarHost = { SnackbarHost(snackbarHostState) },
-        topBar = {
-            if (showControls) {
-                TopAppBar(
-                    title = {
-                        Column {
-                            Text(book?.storyTitle ?: book?.title ?: "Reader", maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            val subtitle = listOfNotNull(
-                                book?.chapterName,
-                                if (pageCount > 0) "${displayedPage + 1} / $pageCount · ${readingMode.title}" else null,
-                                if (book?.downloadedAt != null) "Available offline" else null,
-                            ).joinToString(" · ")
-                            if (subtitle.isNotBlank()) {
-                                Text(subtitle, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            }
-                        }
-                    },
-                    navigationIcon = {
-                        IconButton(onClick = { navController.popBackStack() }) {
-                            Icon(painterResource(R.drawable.arrow_back), contentDescription = "Back")
-                        }
-                    },
-                    actions = {
-                        TextButton(
-                            enabled = book != null && pages.isNotEmpty() && book?.downloadedAt == null && !downloadRunning,
-                            onClick = ::saveChapterOffline,
-                        ) {
-                            Text(when {
-                                book?.downloadedAt != null -> "Offline"
-                                downloadRunning -> "Downloading…"
-                                else -> "Download"
-                            }, maxLines = 1)
-                        }
-                        TextButton(onClick = { showSettings = true }) { Text("Reader settings") }
-                    },
-                )
-            }
-        },
-    ) { padding ->
+
+    Box(Modifier.fillMaxSize().background(pageBackground.color)) {
         when {
-            book == null -> ReaderMessage("Loading reader…", Modifier.fillMaxSize().padding(padding))
-            pages.isEmpty() -> ReaderMessage("No readable pages found.", Modifier.fillMaxSize().padding(padding))
-            !pageInitialized -> ReaderMessage("Restoring reading position…", Modifier.fillMaxSize().padding(padding))
-            else -> Column(Modifier.fillMaxSize().padding(padding)) {
-                Box(
-                    Modifier
-                        .weight(1f)
-                        .fillMaxWidth()
-                        .background(pageBackground.color),
-                ) {
+            book == null -> ReaderLoadingState("Loading chapter…", Modifier.fillMaxSize())
+            pages.isEmpty() -> ReaderErrorState(
+                title = "No readable pages",
+                message = "This chapter has no pages Huni can show. Go back and try another chapter.",
+                modifier = Modifier.fillMaxSize(),
+            )
+            !pageInitialized -> ReaderLoadingState("Restoring your last page…", Modifier.fillMaxSize())
+            else -> {
+                Box(Modifier.fillMaxSize().background(pageBackground.color)) {
                     if (readingMode.isContinuous) {
                         LazyColumn(
                             state = listState,
@@ -431,6 +1042,7 @@ fun ReaderScreen(bookId: String, navController: NavController, viewModel: Reader
                                     pageNumber = index + 1,
                                     mode = readingMode,
                                     scaleMode = scaleMode,
+                                    online = online,
                                     modifier = Modifier.fillMaxWidth().background(pageBackground.color),
                                     onNext = { goToPage(index + 1) },
                                     onPrevious = { goToPage(index - 1) },
@@ -450,6 +1062,7 @@ fun ReaderScreen(bookId: String, navController: NavController, viewModel: Reader
                                 pageNumber = index + 1,
                                 mode = readingMode,
                                 scaleMode = scaleMode,
+                                online = online,
                                 modifier = Modifier.fillMaxSize().background(pageBackground.color),
                                 onNext = { goToPage(index + 1) },
                                 onPrevious = { goToPage(index - 1) },
@@ -469,6 +1082,7 @@ fun ReaderScreen(bookId: String, navController: NavController, viewModel: Reader
                                 pageNumber = index + 1,
                                 mode = readingMode,
                                 scaleMode = scaleMode,
+                                online = online,
                                 modifier = Modifier.fillMaxSize().background(pageBackground.color),
                                 onNext = { goToPage(index + 1) },
                                 onPrevious = { goToPage(index - 1) },
@@ -477,48 +1091,449 @@ fun ReaderScreen(bookId: String, navController: NavController, viewModel: Reader
                         }
                     }
                 }
-                if (showControls) {
-                    ReaderNavigationControls(
-                        currentPage = displayedPage,
-                        pageCount = pageCount,
-                        onPrevious = { goToPage(displayedPage - 1) },
-                        onNext = { goToPage(displayedPage + 1) },
-                        onSeek = ::goToPage,
-                        canLoadNextChapter = book?.storyId != null,
-                        chapterLoading = chapterActionRunning,
-                        onNextChapter = ::loadNextChapter,
+            }
+        }
+
+        val title = book?.storyTitle?.takeIf(String::isNotBlank) ?: book?.title ?: "Reader"
+        val subtitle = buildString {
+            book?.chapterName?.takeIf(String::isNotBlank)?.let { append(it) }
+            if (pageCount > 0) {
+                if (isNotEmpty()) append(" · ")
+                append("Page ${displayedPage + 1} / $pageCount")
+            }
+        }
+
+        AnimatedVisibility(
+            visible = showControls && book != null && pages.isNotEmpty() && pageInitialized,
+            enter = fadeIn(),
+            exit = fadeOut(),
+            modifier = Modifier.align(Alignment.TopCenter),
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .statusBarsPadding()
+                    .padding(horizontal = 10.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                ReaderRoundButton(
+                    iconRes = R.drawable.arrow_back,
+                    contentDescription = "Back",
+                    onClick = { navController.popBackStack() },
+                )
+                Surface(
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 48.dp)
+                        .clickable { showChapters = true },
+                    shape = RoundedCornerShape(26.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    shadowElevation = 6.dp,
+                ) {
+                    Column(
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center,
+                    ) {
+                        Text(
+                            title,
+                            style = MaterialTheme.typography.labelLarge,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            textAlign = TextAlign.Center,
+                        )
+                        if (subtitle.isNotBlank()) {
+                            Text(
+                                subtitle,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                textAlign = TextAlign.Center,
+                            )
+                        }
+                    }
+                }
+                ReaderRoundButton(
+                    iconRes = R.drawable.more_vert,
+                    contentDescription = "Reader settings",
+                    onClick = { showSettings = true },
+                )
+            }
+        }
+
+        AnimatedVisibility(
+            visible = showControls && book != null && pages.isNotEmpty() && pageInitialized,
+            enter = fadeIn(),
+            exit = fadeOut(),
+            modifier = Modifier.align(Alignment.BottomCenter),
+        ) {
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .padding(horizontal = 10.dp, vertical = 12.dp),
+                shape = RoundedCornerShape(32.dp),
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                shadowElevation = 8.dp,
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    val hasPrevious = displayedPage > 0
+                    ReaderRoundButton(
+                        iconRes = R.drawable.skip_previous,
+                        contentDescription = "Previous page",
+                        onClick = { goToPage(displayedPage - 1) },
+                        enabled = hasPrevious,
+                        containerColor = Color.Transparent,
+                        border = null,
+                        shadowElevation = 0.dp,
                     )
+                    if (pageCount > 1) {
+                        var sliderPosition by remember(displayedPage, pageCount) {
+                            mutableFloatStateOf(displayedPage.toFloat())
+                        }
+                        Slider(
+                            value = sliderPosition,
+                            onValueChange = { sliderPosition = it },
+                            onValueChangeFinished = { goToPage(sliderPosition.roundToInt()) },
+                            valueRange = 0f..(pageCount - 1).toFloat(),
+                            modifier = Modifier.weight(1f).padding(horizontal = 4.dp),
+                            colors = SliderDefaults.colors(
+                                thumbColor = MaterialTheme.colorScheme.primary,
+                                activeTrackColor = MaterialTheme.colorScheme.primary,
+                                inactiveTrackColor = MaterialTheme.colorScheme.surfaceVariant,
+                            ),
+                        )
+                    } else {
+                        Spacer(Modifier.weight(1f))
+                    }
+                    val atLastPage = displayedPage >= pageCount - 1
+                    val canNextChapter = atLastPage && book?.storyId != null
+                    ReaderRoundButton(
+                        iconRes = R.drawable.skip_next,
+                        contentDescription = if (atLastPage) "Next chapter" else "Next page",
+                        onClick = {
+                            if (!atLastPage) goToPage(displayedPage + 1) else loadNextChapter()
+                        },
+                        enabled = !atLastPage || (canNextChapter && !chapterActionRunning),
+                        loading = atLastPage && canNextChapter && chapterActionRunning,
+                        containerColor = Color.Transparent,
+                        border = null,
+                        shadowElevation = 0.dp,
+                    )
+                }
+            }
+        }
+
+        SnackbarHost(
+            hostState = snackbarHostState,
+            modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 84.dp, start = 12.dp, end = 12.dp),
+        )
+    }
+
+    if (showChapters) {
+        val rows = buildChapterRows(
+            stored = storedChapters,
+            localBooks = if (storyChapters.isNotEmpty()) storyChapters else listOfNotNull(book),
+            currentBook = book,
+        )
+        val sheetCoroutineScope = rememberCoroutineScope()
+        val sheetSnackbarHost = snackbarHostState
+        ModalBottomSheet(
+            onDismissRequest = { showChapters = false },
+            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+            containerColor = MaterialTheme.colorScheme.surface,
+            dragHandle = { BottomSheetDefaults.DragHandle() },
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .padding(start = 20.dp, end = 20.dp, bottom = 22.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    book?.storyTitle ?: book?.title ?: "Chapters",
+                    style = MaterialTheme.typography.headlineSmall,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    when {
+                        rows.isNotEmpty() -> "${rows.size} ${if (rows.size == 1) "chapter" else "chapters"}"
+                        chapterLoading -> "Loading chapters…"
+                        else -> "Chapters"
+                    },
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                if (!online) ReaderOfflineBanner(offline = true, modifier = Modifier.fillMaxWidth())
+                if (chapterLoading) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                        Text("Updating chapters…", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+                chapterError?.let { message ->
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(16.dp),
+                        color = MaterialTheme.colorScheme.errorContainer,
+                        contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text("Couldn't refresh chapters", style = MaterialTheme.typography.titleSmall)
+                                Text(message, style = MaterialTheme.typography.bodySmall, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                            }
+                            if (online && storyId != null) {
+                                TextButton(onClick = { chapterRefreshNonce++ }) { Text("Retry") }
+                            }
+                        }
+                    }
+                }
+                chapterFetchedCount?.takeIf { it == 1 }?.let {
+                    Text(
+                        "Source returned 1 chapter: ${chapterFetchedNames.joinToString()}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                LazyColumn(
+                    modifier = Modifier.fillMaxWidth().heightIn(max = 420.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    itemsIndexed(rows, key = { index, row -> row.url ?: "local-$index" }) { _, chapter ->
+                        val selected = chapter.isCurrent
+                        val saved = chapter.book
+                        Surface(
+                            modifier = Modifier.fillMaxWidth().clickable {
+                                if (selected || openingChapterUrl != null) return@clickable
+                                if (saved != null) {
+                                    showChapters = false
+                                    sheetCoroutineScope.launch { viewModel.touchLastRead(saved.id) }
+                                    navController.navigate("reader/${saved.id}") { launchSingleTop = true }
+                                } else if (chapter.url != null) {
+                                    openingChapterUrl = chapter.url
+                                    sheetCoroutineScope.launch {
+                                        try {
+                                            val opened = viewModel.openChapter(bookId, chapter.url)
+                                            if (opened != null) {
+                                                showChapters = false
+                                                navController.navigate("reader/$opened") { launchSingleTop = true }
+                                            } else {
+                                                sheetSnackbarHost.showSnackbar("This chapter is no longer in the source's chapter list.")
+                                            }
+                                        } catch (e: Exception) {
+                                            sheetSnackbarHost.showSnackbar(
+                                                e.message?.takeIf(String::isNotBlank)
+                                                    ?: "Couldn't open this chapter. Check the connection and try again.",
+                                            )
+                                        } finally {
+                                            openingChapterUrl = null
+                                        }
+                                    }
+                                }
+                            },
+                            shape = RoundedCornerShape(16.dp),
+                            color = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                Column(Modifier.weight(1f)) {
+                                    Text(
+                                        chapter.name,
+                                        style = MaterialTheme.typography.titleSmall,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis,
+                                        color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
+                                    )
+                                    Text(
+                                        buildString {
+                                            saved?.let { append("Page ${it.currentPage + 1}") }
+                                            if (saved?.downloadedAt != null) {
+                                                if (isNotEmpty()) append(" · ")
+                                                append("Available offline")
+                                            }
+                                            if (selected) {
+                                                if (isNotEmpty()) append(" · ")
+                                                append("Reading now")
+                                            }
+                                        }.ifBlank { if (chapter.url != null) "Not opened yet" else "" },
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f) else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                                when {
+                                    openingChapterUrl != null && openingChapterUrl == chapter.url -> CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                                    selected -> Icon(
+                                        painter = painterResource(R.drawable.check),
+                                        contentDescription = "Current chapter",
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(20.dp),
+                                    )
+                                    else -> Icon(
+                                        painter = painterResource(R.drawable.arrow_forward),
+                                        contentDescription = "Open chapter",
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.size(20.dp),
+                                    )
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }
     }
 
     if (showSettings) {
-        ReaderSettingsDialog(
-            readingMode = readingMode,
-            onReadingModeChange = { readingMode = it },
-            scaleMode = scaleMode,
-            onScaleModeChange = { scaleMode = it },
-            background = pageBackground,
-            onBackgroundChange = { pageBackground = it },
-            fullscreen = fullscreen,
-            onFullscreenChange = { fullscreen = it },
-            keepScreenOn = keepScreenOn,
-            onKeepScreenOnChange = { keepScreenOn = it },
-            autoAdvance = autoAdvance,
-            onAutoAdvanceChange = { autoAdvance = it },
-            onDismiss = { showSettings = false },
-        )
+        ModalBottomSheet(
+            onDismissRequest = { showSettings = false },
+            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+            containerColor = MaterialTheme.colorScheme.surface,
+            dragHandle = { BottomSheetDefaults.DragHandle() },
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .verticalScroll(rememberScrollState())
+                    .padding(start = 20.dp, end = 20.dp, bottom = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Text("Reader settings", style = MaterialTheme.typography.headlineSmall)
+                ReaderSheetSection("Reading mode")
+                ReaderReadingMode.entries.forEach { mode ->
+                    ReaderChoiceRow(mode.title, readingMode == mode) { readingMode = mode }
+                }
+                ReaderSheetSection("Image scaling")
+                ReaderScaleMode.entries.forEach { scale ->
+                    ReaderChoiceRow(scale.title, scaleMode == scale) { scaleMode = scale }
+                }
+                ReaderSheetSection("Page background")
+                ReaderBackground.entries.forEach { color ->
+                    ReaderChoiceRow(color.title, pageBackground == color) { pageBackground = color }
+                }
+                ReaderSheetSection("Options")
+                ReaderSwitchRow("Automatically open the next chapter", autoAdvance, { autoAdvance = it })
+                ReaderSwitchRow("Fullscreen (hide system bars)", fullscreen, { fullscreen = it })
+                ReaderSwitchRow("Keep screen awake", keepScreenOn, { keepScreenOn = it })
+                ReaderSheetSection("Offline")
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text("This chapter", style = MaterialTheme.typography.titleSmall)
+                            Text(
+                                when {
+                                    book?.downloadedAt != null -> "Available offline"
+                                    downloadRunning -> "Downloading…"
+                                    else -> "Save it to read without a connection."
+                                },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Button(
+                            enabled = book != null && pages.isNotEmpty() && book?.downloadedAt == null && !downloadRunning,
+                            onClick = ::saveChapterOffline,
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                        ) {
+                            Text(
+                                when {
+                                    book?.downloadedAt != null -> "Saved"
+                                    downloadRunning -> "Saving…"
+                                    else -> "Save offline"
+                                },
+                                maxLines = 1,
+                            )
+                        }
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                TextButton(onClick = { showSettings = false }, modifier = Modifier.align(Alignment.End)) {
+                    Text("Done")
+                }
+            }
+        }
     }
 }
 
 @Composable
+private fun ReaderRoundButton(
+    iconRes: Int,
+    contentDescription: String,
+    onClick: () -> Unit,
+    enabled: Boolean = true,
+    loading: Boolean = false,
+    containerColor: Color? = null,
+    border: BorderStroke? = null,
+    shadowElevation: androidx.compose.ui.unit.Dp = 6.dp,
+) {
+    Surface(
+        shape = CircleShape,
+        color = containerColor ?: MaterialTheme.colorScheme.surface,
+        border = border ?: BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        shadowElevation = shadowElevation,
+    ) {
+        IconButton(
+            onClick = onClick,
+            enabled = enabled,
+            modifier = Modifier.size(48.dp),
+        ) {
+            if (loading) {
+                CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+            } else {
+                Icon(
+                    painter = painterResource(iconRes),
+                    contentDescription = contentDescription,
+                    modifier = Modifier.size(22.dp),
+                    tint = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.32f),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ReaderSheetSection(title: String) {
+    Text(
+        title.uppercase(),
+        style = MaterialTheme.typography.labelSmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(top = 14.dp, bottom = 2.dp),
+    )
+}
+
+@Composable
 private fun ReaderPageImage(
-    page: com.metrolist.music.reader.db.ReaderPageEntity,
+    page: ReaderPageEntity,
     referer: String?,
     pageNumber: Int,
     mode: ReaderReadingMode,
     scaleMode: ReaderScaleMode,
+    online: Boolean,
     modifier: Modifier,
     onNext: () -> Unit,
     onPrevious: () -> Unit,
@@ -528,7 +1543,8 @@ private fun ReaderPageImage(
     val currentOnNext by rememberUpdatedState(onNext)
     val currentOnPrevious by rememberUpdatedState(onPrevious)
     val currentOnToggle by rememberUpdatedState(onToggleControls)
-    val request = remember(page.filePath, referer) {
+    var retryCount by remember(page.filePath) { mutableIntStateOf(0) }
+    val request = remember(page.filePath, referer, retryCount) {
         ImageRequest.Builder(context)
             .data(page.filePath)
             .apply {
@@ -538,8 +1554,10 @@ private fun ReaderPageImage(
             }
             .build()
     }
-    val pageImagePainter = rememberAsyncImagePainter(model = request)
-    val pageImageState by pageImagePainter.state.collectAsState()
+    var imageState by remember(page.filePath, retryCount) {
+        mutableStateOf<AsyncImagePainter.State>(AsyncImagePainter.State.Empty)
+    }
+    val isRemote = page.filePath.startsWith("http://") || page.filePath.startsWith("https://")
     Box(modifier.pointerInput(mode) {
         detectTapGestures { tap ->
             if (mode.isContinuous) {
@@ -561,116 +1579,55 @@ private fun ReaderPageImage(
             }
         }
     }) {
-        Image(
-            painter = pageImagePainter,
+        AsyncImage(
+            model = request,
             contentDescription = "Page $pageNumber",
-            contentScale = if (mode.isContinuous) androidx.compose.ui.layout.ContentScale.FillWidth else scaleMode.contentScale(),
+            contentScale = if (mode.isContinuous) ContentScale.FillWidth else scaleMode.contentScale(),
+            onState = { imageState = it },
             modifier = Modifier.fillMaxSize(),
         )
-        if (pageImageState is AsyncImagePainter.State.Error) {
-            Text(
-                "Couldn't load this page. Check the connection or source image URL.",
-                Modifier.align(Alignment.Center).padding(20.dp),
-                color = MaterialTheme.colorScheme.error,
-                style = MaterialTheme.typography.bodyMedium,
-            )
-        }
-    }
-}
-
-@Composable
-private fun ReaderNavigationControls(
-    currentPage: Int,
-    pageCount: Int,
-    onPrevious: () -> Unit,
-    onNext: () -> Unit,
-    onSeek: (Int) -> Unit,
-    canLoadNextChapter: Boolean,
-    chapterLoading: Boolean,
-    onNextChapter: () -> Unit,
-) {
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surface)
-            .padding(horizontal = 12.dp, vertical = 4.dp),
-    ) {
-        Row(
-            Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            TextButton(enabled = currentPage > 0, onClick = onPrevious) { Text("Previous") }
-            Text("${currentPage + 1} / $pageCount", style = MaterialTheme.typography.labelLarge)
-            TextButton(enabled = currentPage < pageCount - 1, onClick = onNext) { Text("Next") }
-        }
-        if (pageCount > 1) {
-            var sliderPosition by remember(currentPage, pageCount) { mutableFloatStateOf(currentPage.toFloat()) }
-            Slider(
-                value = sliderPosition,
-                onValueChange = { sliderPosition = it },
-                onValueChangeFinished = { onSeek(sliderPosition.roundToInt()) },
-                valueRange = 0f..(pageCount - 1).toFloat(),
-            )
-        }
-        if (currentPage == pageCount - 1 && canLoadNextChapter) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                TextButton(enabled = !chapterLoading, onClick = onNextChapter) {
-                    Text(if (chapterLoading) "Loading chapter…" else "Next chapter")
+        when (imageState) {
+            is AsyncImagePainter.State.Loading, is AsyncImagePainter.State.Empty -> {
+                CircularProgressIndicator(
+                    modifier = Modifier.align(Alignment.Center).size(32.dp),
+                    strokeWidth = 3.dp,
+                )
+            }
+            is AsyncImagePainter.State.Error -> {
+                Surface(
+                    modifier = Modifier.align(Alignment.Center).padding(20.dp),
+                    shape = RoundedCornerShape(20.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    contentColor = MaterialTheme.colorScheme.onSurface,
+                    shadowElevation = 6.dp,
+                ) {
+                    Column(
+                        modifier = Modifier.padding(18.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.warning),
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(28.dp),
+                        )
+                        Text(
+                            if (!online && isRemote) "You're offline and this page isn't saved offline." else "Couldn't load this page.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            textAlign = TextAlign.Center,
+                        )
+                        Button(onClick = { retryCount += 1 }) {
+                            Icon(painterResource(R.drawable.refresh), contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text("Retry")
+                        }
+                    }
                 }
             }
+            else -> Unit
         }
     }
-}
-
-@Composable
-private fun ReaderSettingsDialog(
-    readingMode: ReaderReadingMode,
-    onReadingModeChange: (ReaderReadingMode) -> Unit,
-    scaleMode: ReaderScaleMode,
-    onScaleModeChange: (ReaderScaleMode) -> Unit,
-    background: ReaderBackground,
-    onBackgroundChange: (ReaderBackground) -> Unit,
-    fullscreen: Boolean,
-    onFullscreenChange: (Boolean) -> Unit,
-    keepScreenOn: Boolean,
-    onKeepScreenOnChange: (Boolean) -> Unit,
-    autoAdvance: Boolean,
-    onAutoAdvanceChange: (Boolean) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Reader settings") },
-        text = {
-            Column(
-                Modifier
-                    .heightIn(max = 560.dp)
-                    .verticalScroll(rememberScrollState()),
-            ) {
-                Text("Reading mode", style = MaterialTheme.typography.titleSmall)
-                ReaderReadingMode.entries.forEach { mode ->
-                    ReaderChoiceRow(mode.title, readingMode == mode) { onReadingModeChange(mode) }
-                }
-                Spacer(Modifier.height(8.dp))
-                Text("Image scaling", style = MaterialTheme.typography.titleSmall)
-                ReaderScaleMode.entries.forEach { scale ->
-                    ReaderChoiceRow(scale.title, scaleMode == scale) { onScaleModeChange(scale) }
-                }
-                Spacer(Modifier.height(8.dp))
-                Text("Page background", style = MaterialTheme.typography.titleSmall)
-                ReaderBackground.entries.forEach { color ->
-                    ReaderChoiceRow(color.title, background == color) { onBackgroundChange(color) }
-                }
-                Spacer(Modifier.height(8.dp))
-                ReaderSwitchRow("Automatically open the next chapter", autoAdvance, onAutoAdvanceChange)
-                Spacer(Modifier.height(8.dp))
-                ReaderSwitchRow("Fullscreen (hide system bars)", fullscreen, onFullscreenChange)
-                ReaderSwitchRow("Keep screen awake", keepScreenOn, onKeepScreenOnChange)
-            }
-        },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Done") } },
-    )
 }
 
 @Composable
@@ -680,11 +1637,12 @@ private fun ReaderChoiceRow(
     onSelect: () -> Unit,
 ) {
     Row(
-        Modifier.fillMaxWidth().clickable(onClick = onSelect).padding(vertical = 2.dp),
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onSelect).padding(vertical = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         RadioButton(selected = selected, onClick = onSelect)
-        Text(title, style = MaterialTheme.typography.bodyMedium)
+        Text(title, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
     }
 }
 
@@ -695,19 +1653,12 @@ private fun ReaderSwitchRow(
     onCheckedChange: (Boolean) -> Unit,
 ) {
     Row(
-        Modifier.fillMaxWidth().padding(vertical = 4.dp),
+        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(title, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
         Switch(checked = checked, onCheckedChange = onCheckedChange)
-    }
-}
-
-@Composable
-private fun ReaderMessage(message: String, modifier: Modifier = Modifier) {
-    Box(modifier, contentAlignment = Alignment.Center) {
-        Text(message)
     }
 }
 
@@ -717,116 +1668,3 @@ private tailrec fun Context.findActivity(): Activity? =
         is ContextWrapper -> baseContext.findActivity()
         else -> null
     }
-
-
-private data class ReaderStory(
-    val id: String,
-    val title: String,
-    val resumeBook: com.metrolist.music.reader.db.ReaderBookEntity,
-    val chapters: List<com.metrolist.music.reader.db.ReaderBookEntity>,
-    val coverUrl: String?,
-    val lastReadAt: Long,
-)
-
-@Composable
-private fun ReaderStoryCard(
-    story: ReaderStory,
-    bigType: Boolean,
-    onResume: () -> Unit,
-    onOpenChapters: () -> Unit,
-    onDelete: () -> Unit,
-) {
-    val context = LocalContext.current
-    val coverRequest = remember(story.coverUrl, story.resumeBook.referer) {
-        ImageRequest.Builder(context).data(story.coverUrl).apply {
-            val referer = story.resumeBook.referer
-            if (!referer.isNullOrBlank() && story.coverUrl?.startsWith("http") == true) {
-                httpHeaders(NetworkHeaders.Builder().set("Referer", referer).build())
-            }
-        }.build()
-    }
-    Card(
-        Modifier.fillMaxWidth()
-            .then(if (!bigType) Modifier.fillMaxHeight() else Modifier)
-            .clickable(onClick = onOpenChapters),
-    ) {
-        if (bigType) {
-            Row(Modifier.fillMaxWidth().padding(14.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                ReaderStoryCover(coverRequest, Modifier.size(width = 92.dp, height = 128.dp), story.title)
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                    Text(story.title, style = MaterialTheme.typography.headlineSmall, maxLines = 3, overflow = TextOverflow.Ellipsis)
-                    Text(
-                        story.resumeBook.chapterName ?: story.resumeBook.sourceName,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(
-                        "${story.chapters.size} chapter${if (story.chapters.size == 1) "" else "s"} · resume at page ${story.resumeBook.currentPage + 1}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    if (story.resumeBook.downloadedAt != null) {
-                        Text("Available offline", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
-                    }
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Button(onClick = onResume, modifier = Modifier.weight(1f)) { Text("Resume") }
-                        IconButton(onClick = onDelete) {
-                            Icon(painterResource(R.drawable.delete), contentDescription = "Remove story")
-                        }
-                    }
-                }
-            }
-        } else {
-            Column(Modifier.fillMaxWidth()) {
-                ReaderStoryCover(coverRequest, Modifier.fillMaxWidth().height(132.dp), story.title)
-                Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(story.title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    Text(
-                        story.resumeBook.chapterName ?: story.resumeBook.sourceName,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(
-                        "Page ${story.resumeBook.currentPage + 1} · ${story.chapters.size} chapter${if (story.chapters.size == 1) "" else "s"}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    if (story.resumeBook.downloadedAt != null) {
-                        Text("Available offline", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
-                    }
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Button(onClick = onResume, modifier = Modifier.weight(1f)) { Text("Resume") }
-                        IconButton(onClick = onDelete) {
-                            Icon(painterResource(R.drawable.delete), contentDescription = "Remove story")
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun ReaderStoryCover(request: ImageRequest, modifier: Modifier, title: String) {
-    if (request.data == null) {
-        Box(modifier.background(MaterialTheme.colorScheme.surfaceVariant), contentAlignment = Alignment.Center) {
-            Icon(
-                painterResource(R.drawable.library_music_outlined),
-                contentDescription = "$title cover",
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(36.dp),
-            )
-        }
-    } else {
-        AsyncImage(
-            model = request,
-            contentDescription = "$title cover",
-            contentScale = androidx.compose.ui.layout.ContentScale.Crop,
-            modifier = modifier,
-        )
-    }
-}

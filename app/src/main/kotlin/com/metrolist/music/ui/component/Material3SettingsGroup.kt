@@ -44,7 +44,8 @@ import androidx.compose.ui.unit.dp
 fun Material3SettingsGroup(
     title: String? = null,
     items: List<Material3SettingsItem>,
-    useLowContrast: Boolean = false
+    useLowContrast: Boolean = false,
+    compact: Boolean = false
 ) {
     Column(
         modifier = Modifier
@@ -61,14 +62,16 @@ fun Material3SettingsGroup(
         // Settings items
         Column(
             modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            verticalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 8.dp)
         ) {
             items.forEachIndexed { index, item ->
+                val radius = if (compact) 12.dp else 22.dp
+                val mid = if (compact) 10.dp else 16.dp
                 val shape = when {
-                    items.size == 1 -> RoundedCornerShape(22.dp)
-                    index == 0 -> RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp, bottomStart = 16.dp, bottomEnd = 16.dp)
-                    index == items.size - 1 -> RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp, bottomStart = 22.dp, bottomEnd = 22.dp)
-                    else -> RoundedCornerShape(16.dp)
+                    items.size == 1 -> RoundedCornerShape(radius)
+                    index == 0 -> RoundedCornerShape(topStart = radius, topEnd = radius, bottomStart = mid, bottomEnd = mid)
+                    index == items.size - 1 -> RoundedCornerShape(topStart = mid, topEnd = mid, bottomStart = radius, bottomEnd = radius)
+                    else -> RoundedCornerShape(mid)
                 }
 
                 Card(
@@ -81,7 +84,7 @@ fun Material3SettingsGroup(
                     ),
                     elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
                 ) {
-                    Material3SettingsItemRow(item = item)
+                    Material3SettingsItemRow(item = item, compact = compact)
                 }
             }
         }
@@ -93,28 +96,34 @@ fun Material3SettingsGroup(
  */
 @Composable
 private fun Material3SettingsItemRow(
-    item: Material3SettingsItem
+    item: Material3SettingsItem,
+    compact: Boolean = false
 ) {
+    val iconBox = if (compact) 30.dp else 42.dp
+    val iconSize = if (compact) 18.dp else 24.dp
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 64.dp)
+            .heightIn(min = if (compact) 42.dp else 64.dp)
             .clickable(
                 enabled = item.enabled && item.onClick != null,
                 onClick = { item.onClick?.invoke() }
             )
-            .padding(horizontal = 20.dp, vertical = 12.dp),
+            .padding(
+                horizontal = if (compact) 12.dp else 20.dp,
+                vertical = if (compact) 6.dp else 12.dp,
+            ),
         verticalAlignment = Alignment.CenterVertically
     ) {
         // Custom leading content or Icon with background
         if (item.leadingContent != null) {
             item.leadingContent.invoke()
-            Spacer(modifier = Modifier.width(16.dp))
+            Spacer(modifier = Modifier.width(if (compact) 10.dp else 16.dp))
         } else if (item.icon != null) {
             Box(
                 modifier = Modifier
-                    .size(42.dp)
-                    .clip(RoundedCornerShape(16.dp))
+                    .size(iconBox)
+                    .clip(RoundedCornerShape(if (compact) 10.dp else 16.dp))
                     .background(MaterialTheme.colorScheme.surfaceContainerHighest),
                 contentAlignment = Alignment.Center
             ) {
@@ -130,7 +139,7 @@ private fun Material3SettingsItemRow(
                             painter = item.icon,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                            modifier = Modifier.size(24.dp)
+                            modifier = Modifier.size(iconSize)
                         )
                     }
                 } else {
@@ -138,12 +147,12 @@ private fun Material3SettingsItemRow(
                         painter = item.icon,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.size(24.dp)
+                        modifier = Modifier.size(iconSize)
                     )
                 }
             }
 
-            Spacer(modifier = Modifier.width(16.dp))
+            Spacer(modifier = Modifier.width(if (compact) 10.dp else 16.dp))
         }
 
         // Title and description
@@ -152,7 +161,8 @@ private fun Material3SettingsItemRow(
         ) {
             // Title content
             ProvideTextStyle(
-                MaterialTheme.typography.titleMedium.copy(color = MaterialTheme.colorScheme.onSurface)
+                (if (compact) MaterialTheme.typography.bodyLarge else MaterialTheme.typography.titleMedium)
+                    .copy(color = MaterialTheme.colorScheme.onSurface)
             ) {
                 item.title()
             }

@@ -24,6 +24,17 @@ class NavigationConfigTest {
         assertEquals(tabs, NavigationConfig.toggle(tabs, NavigationTab.HOME, false))
         assertTrue(NavigationConfig.toggle(tabs, NavigationTab.LIBRARY, true).contains(NavigationTab.LIBRARY))
     }
+    @Test fun migrationTurnsReaderOnOnceAndKeepsOtherHiddenTabs() {
+        assertEquals(null, NavigationConfig.migratedValue(null))
+        assertEquals("SEARCH", NavigationConfig.migratedValue("READER,SEARCH"))
+        assertEquals("", NavigationConfig.migratedValue("READER"))
+        assertEquals(null, NavigationConfig.migratedValue("SEARCH"))
+    }
+
+    @Test fun allTabsShowByDefault() {
+        assertEquals(NavigationConfig.orderedTabs.toSet(), NavigationConfig.parse(NavigationConfig.defaultValue))
+    }
+
     @Test fun secondaryRoutesAreNeverRedirected() {
         val visibleTabs = setOf(NavigationTab.HOME, NavigationTab.LIBRARY)
         assertTrue(!NavigationConfig.shouldRedirectHiddenTopLevelRoute("settings", visibleTabs))

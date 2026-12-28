@@ -54,6 +54,7 @@ enum class DensityScale(
 val DefaultOpenTabKey = stringPreferencesKey("defaultOpenTab")
 val SlimNavBarKey = booleanPreferencesKey("slimNavBar")
 val NavigationTabsKey = stringPreferencesKey("nav_hidden_tabs")
+val NavigationTabsMigratedKey = booleanPreferencesKey("nav_tabs_reader_migration_done")
 val GlassNavigationKey = booleanPreferencesKey("glassNavigation")
 val NavBarStyleKey = stringPreferencesKey("navBarStyle")
 val NavCollapseOnScrollKey = booleanPreferencesKey("navCollapseOnScroll")
@@ -212,6 +213,7 @@ val ReaderLibraryLayoutKey = stringPreferencesKey("readerLibraryLayout")
 val ReaderAutoAdvanceKey = booleanPreferencesKey("readerAutoAdvance")
 val ReaderFullscreenKey = booleanPreferencesKey("readerFullscreen")
 val ReaderKeepScreenOnKey = booleanPreferencesKey("readerKeepScreenOn")
+val ReaderMyListKey = stringPreferencesKey("readerMyList")
 
 // Listen Together
 val ListenTogetherServerUrlKey = stringPreferencesKey("listenTogetherServerUrl")

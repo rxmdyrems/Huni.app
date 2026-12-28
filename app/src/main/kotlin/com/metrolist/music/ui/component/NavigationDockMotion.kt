@@ -24,6 +24,6 @@ fun navigationDockMetrics(
         heightDp = expandedHeight + (collapsedHeight - expandedHeight) * progress,
         horizontalPaddingDp = 16f + 12f * progress,
         labelAlpha = 1f - progress,
-        menuSizeDp = 64f - 10f * progress,
+        menuSizeDp = 56f - 8f * progress,
     )
 }

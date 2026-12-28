@@ -1,6 +1,26 @@
 # Huni Changelog
 > Every notable change to Huni, newest first. New release-text emoji prefixes follow CONTRIBUTING.md.
 
+## v0.9.36 (2026-12-28)
+Reader redesign with a new home, browsing pages, reading controls and updated navigation styles.
+
+### ✨ New Features
+- ✨ Reader home now has a large Continue reading card with cover, chapter, progress and Resume. The cover grid shows progress badges, one layout toggle replaces Blocks and Big type, and Import files and Sources are compact. The empty state shows Huni with large Import files and Browse sources buttons.
+- ✨ Source browsing now has a Source page with logo, tags, search, filter, Popular and Latest rows with See all. Search opens a top field with Back and clear and a 3-column cover grid. Titles open a Details page with a cover that fades into the background, title, genres, Continue or Start, source selector with Wrong title?, My List, Share, Web, Overview and Chapters.
+- ✨ The reading screen now uses round Back and menu buttons, a center title and page pill, and a bottom bar with Previous, a page slider and Next. Chapter and settings open in rounded sheets. Tap the page to hide or show the controls, and the last page is remembered.
+- ✨ Appearance now offers Dock and Liquid Glass navigation styles with a live preview and Reset. Home, Search, Library, Reader and the menu button stay in the dock.
+### 🎨 UI & Design
+- 🎨 Reader pages, source pages and sheets use Huni colors, the Fredoka font and the Huni buddy.
+- 🎨 Covers load lazily and stay in the image cache. Loading, offline and error states show clear messages and a Retry button where useful.
+- 🎨 Reader home leaves room for the mini-player and navigation bar so they never cover the last row.
+### 🐛 Bug Fixes
+- 🐛 Status bar icons now turn light on dark Reader pages and dark on a white Reader page.
+- 🐛 Existing imports and saved reading progress are kept. A chapter that is already in the library opens at its saved page.
+- 🐛 Classic navigation values move to Dock, and Reset shows all four tabs again.
+### 🛠 Internal Changes
+- 🛠 Added the existing Mihon Latest updates call. No new source system or backend was added.
+- 🛠 Bumped `versionName` to `0.9.36` and `versionCode` to `62`.
+
 ## v0.9.35 (2026-12-28)
 Small fixes and improvements.
 

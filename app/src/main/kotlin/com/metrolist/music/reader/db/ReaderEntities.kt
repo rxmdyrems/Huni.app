@@ -24,6 +24,16 @@ data class ReaderBookEntity(
     val downloadedAt: Long? = null,
 )
 
+@Entity(tableName = "reader_chapters", primaryKeys = ["storyId", "chapterUrl"])
+data class ReaderChapterEntity(
+    val storyId: String,
+    val chapterUrl: String,
+    val name: String,
+    @ColumnInfo(defaultValue = "-1") val chapterNumber: Float = -1f,
+    val scanlator: String? = null,
+    @ColumnInfo(defaultValue = "0") val sourceOrder: Int = 0,
+)
+
 @Entity(tableName = "reader_pages", primaryKeys = ["bookId", "pageIndex"])
 data class ReaderPageEntity(
     val bookId: String,

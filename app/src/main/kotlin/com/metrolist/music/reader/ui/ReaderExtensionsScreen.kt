@@ -1,9 +1,12 @@
 package com.metrolist.music.reader.ui
 
+import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,10 +17,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -25,6 +28,8 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -46,21 +51,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import coil3.compose.AsyncImage
-import coil3.network.NetworkHeaders
-import coil3.network.httpHeaders
 import coil3.request.ImageRequest
+import com.metrolist.music.R
 import com.metrolist.music.data.model.ExtensionMeta
 import com.metrolist.music.data.model.ExtensionSourceMeta
-import com.metrolist.music.constants.LanguageCodeToName
 import eu.kanade.tachiyomi.source.model.SChapter
-import eu.kanade.tachiyomi.source.model.SManga
 import kotlinx.coroutines.launch
 
 @Composable
@@ -71,6 +73,7 @@ fun ReaderExtensionsScreen(
     readerViewModel: ReaderViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var selectedTab by rememberSaveable { mutableStateOf(0) }
     var repoDialog by remember { mutableStateOf(false) }
@@ -86,100 +89,134 @@ fun ReaderExtensionsScreen(
         }
     }
 
-    val topTitle = when {
-        state.selectedSourceId != null -> state.selectedSourceName ?: "Source browser"
-        state.selectedPackage != null -> state.installed.firstOrNull { it.pkg == state.selectedPackage }?.name ?: "Extension sources"
-        else -> "Extensions"
+    val backAction: () -> Unit = when {
+        state.matchSource != null -> viewModel::dismissMatch
+        state.selectedManga != null -> viewModel::backToResults
+        state.selectedSourceId != null && (state.showAll || state.listKind == ReaderSourceListKind.SEARCH) -> viewModel::backToSourceHome
+        state.selectedSourceId != null -> viewModel::backToSources
+        state.selectedPackage != null -> {
+            if (extensionId != null) {
+                { navController.navigateUp() }
+            } else {
+                viewModel::backToExtensions
+            }
+        }
+        else -> { { navController.navigateUp() } }
+    }
+    BackHandler(enabled = true) { backAction() }
+
+    fun openChapter(chapter: SChapter) {
+        if (openingChapter) return
+        val manga = state.details ?: state.selectedManga ?: return
+        val sourcePackage = state.selectedPackage ?: return
+        val sourceId = state.selectedSourceId ?: return
+        val sourceName = state.selectedSourceName ?: "Mihon source"
+        val referer = state.sourceReferer
+        val storyId = readerStoryId(sourcePackage, sourceId, manga.url)
+        openingChapter = true
+        scope.launch {
+            try {
+                // Keep a chapter that is already in the library, with its saved page.
+                val existing = readerViewModel.existingChapter(storyId, chapter.url)
+                if (existing != null) {
+                    readerViewModel.touchLastRead(existing.id)
+                    navController.navigate("reader/${existing.id}")
+                    return@launch
+                }
+                val pageUrls = viewModel.pages(chapter)
+                val bookId = readerViewModel.importRemoteChapter(
+                    title = "${manga.title} — ${chapter.name}",
+                    sourceName = sourceName,
+                    pageUrls = pageUrls,
+                    referer = referer,
+                    storyId = storyId,
+                    storyTitle = manga.title,
+                    chapterUrl = chapter.url,
+                    chapterName = chapter.name,
+                    mangaUrl = manga.url,
+                    sourcePackage = sourcePackage,
+                    sourceId = sourceId,
+                    coverUrl = manga.thumbnail_url?.takeIf(String::isNotBlank),
+                )
+                navController.navigate("reader/$bookId")
+            } catch (error: Exception) {
+                val message = error.message?.takeIf(String::isNotBlank) ?: "Source may be broken. Try updating."
+                viewModel.showError(message)
+                Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+            } finally {
+                openingChapter = false
+            }
+        }
     }
 
-    Scaffold(topBar = {
-        TopAppBar(
-            title = { Text(topTitle, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-            navigationIcon = {
-                TextButton(onClick = {
-                    when {
-                        state.selectedManga != null -> viewModel.backToResults()
-                        state.selectedSourceId != null -> viewModel.backToSources()
-                        state.selectedPackage != null -> {
-                            if (extensionId != null) navController.navigateUp() else viewModel.backToSources()
-                        }
-                        else -> navController.navigateUp()
-                    }
-                }) { Text("Back") }
-            },
+    if (state.selectedManga != null) {
+        ReaderDetailsScreen(
+            state = state,
+            viewModel = viewModel,
+            readerViewModel = readerViewModel,
+            onBack = viewModel::backToResults,
+            onOpenBook = { bookId -> navController.navigate("reader/$bookId") },
+            onOpenChapter = { chapter -> openChapter(chapter) },
+            openingChapter = openingChapter,
         )
-    }) { padding ->
-        when {
-            state.selectedSourceId != null -> SourceBrowser(
-                state = state,
-                viewModel = viewModel,
-                modifier = Modifier.fillMaxSize().padding(padding),
-                openingChapter = openingChapter,
-                onChapter = { chapter ->
-                    val details = state.details ?: state.selectedManga
-                    val manga = details
-                    val sourcePackage = state.selectedPackage
-                    val sourceId = state.selectedSourceId
-                    val sourceName = state.selectedSourceName ?: "Mihon source"
-                    val referer = state.sourceReferer
-                    openingChapter = true
-                    scope.launch {
-                        try {
-                            val selectedManga = requireNotNull(manga) { "Manga details are unavailable. Refresh the story and try again." }
-                            val selectedPackage = requireNotNull(sourcePackage) { "Source extension is unavailable." }
-                            val selectedSourceId = requireNotNull(sourceId) { "Source selection is unavailable." }
-                            val pageUrls = viewModel.pages(chapter)
-                            val bookId = readerViewModel.importRemoteChapter(
-                                title = "${selectedManga.title} — ${chapter.name}",
-                                sourceName = sourceName,
-                                pageUrls = pageUrls,
-                                referer = referer,
-                                storyId = "$selectedPackage:$selectedSourceId:${selectedManga.url}",
-                                storyTitle = selectedManga.title,
-                                chapterUrl = chapter.url,
-                                chapterName = chapter.name,
-                                mangaUrl = selectedManga.url,
-                                sourcePackage = selectedPackage,
-                                sourceId = selectedSourceId,
-                                coverUrl = selectedManga.thumbnail_url?.takeIf(String::isNotBlank),
-                            )
-                            navController.navigate("reader/$bookId")
-                        } catch (error: Exception) {
-                            viewModel.showError(error.message ?: "Source may be broken. Try updating.")
-                        } finally {
-                            openingChapter = false
+    } else if (state.selectedSourceId != null) {
+        ReaderSourcePage(
+            state = state,
+            viewModel = viewModel,
+            onBack = viewModel::backToSources,
+            onOpenManga = viewModel::openManga,
+        )
+    } else {
+        val topTitle = when {
+            state.selectedPackage != null -> state.selectedExtensionName
+                ?: state.installed.firstOrNull { it.pkg == state.selectedPackage }?.name
+                ?: "Extension sources"
+            else -> "Sources"
+        }
+        Scaffold(
+            containerColor = MaterialTheme.colorScheme.background,
+            topBar = {
+                TopAppBar(
+                    title = { Text(topTitle, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                    navigationIcon = {
+                        IconButton(onClick = backAction) {
+                            Icon(painterResource(R.drawable.arrow_back), contentDescription = "Back")
                         }
+                    },
+                )
+            },
+        ) { padding ->
+            when {
+                state.selectedPackage != null -> SourceChooser(
+                    state.selectedPackage!!,
+                    state.sources,
+                    Modifier.fillMaxSize().padding(padding),
+                    onSource = viewModel::selectSource,
+                )
+                else -> Column(Modifier.fillMaxSize().padding(padding)) {
+                    TabRow(selectedTabIndex = selectedTab) {
+                        Tab(selected = selectedTab == 0, onClick = { selectedTab = 0 }, text = { Text("Installed") })
+                        Tab(selected = selectedTab == 1, onClick = { selectedTab = 1 }, text = { Text("Browse") })
                     }
-                },
-            )
-            state.selectedPackage != null -> SourceChooser(
-                state.selectedPackage!!,
-                state.sources,
-                Modifier.fillMaxSize().padding(padding),
-                onSource = viewModel::selectSource,
-            )
-            else -> Column(Modifier.fillMaxSize().padding(padding)) {
-                TabRow(selectedTabIndex = selectedTab) {
-                    Tab(selected = selectedTab == 0, onClick = { selectedTab = 0 }, text = { Text("Installed") })
-                    Tab(selected = selectedTab == 1, onClick = { selectedTab = 1 }, text = { Text("Browse") })
-                }
-                if (selectedTab == 0) {
-                    InstalledExtensions(
-                        state = state,
-                        onOpen = { meta -> navController.navigate("reader/extensions/${meta.pkg}") },
-                        onUninstall = { uninstallTarget = it },
-                    )
-                } else {
-                    BrowseExtensions(
-                        state = state,
-                        viewModel = viewModel,
-                        onEditRepo = { entry ->
-                            editingRepoUrl = entry?.url
-                            repoUrlDraft = entry?.url.orEmpty()
-                            repoLabelDraft = entry?.label.orEmpty()
-                            repoDialog = true
-                        },
-                    )
+                    ReaderOfflineBanner(offline = state.offline)
+                    if (selectedTab == 0) {
+                        InstalledExtensions(
+                            state = state,
+                            onOpen = { meta -> navController.navigate("reader/extensions/${meta.pkg}") },
+                            onUninstall = { uninstallTarget = it },
+                        )
+                    } else {
+                        BrowseExtensions(
+                            state = state,
+                            viewModel = viewModel,
+                            onEditRepo = { entry ->
+                                editingRepoUrl = entry?.url
+                                repoUrlDraft = entry?.url.orEmpty()
+                                repoLabelDraft = entry?.label.orEmpty()
+                                repoDialog = true
+                            },
+                        )
+                    }
                 }
             }
         }
@@ -217,6 +254,7 @@ fun ReaderExtensionsScreen(
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun InstalledExtensions(
     state: ReaderExtensionState,
@@ -226,7 +264,18 @@ private fun InstalledExtensions(
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
         ExtensionError(state.error)
         if (state.installed.isEmpty()) {
-            Text("No extensions installed yet. Browse the catalog to install one.", Modifier.padding(top = 20.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Column(
+                modifier = Modifier.fillMaxSize().padding(top = 32.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text("No extensions installed yet.", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    "Open Browse to add a repository and install a source.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 4.dp),
+                )
+            }
         } else {
             LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxSize().padding(top = 8.dp)) {
                 items(state.installed, key = { it.pkg }) { meta ->
@@ -234,13 +283,14 @@ private fun InstalledExtensions(
                         Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             ExtensionArtwork(meta)
                             Column(Modifier.weight(1f)) {
-                                Text(meta.name, style = MaterialTheme.typography.titleMedium)
-                                Text("${meta.lang} · v${meta.version} · hold to uninstall", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(meta.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text("${meta.lang} · v${meta.version} · hold to uninstall", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                             TextButton(onClick = { onOpen(meta) }) { Text("Browse") }
                         }
                     }
                 }
+                item { Spacer(Modifier.height(18.dp)) }
             }
         }
     }
@@ -256,7 +306,7 @@ private fun BrowseExtensions(
     val languages = remember(state.catalog) {
         state.catalog.flatMap { meta ->
             (meta.sources.map { it.lang } + meta.lang).filter { it.isNotBlank() && !it.equals("all", true) }
-        }.distinctBy { it.lowercase() }.sortedBy(::languageDisplayName)
+        }.distinctBy { it.lowercase() }.sortedBy(::readerLanguageName)
     }
     val filtered = remember(state.catalog, state.catalogQuery, selectedLanguage) {
         val query = state.catalogQuery.trim().lowercase()
@@ -309,7 +359,10 @@ private fun BrowseExtensions(
             ExtensionError(state.error)
             if (state.loading && state.installingPkg == null) LinearLoading()
             if (!state.loading && state.catalog.isEmpty() && state.error == null) {
-                Text("No extensions found.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    if (state.repos.isEmpty()) "No repositories yet. Add one above." else "No extensions found.",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         }
         items(filtered, key = { it.pkg }) { meta ->
@@ -321,7 +374,7 @@ private fun BrowseExtensions(
                     ExtensionArtwork(meta)
                     Column(Modifier.weight(1f)) {
                         Text(meta.name, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text("${meta.lang} · v${meta.version}${if (meta.nsfw) " · NSFW" else ""}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("${meta.lang} · v${meta.version}${if (meta.nsfw) " · NSFW" else ""}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     when {
                         hasUpdate -> TextButton(onClick = { viewModel.install(meta) }) { Text("Update") }
@@ -359,22 +412,51 @@ private fun SourceChooser(
 ) {
     var selectedLanguage by rememberSaveable(pkg) { mutableStateOf("all") }
     val languages = remember(sources) {
-        sources.map { it.lang }.filter(String::isNotBlank).distinctBy { it.lowercase() }.sortedBy(::languageDisplayName)
+        sources.map { it.lang }.filter(String::isNotBlank).distinctBy { it.lowercase() }.sortedBy(::readerLanguageName)
     }
     val visibleSources = if (selectedLanguage == "all") sources else sources.filter {
         it.lang.equals(selectedLanguage, ignoreCase = true)
     }
     Column(modifier.padding(16.dp)) {
         Text("Choose a source", style = MaterialTheme.typography.titleLarge)
-        Spacer(Modifier.height(8.dp))
+        Text(
+            "Open a source's popular and latest titles.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 2.dp, bottom = 8.dp),
+        )
         if (languages.isNotEmpty()) LanguageFilterPicker(languages, selectedLanguage) { selectedLanguage = it }
-        if (sources.isEmpty()) Text("No compatible sources are listed for this extension.", color = MaterialTheme.colorScheme.error)
-        else LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(visibleSources, key = { it.id }) { source ->
-                Card(Modifier.fillMaxWidth().clickable { onSource(pkg, source) }) {
-                    Column(Modifier.padding(14.dp)) {
-                        Text(source.name, style = MaterialTheme.typography.titleMedium)
-                        Text("${source.lang} · ${source.baseUrl}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        if (sources.isEmpty()) {
+            Text("No compatible sources are listed for this extension.", color = MaterialTheme.colorScheme.error)
+        } else {
+            LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(visibleSources, key = { it.id }) { source ->
+                    Card(Modifier.fillMaxWidth().clickable { onSource(pkg, source) }) {
+                        Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            SourceLogo(
+                                url = null,
+                                fallbackUrl = source.baseUrl,
+                                name = source.name,
+                                modifier = Modifier.size(40.dp),
+                                shape = RoundedCornerShape(10.dp),
+                            )
+                            Column(Modifier.weight(1f)) {
+                                Text(source.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(
+                                    listOf(readerLanguageName(source.lang), source.baseUrl).filter(String::isNotBlank).joinToString(" · "),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                            Icon(
+                                painter = painterResource(R.drawable.arrow_forward),
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(20.dp),
+                            )
+                        }
                     }
                 }
             }
@@ -391,13 +473,13 @@ private fun LanguageFilterPicker(
     var expanded by remember { mutableStateOf(false) }
     Box {
         TextButton(onClick = { expanded = true }, enabled = languages.isNotEmpty()) {
-            Text("Language: ${if (selectedLanguage == "all") "All" else languageDisplayName(selectedLanguage)}")
+            Text("Language: ${if (selectedLanguage == "all") "All" else readerLanguageName(selectedLanguage)}")
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             DropdownMenuItem(text = { Text("All languages") }, onClick = { onSelected("all"); expanded = false })
             languages.forEach { language ->
                 DropdownMenuItem(
-                    text = { Text(languageDisplayName(language)) },
+                    text = { Text(readerLanguageName(language)) },
                     onClick = { onSelected(language); expanded = false },
                 )
             }
@@ -405,110 +487,16 @@ private fun LanguageFilterPicker(
     }
 }
 
-private fun languageDisplayName(code: String): String =
-    LanguageCodeToName[code] ?: LanguageCodeToName[code.lowercase()] ?: code.uppercase()
-
-@Composable
-private fun SourceBrowser(
-    state: ReaderExtensionState,
-    viewModel: ReaderExtensionsViewModel,
-    modifier: Modifier,
-    openingChapter: Boolean,
-    onChapter: (SChapter) -> Unit,
-) {
-    var selectedStoryType by rememberSaveable(state.selectedSourceId) { mutableStateOf("") }
-    Column(modifier.padding(horizontal = 16.dp)) {
-        ExtensionError(state.error)
-        val manga = state.selectedManga
-        if (manga == null) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(
-                    value = state.browseQuery,
-                    onValueChange = viewModel::setBrowseQuery,
-                    modifier = Modifier.weight(1f),
-                    label = { Text("Search manga") },
-                    singleLine = true,
-                )
-                Button(onClick = { viewModel.search() }, enabled = !state.loading) { Text("Search") }
-            }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                TextButton(onClick = viewModel::loadPopular, enabled = !state.loading) { Text("Popular") }
-                TextButton(onClick = viewModel::nextPage, enabled = state.hasNextPage && !state.loading) { Text("Next page") }
-            }
-            val storyTypes = remember(state.mangas) {
-                state.mangas.flatMap { manga ->
-                    manga.genre.orEmpty().split(',', ';', '/', '|').map(String::trim).filter(String::isNotBlank)
-                }.distinct().sortedBy(String::lowercase)
-            }
-            if (storyTypes.isNotEmpty()) {
-                Text("Story type", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(selected = selectedStoryType.isEmpty(), onClick = { selectedStoryType = "" }, label = { Text("All") })
-                    storyTypes.forEach { storyType ->
-                        FilterChip(selected = selectedStoryType.equals(storyType, ignoreCase = true), onClick = { selectedStoryType = storyType }, label = { Text(storyType) })
-                    }
-                }
-            }
-            if (state.loading) LinearLoading()
-            val visibleMangas = if (selectedStoryType.isBlank()) state.mangas else state.mangas.filter { manga ->
-                manga.genre.orEmpty().split(',', ';', '/', '|').any { it.trim().equals(selectedStoryType, ignoreCase = true) }
-            }
-            LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(visibleMangas, key = { it.url }) { item ->
-                    Card(Modifier.fillMaxWidth().clickable { viewModel.openManga(item) }) {
-                        Row(Modifier.fillMaxWidth().padding(10.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                            item.thumbnail_url?.let { SourceImage(it, state.sourceReferer.orEmpty(), Modifier.size(64.dp)) }
-                            Column {
-                                Text(item.title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                                item.author?.takeIf(String::isNotBlank)?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                            }
-                        }
-                    }
-                }
-            }
-        } else {
-            TextButton(onClick = viewModel::backToResults, modifier = Modifier.align(Alignment.Start)) { Text("Back to results") }
-            if (state.loading) LinearLoading()
-            val details = state.details ?: manga
-            LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                item {
-                    Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                        details.thumbnail_url?.let { SourceImage(it, state.sourceReferer.orEmpty(), Modifier.size(92.dp)) }
-                        Column {
-                            Text(details.title, style = MaterialTheme.typography.titleLarge)
-                            details.author?.takeIf(String::isNotBlank)?.let { Text("Author: $it", style = MaterialTheme.typography.bodyMedium) }
-                        }
-                    }
-                    details.description?.takeIf(String::isNotBlank)?.let { Text(it, style = MaterialTheme.typography.bodySmall, maxLines = 8, overflow = TextOverflow.Ellipsis) }
-                    Text("Chapters", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(vertical = 8.dp))
-                }
-                items(state.chapters, key = { it.url }) { chapter ->
-                    Card(Modifier.fillMaxWidth().clickable(enabled = !state.loading && !openingChapter) { onChapter(chapter) }) {
-                        Text(chapter.name, Modifier.fillMaxWidth().padding(14.dp), maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    }
-                }
-                if (openingChapter) item { LinearLoading() }
-                if (state.chapters.isEmpty() && !state.loading) item { Text("No chapters were returned by this source.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
-            }
-        }
-    }
-}
-
-@Composable
-private fun SourceImage(url: String, referer: String, modifier: Modifier) {
-    val context = LocalContext.current
-    val request = remember(url, referer) {
-        ImageRequest.Builder(context)
-            .data(url)
-            .httpHeaders(NetworkHeaders.Builder().set("Referer", referer).build())
-            .build()
-    }
-    AsyncImage(model = request, contentDescription = null, modifier = modifier, contentScale = ContentScale.Crop)
-}
-
 @Composable
 private fun ExtensionError(message: String?) {
-    if (message != null) Text(message, Modifier.fillMaxWidth().padding(vertical = 8.dp), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+    if (message != null) {
+        Text(
+            message,
+            Modifier.fillMaxWidth().padding(vertical = 8.dp),
+            color = MaterialTheme.colorScheme.error,
+            style = MaterialTheme.typography.bodySmall,
+        )
+    }
 }
 
 @Composable
