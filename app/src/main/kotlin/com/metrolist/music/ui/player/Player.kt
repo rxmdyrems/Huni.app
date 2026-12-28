@@ -268,10 +268,12 @@ fun BottomSheetPlayer(
             when (playerBackground) {
                 PlayerBackgroundStyle.BLUR, PlayerBackgroundStyle.GRADIENT -> {
                     insetsController.isAppearanceLightStatusBars = false
+                    insetsController.isAppearanceLightNavigationBars = false
                 }
 
                 PlayerBackgroundStyle.DEFAULT -> {
                     insetsController.isAppearanceLightStatusBars = !useDarkTheme
+                    insetsController.isAppearanceLightNavigationBars = !useDarkTheme
                 }
             }
 
@@ -293,6 +295,7 @@ fun BottomSheetPlayer(
             if (window != null) {
                 val insetsController = WindowCompat.getInsetsController(window, window.decorView)
                 insetsController.isAppearanceLightStatusBars = !useDarkTheme
+                insetsController.isAppearanceLightNavigationBars = !useDarkTheme
                 insetsController.show(WindowInsetsCompat.Type.statusBars())
                 window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
             }
@@ -1961,25 +1964,16 @@ fun BottomSheetPlayer(
                                 com.metrolist.music.constants.PlayerBubblesEnabledKey,
                                 defaultValue = true,
                             )
-                            Column(
+                            com.metrolist.music.ui.component.HuniBuddy(
+                                expression = if (effectiveIsPlaying) {
+                                    com.metrolist.music.ui.component.HuniExpression.SINGING
+                                } else {
+                                    com.metrolist.music.ui.component.HuniExpression.SLEEPING
+                                },
+                                size = 64.dp,
+                                autoBubble = playerBubblesEnabled,
                                 modifier = Modifier.align(Alignment.BottomEnd).padding(end = 20.dp, bottom = 4.dp),
-                                horizontalAlignment = Alignment.End,
-                            ) {
-                                if (playerBubblesEnabled) {
-                                    com.metrolist.music.ui.component.HuniPlayerChatBubble(
-                                        isPlaying = effectiveIsPlaying,
-                                        modifier = Modifier.padding(bottom = 4.dp),
-                                    )
-                                }
-                                com.metrolist.music.ui.component.HuniBuddy(
-                                    expression = if (effectiveIsPlaying) {
-                                        com.metrolist.music.ui.component.HuniExpression.SINGING
-                                    } else {
-                                        com.metrolist.music.ui.component.HuniExpression.SLEEPING
-                                    },
-                                    size = 64.dp,
-                                )
-                            }
+                            )
                         }
                     }
 

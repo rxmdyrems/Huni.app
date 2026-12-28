@@ -17,7 +17,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -29,6 +32,7 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -78,7 +82,6 @@ import com.metrolist.music.constants.AppFontWeightKey
 import com.metrolist.music.constants.DarkModeKey
 import com.metrolist.music.constants.NavBarStyleKey
 import com.metrolist.music.constants.NavigationBarStyle
-import com.metrolist.music.constants.DynamicThemeKey
 import com.metrolist.music.constants.EnableHighRefreshRateKey
 import com.metrolist.music.constants.EnableLandscapeScalingKey
 import com.metrolist.music.constants.ExperimentalLyricsKey
@@ -140,8 +143,12 @@ import com.metrolist.music.ui.component.WavySlider
 import com.metrolist.music.ui.theme.DefaultPalette
 import com.metrolist.music.ui.theme.HuniFont
 import com.metrolist.music.ui.theme.HuniFontWeight
+import com.metrolist.music.ui.theme.HuniPalette
 import com.metrolist.music.ui.theme.HuniPalettes
+import com.metrolist.music.ui.theme.MetrolistTheme
 import com.metrolist.music.ui.theme.PlayerSliderColors
+import com.metrolist.music.ui.theme.colorScheme
+import com.metrolist.music.ui.theme.resolveHuniPalette
 import com.metrolist.music.ui.utils.backToMain
 import com.metrolist.music.utils.IconUtils
 import com.metrolist.music.utils.rememberEnumPreference
@@ -157,11 +164,6 @@ fun AppearanceSettings(
     navController: NavController,
     snackbarHostState: SnackbarHostState,
 ) {
-    val (dynamicTheme, onDynamicThemeChange) =
-        rememberPreference(
-            DynamicThemeKey,
-            defaultValue = true,
-        )
     val (enableHighRefreshRate, onEnableHighRefreshRateChange) =
         rememberPreference(
             EnableHighRefreshRateKey,
@@ -178,7 +180,10 @@ fun AppearanceSettings(
     val (navStyleId, onNavStyleChange) = rememberPreference(NavBarStyleKey, NavigationBarStyle.CLASSIC.id)
     val navStyle = remember(navStyleId) { NavigationBarStyle.fromId(navStyleId) }
     val (selectedPaletteId, onSelectedPaletteChange) = rememberPreference(ThemePaletteKey, DefaultPalette.id)
-    val selectedPalette = HuniPalettes.find { it.id == selectedPaletteId } ?: DefaultPalette
+    val selectedPalette = remember(selectedPaletteId) { resolveHuniPalette(selectedPaletteId) }
+    LaunchedEffect(selectedPaletteId) {
+        if (selectedPalette.id != selectedPaletteId) onSelectedPaletteChange(selectedPalette.id)
+    }
     val (matchAppIconToColor, onMatchAppIconToColorChange) =
         rememberPreference(MatchAppIconToColorKey, defaultValue = false)
     val context = LocalContext.current
@@ -958,80 +963,53 @@ fun AppearanceSettings(
             modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 8.dp),
         )
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(20.dp))
-                .background(MaterialTheme.colorScheme.surfaceVariant)
-                .padding(4.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            listOf(DarkMode.AUTO to "System", DarkMode.OFF to "Light", DarkMode.ON to "Dark").forEach { (mode, label) ->
-                val selected = darkMode == mode
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(40.dp)
-                        .clip(RoundedCornerShape(20.dp))
-                        .background(if (selected) MaterialTheme.colorScheme.primary else Color.Transparent)
-                        .clickable { onDarkModeChange(mode) },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        text = label,
-                        color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
-                        style = MaterialTheme.typography.labelLarge,
-                        maxLines = 1,
-                    )
-                }
-            }
+            ThemeModeCard(
+                mode = DarkMode.AUTO,
+                label = stringResource(R.string.appearance_system),
+                selected = darkMode == DarkMode.AUTO,
+                palette = selectedPalette,
+                onClick = { onDarkModeChange(DarkMode.AUTO) },
+            )
+            ThemeModeCard(
+                mode = DarkMode.OFF,
+                label = stringResource(R.string.appearance_light),
+                selected = darkMode == DarkMode.OFF,
+                palette = selectedPalette,
+                onClick = { onDarkModeChange(DarkMode.OFF) },
+            )
+            ThemeModeCard(
+                mode = DarkMode.ON,
+                label = stringResource(R.string.appearance_dark),
+                selected = darkMode == DarkMode.ON,
+                palette = selectedPalette,
+                onClick = { onDarkModeChange(DarkMode.ON) },
+            )
         }
         com.metrolist.music.ui.component.HuniSectionHeader(
             text = "Color",
             modifier = Modifier.fillMaxWidth().padding(top = 20.dp, bottom = 10.dp),
         )
-        HuniPalettes.chunked(5).forEach { rowPalettes ->
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                rowPalettes.forEach { palette ->
-                    val selected = palette.id == selectedPalette.id
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(48.dp)
-                                .clip(CircleShape)
-                                .clickable { onSelectedPaletteChange(palette.id) }
-                                .background(if (isDark) palette.accentDark else palette.accentLight)
-                                .border(if (selected) 3.dp else 0.dp, MaterialTheme.colorScheme.onSurface, CircleShape),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            if (selected) Icon(painterResource(R.drawable.check), contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary)
-                        }
-                        Text(
-                            text = palette.label,
-                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 13.sp),
-                            color = MaterialTheme.colorScheme.onSurface,
-                            maxLines = 1,
-                            softWrap = false,
-                            overflow = TextOverflow.Ellipsis,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                    }
-                }
-                repeat(5 - rowPalettes.size) { Spacer(Modifier.weight(1f)) }
-            }
-            Spacer(Modifier.height(12.dp))
-        }
-        Spacer(Modifier.height(8.dp))
+        AccentColorGrid(
+            selectedId = selectedPalette.id,
+            onSelect = { onSelectedPaletteChange(it) },
+        )
+        Spacer(Modifier.height(14.dp))
         Material3SettingsGroup(
             items =
                 listOf(
                     Material3SettingsItem(
                         icon = painterResource(R.drawable.palette),
                         title = { Text(stringResource(R.string.enable_dynamic_icon), maxLines = 2, overflow = TextOverflow.Ellipsis) },
-                        description = { Text(stringResource(R.string.enable_dynamic_icon_desc)) },
+                        description = {
+                            Text(
+                                stringResource(R.string.match_app_icon_warning),
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        },
                         trailingContent = {
                             HuniSwitch(
                                 checked = matchAppIconToColor,
@@ -1049,12 +1027,11 @@ fun AppearanceSettings(
                     ),
                 ),
         )
-        Text(
-            text = stringResource(R.string.themed_icons_note),
-            style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, top = 8.dp),
+        com.metrolist.music.ui.component.HuniSectionHeader(
+            text = stringResource(R.string.personalization_preview),
+            modifier = Modifier.fillMaxWidth().padding(top = 20.dp, bottom = 8.dp),
         )
+        ThemeLivePreview(palette = selectedPalette, dark = isDark)
         com.metrolist.music.ui.component.HuniSectionHeader(
             text = stringResource(R.string.settings_section_text),
             modifier = Modifier.fillMaxWidth().padding(top = 20.dp, bottom = 8.dp),
@@ -1171,13 +1148,20 @@ fun AppearanceSettings(
             modifier = Modifier.fillMaxWidth(),
             contentPadding = 14.dp,
         ) {
-            Text(
-                text = stringResource(R.string.personalization_preview_title),
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    text = stringResource(R.string.personalization_preview_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = stringResource(R.string.personalization_preview_body),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
         Spacer(Modifier.height(19.dp))
         com.metrolist.music.ui.component.HuniSectionHeader(
@@ -1836,7 +1820,7 @@ fun AppearanceSettings(
                 )
             },
         )
-        Text("Preview", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp))
+        Text(stringResource(R.string.personalization_preview), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp))
         Row(
             modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerHigh, RoundedCornerShape(18.dp)).padding(12.dp),
             horizontalArrangement = Arrangement.SpaceEvenly,
@@ -2143,6 +2127,285 @@ fun AppearanceSettings(
             }
         },
     )
+}
+
+@Composable
+private fun RowScope.ThemeModeCard(
+    mode: DarkMode,
+    label: String,
+    selected: Boolean,
+    palette: HuniPalette,
+    onClick: () -> Unit,
+) {
+    val shape = RoundedCornerShape(18.dp)
+    Column(
+        modifier = Modifier
+            .weight(1f)
+            .clip(shape)
+            .background(
+                if (selected) MaterialTheme.colorScheme.primaryContainer
+                else MaterialTheme.colorScheme.surfaceContainerHigh
+            )
+            .border(
+                if (selected) 2.dp else 1.dp,
+                if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
+                shape,
+            )
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+            .padding(8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(62.dp)
+                .clip(RoundedCornerShape(10.dp)),
+        ) {
+            when (mode) {
+                DarkMode.AUTO -> {
+                    ThemeCardPreview(
+                        scheme = palette.colorScheme(false),
+                        modifier = Modifier.align(Alignment.CenterStart).fillMaxHeight().fillMaxWidth(0.5f),
+                    )
+                    ThemeCardPreview(
+                        scheme = palette.colorScheme(true),
+                        modifier = Modifier.align(Alignment.CenterEnd).fillMaxHeight().fillMaxWidth(0.5f),
+                    )
+                }
+                DarkMode.OFF -> ThemeCardPreview(palette.colorScheme(false), Modifier.fillMaxSize())
+                DarkMode.ON -> ThemeCardPreview(palette.colorScheme(true), Modifier.fillMaxSize())
+            }
+            if (selected) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(4.dp)
+                        .size(18.dp)
+                        .background(MaterialTheme.colorScheme.primary, CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.check),
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onPrimary,
+                        modifier = Modifier.size(12.dp),
+                    )
+                }
+            }
+        }
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelLarge,
+            color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Center,
+        )
+    }
+}
+
+@Composable
+private fun ThemeCardPreview(scheme: ColorScheme, modifier: Modifier) {
+    Box(modifier = modifier.background(scheme.surface).padding(6.dp)) {
+        Column(
+            modifier = Modifier.fillMaxSize(),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Box(
+                Modifier
+                    .fillMaxWidth(0.85f)
+                    .height(10.dp)
+                    .background(scheme.primary, RoundedCornerShape(4.dp)),
+            )
+            Box(
+                Modifier
+                    .fillMaxWidth(0.6f)
+                    .height(6.dp)
+                    .background(scheme.onSurfaceVariant.copy(alpha = 0.7f), RoundedCornerShape(3.dp)),
+            )
+            Spacer(Modifier.weight(1f))
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .height(14.dp)
+                    .background(scheme.primaryContainer, RoundedCornerShape(4.dp)),
+            )
+        }
+    }
+}
+
+@Composable
+private fun AccentColorGrid(
+    selectedId: String,
+    onSelect: (String) -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        HuniPalettes.chunked(3).forEach { rowPalettes ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                rowPalettes.forEach { palette ->
+                    val selected = palette.id == selectedId
+                    val shape = RoundedCornerShape(18.dp)
+                    val hex = String.format(Locale.ROOT, "#%06X", palette.swatch.toArgb() and 0xFFFFFF)
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(shape)
+                            .background(
+                                if (selected) MaterialTheme.colorScheme.primaryContainer
+                                else MaterialTheme.colorScheme.surfaceContainerHigh
+                            )
+                            .border(
+                                if (selected) 2.dp else 1.dp,
+                                if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
+                                shape,
+                            )
+                            .selectable(selected = selected, role = Role.RadioButton, onClick = { onSelect(palette.id) })
+                            .padding(horizontal = 6.dp, vertical = 10.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(5.dp),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(36.dp)
+                                .clip(CircleShape)
+                                .background(palette.swatch),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            if (selected) {
+                                Icon(
+                                    painter = painterResource(R.drawable.check),
+                                    contentDescription = null,
+                                    tint = Color.White,
+                                    modifier = Modifier.size(20.dp),
+                                )
+                            }
+                        }
+                        Text(
+                            text = palette.label,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            textAlign = TextAlign.Center,
+                        )
+                        Text(
+                            text = hex,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
+                            textAlign = TextAlign.Center,
+                        )
+                    }
+                }
+                repeat(3 - rowPalettes.size) { Spacer(Modifier.weight(1f)) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ThemeLivePreview(palette: HuniPalette, dark: Boolean) {
+    MetrolistTheme(
+        darkTheme = dark,
+        pureBlack = false,
+        themeColor = if (dark) palette.accentDark else palette.accentLight,
+        palette = palette,
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(20.dp))
+                .background(MaterialTheme.colorScheme.surface)
+                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(20.dp))
+                .padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(50))
+                        .background(MaterialTheme.colorScheme.primary)
+                        .padding(horizontal = 14.dp, vertical = 8.dp),
+                ) {
+                    Text(
+                        text = "Play",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onPrimary,
+                        maxLines = 1,
+                    )
+                }
+                Box(
+                    modifier = Modifier
+                        .size(36.dp)
+                        .background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.music_note),
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+            }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                    .padding(10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(34.dp)
+                        .clip(RoundedCornerShape(9.dp))
+                        .background(MaterialTheme.colorScheme.primaryContainer),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.music_note),
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        text = "Now playing",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text = "Huni · mini player",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                Icon(
+                    painter = painterResource(R.drawable.play),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+        }
+    }
 }
 
 enum class DarkMode {

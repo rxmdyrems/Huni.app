@@ -21,6 +21,15 @@ PALETTES = {
     "indigo": "#8C9EFF",
     "slate": "#CBD5E1",
 }
+# 0.9.35 accents: exact picker swatch colour plus a darker adaptive background.
+NEW_PALETTES = {
+    "huni": ("#C4530F", "#8E3E12"),
+    "clay": ("#A4493D", "#7C372F"),
+    "forest": ("#3F6B4F", "#345342"),
+    "ocean": ("#2F5D7C", "#274D66"),
+    "plum": ("#6D4C7D", "#573D63"),
+    "graphite": ("#3D4451", "#313741"),
+}
 PLUM = "#241B2F"
 CREAM = "#FFF4E6"
 BEAK = "#FFB52E"
@@ -88,6 +97,19 @@ def update_adaptive_resources() -> None:
             write(path, text)
 
 
+def write_adaptive_icon(name: str) -> None:
+    for directory, themed in ((RES / "mipmap-anydpi-v26", False), (RES / "mipmap-anydpi-v33", True)):
+        monochrome = f'\n    <monochrome android:drawable="@drawable/launcher_icon_{name}_monochrome" />' if themed else ""
+        content = f'''<?xml version="1.0" encoding="utf-8"?>
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@drawable/launcher_icon_{name}_background" />
+    <foreground android:drawable="@drawable/launcher_icon_{name}_foreground" />{monochrome}
+</adaptive-icon>
+'''
+        write(directory / f"ic_launcher_{name}.xml", content)
+        write(directory / f"ic_launcher_{name}_round.xml", content)
+
+
 def main() -> None:
     # Replace all twelve stable avatar resources with the same bird illustration.
     avatars = {
@@ -120,8 +142,17 @@ def main() -> None:
         write(RES / f"drawable/launcher_icon_{name}_foreground.xml", vector(color, "open", safe=True))
         write(RES / f"drawable/launcher_icon_{name}_monochrome.xml", monochrome_vector())
 
+    for name, (color, background) in NEW_PALETTES.items():
+        write(RES / f"drawable/launcher_icon_{name}_foreground.xml", vector(color, "open", safe=True))
+        write(RES / f"drawable/launcher_icon_{name}_monochrome.xml", monochrome_vector())
+        write(
+            RES / f"drawable/launcher_icon_{name}_background.xml",
+            f'''<?xml version="1.0" encoding="utf-8"?>\n<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">\n    <solid android:color="{background}" />\n</shape>\n''',
+        )
+        write_adaptive_icon(name)
+
     update_adaptive_resources()
-    print(f"Generated {len(avatars)} avatar vectors, {len(mascots)} mascot vectors, and {len(PALETTES) + 1} adaptive icon layers.")
+    print(f"Generated {len(avatars)} avatar vectors, {len(mascots)} mascot vectors, and {len(PALETTES) + len(NEW_PALETTES) + 1} adaptive icon layers.")
 
 
 if __name__ == "__main__":

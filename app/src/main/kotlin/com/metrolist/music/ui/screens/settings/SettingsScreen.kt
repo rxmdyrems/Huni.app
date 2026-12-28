@@ -94,6 +94,7 @@ fun SettingsScreen(
                         com.metrolist.music.ui.component.HuniExpression.THUMBS_UP
                     else com.metrolist.music.ui.component.HuniExpression.HAPPY,
                     size = 76.dp,
+                    bubblePlacement = com.metrolist.music.ui.component.BuddyBubblePlacement.BESIDE,
                 )
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {

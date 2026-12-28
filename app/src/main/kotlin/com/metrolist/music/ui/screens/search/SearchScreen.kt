@@ -218,7 +218,7 @@ fun SearchScreen(
                                             ),
                                         style =
                                             TextStyle(
-                                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                                                 fontSize = 16.sp,
                                             ),
                                     )

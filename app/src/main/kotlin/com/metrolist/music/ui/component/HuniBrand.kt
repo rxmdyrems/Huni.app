@@ -106,7 +106,7 @@ private const val HUNI_IDLE_SLEEP_MS = 45_000L
  * handles blinking, singing, idle sleep, touch bounce, loading pulse and reduced-motion mode.
  */
 @Composable
-fun HuniBuddy(
+private fun LegacyHuniMascot(
     expression: HuniExpression,
     modifier: Modifier = Modifier,
     size: Dp = 96.dp,

@@ -79,6 +79,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.derivedStateOf
@@ -176,8 +177,10 @@ import com.metrolist.music.constants.PauseListenHistoryKey
 import com.metrolist.music.constants.PauseSearchHistoryKey
 import com.metrolist.music.constants.PreferredLyricsProvider
 import com.metrolist.music.constants.PreferredLyricsProviderKey
+import com.metrolist.music.constants.MatchAppIconToColorKey
 import com.metrolist.music.constants.PureBlackKey
 import com.metrolist.music.constants.SYSTEM_DEFAULT
+import com.metrolist.music.constants.SelectedThemeColorKey
 import com.metrolist.music.constants.ThemePaletteKey
 import com.metrolist.music.constants.SimpMusicMigrationDoneKey
 import com.metrolist.music.constants.SlimNavBarHeight
@@ -227,12 +230,16 @@ import com.metrolist.music.ui.theme.HuniFont
 import com.metrolist.music.ui.theme.HuniFontWeight
 import com.metrolist.music.ui.theme.HuniPalettes
 import com.metrolist.music.ui.theme.MetrolistTheme
+import com.metrolist.music.ui.theme.resolveHuniPalette
+import com.metrolist.music.ui.theme.resolveHuniPaletteId
+import com.metrolist.music.ui.theme.resolveHuniPaletteIdForColor
 import com.metrolist.music.ui.utils.appBarScrollBehavior
 import com.metrolist.music.ui.utils.resetHeightOffset
 import com.metrolist.music.utils.ReleaseInfo
 import com.metrolist.music.utils.SearchRoutes
 import com.metrolist.music.utils.SyncUtils
 import com.metrolist.music.utils.GreetingPeriod
+import com.metrolist.music.utils.IconUtils
 import com.metrolist.music.utils.currentGreetingPeriod
 import com.metrolist.music.utils.ArtistNameAliases
 import com.metrolist.music.utils.CrashReporter
@@ -574,12 +581,21 @@ class MainActivity : FragmentActivity() {
             }
             val storedOnboardingDone = startupPreferences?.get(OnboardingDoneKey) ?: false
             resolvedInitialDarkMode = startupPreferences?.get(DarkModeKey)?.toEnum(DarkMode.OFF) ?: DarkMode.OFF
-            resolvedInitialPaletteId = startupPreferences?.get(ThemePaletteKey) ?: DefaultPalette.id
+            val storedPalette = startupPreferences?.get(ThemePaletteKey)
+            val legacyColor = startupPreferences?.get(SelectedThemeColorKey)
+            resolvedInitialPaletteId = when {
+                storedPalette != null -> resolveHuniPaletteId(storedPalette)
+                legacyColor != null -> resolveHuniPaletteIdForColor(legacyColor)
+                else -> DefaultPalette.id
+            }
+            if ((storedPalette != null && storedPalette != resolvedInitialPaletteId) || (storedPalette == null && legacyColor != null)) {
+                runCatching { safeDataStoreEdit { it[ThemePaletteKey] = resolvedInitialPaletteId } }
+            }
             resolvedInitialFont = startupPreferences?.get(AppFontFamilyKey)?.toEnum(HuniFont.FREDOKA) ?: HuniFont.FREDOKA
             resolvedInitialFontWeight = startupPreferences?.get(AppFontWeightKey)?.toEnum(HuniFontWeight.DEFAULT) ?: HuniFontWeight.DEFAULT
             onboardingDone = storedOnboardingDone
         }
-        val startupPalette = HuniPalettes.find { it.id == resolvedInitialPaletteId } ?: DefaultPalette
+        val startupPalette = resolveHuniPalette(resolvedInitialPaletteId)
         val startupDarkTheme = when (resolvedInitialDarkMode) {
             DarkMode.AUTO -> isSystemInDarkTheme()
             DarkMode.ON -> true
@@ -788,7 +804,8 @@ class MainActivity : FragmentActivity() {
             }
         }
 
-        LaunchedEffect(useDarkTheme) {
+        // Apply the bar style on every composition change, not only after the first frame.
+        SideEffect {
             lastAppliedDarkTheme = useDarkTheme
             setSystemBarAppearance(useDarkTheme)
         }
@@ -802,8 +819,12 @@ class MainActivity : FragmentActivity() {
             }
 
         val selectedPaletteId by rememberPreference(ThemePaletteKey, defaultValue = resolvedInitialPaletteId)
-        val selectedPalette = HuniPalettes.find { it.id == selectedPaletteId } ?: DefaultPalette
+        val selectedPalette = remember(selectedPaletteId) { resolveHuniPalette(selectedPaletteId) }
         val selectedThemeColor = if (useDarkTheme) selectedPalette.accentDark else selectedPalette.accentLight
+        val matchAppIconToColor by rememberPreference(MatchAppIconToColorKey, defaultValue = false)
+        LaunchedEffect(matchAppIconToColor, selectedPalette.id) {
+            if (matchAppIconToColor) IconUtils.setIcon(this@MainActivity, selectedPalette.id)
+        }
         val appFont by rememberEnumPreference(AppFontFamilyKey, defaultValue = resolvedInitialFont)
         val appFontWeight by rememberEnumPreference(AppFontWeightKey, defaultValue = resolvedInitialFontWeight)
         val showChangelog = rememberSaveable { mutableStateOf(false) }
@@ -1905,7 +1926,7 @@ class MainActivity : FragmentActivity() {
 
     @SuppressLint("ObsoleteSdkInt")
     private fun setSystemBarAppearance(isDark: Boolean) {
-        WindowCompat.getInsetsController(window, window.decorView.rootView).apply {
+        WindowCompat.getInsetsController(window, window.decorView).apply {
             isAppearanceLightStatusBars = !isDark
             isAppearanceLightNavigationBars = !isDark
         }

@@ -1,6 +1,25 @@
 # Huni Changelog
 > Every notable change to Huni, newest first. New release-text emoji prefixes follow CONTRIBUTING.md.
 
+## v0.9.35 (2026-12-28)
+Small fixes and improvements.
+
+### ✨ New Features
+- ✨ Redesigned Appearance > Theme with System, Light and Dark preview cards, six accent colors (Huni, Clay, Forest, Ocean, Plum and Graphite) in a 3x2 grid, and a live preview with a button, icon and mini-player.
+### 🎨 UI & Design
+- 🎨 Dark-mode accents are softer versions of each color. Text and controls keep at least 4.5:1 contrast in light and dark.
+- 🎨 Removed theme colors map to the closest new color, and the matching launcher icon follows the mapped color.
+- 🎨 "Match app icon to color" sits below the color grid with a short warning.
+### 🐛 Bug Fixes
+- 🐛 The player, Achievement Roadmap, Settings and all other Huni birds now use the selected bird color, hat, glasses and frame. Huni closes its eyes while music plays and opens them when paused.
+- 🐛 Huni now shows one chat bubble at a time, above or beside the bird, so bubbles never stack or cover controls.
+- 🐛 The About top bar now stays solid over scrolled content.
+- 🐛 Status and navigation bar icons now match the screen: dark on light screens and light on dark screens.
+- 🐛 Fixed the About avatar check mark contrast in dark mode.
+- 🐛 Fixed the Search hint text contrast and mini-player spacing in search results.
+### 🛠 Internal Changes
+- 🛠 Bumped `versionName` to `0.9.35` and `versionCode` to `61`.
+
 ## v0.9.34 (2026-12-25)
 ### ✨ New Features
 - ✨ Added cosmetics in Settings > Cosmetics: 10 hats, 6 pairs of glasses, 6 frames, 5 streak frames and 18 backgrounds, plus your own photo as a custom background kept on device. One shared avatar component draws your bird with its hat, glasses and frame in the Home header, the profile page, onboarding and the shop. Hats and glasses sit only on the bird, and its tuft hides under a hat.

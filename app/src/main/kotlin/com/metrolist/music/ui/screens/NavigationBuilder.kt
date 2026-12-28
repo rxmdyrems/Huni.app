@@ -63,7 +63,6 @@ import com.metrolist.music.ui.screens.settings.PrivacySettings
 import com.metrolist.music.ui.screens.settings.RomanizationSettings
 import com.metrolist.music.ui.screens.settings.SettingsScreen
 import com.metrolist.music.ui.screens.settings.StorageSettings
-import com.metrolist.music.ui.screens.settings.ThemeScreen
 import com.metrolist.music.ui.screens.settings.UpdaterScreen
 import com.metrolist.music.ui.screens.settings.integrations.DiscordSettings
 import com.metrolist.music.ui.screens.settings.integrations.IntegrationScreen
@@ -437,7 +436,12 @@ fun NavGraphBuilder.navigationBuilder(
     }
 
     composable("settings/appearance/theme") {
-        ThemeScreen(navController)
+        // Old link: the theme controls now live in Appearance.
+        LaunchedEffect(Unit) {
+            navController.navigate("settings/appearance") {
+                popUpTo("settings/appearance/theme") { inclusive = true }
+            }
+        }
     }
 
     composable("settings/content") {

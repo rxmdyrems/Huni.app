@@ -56,7 +56,11 @@ object HuniSpacing {
 data class HuniPalette(
     val id: String,
     val label: String,
+    /** Exact accent colour shown in the picker and used for the launcher icon. */
+    val swatch: Color,
+    /** Softer light-on-dark accent used in dark mode. */
     val accentDark: Color,
+    /** Deeper accent used in light mode; tuned for at least 4.5:1 text contrast. */
     val accentLight: Color,
     val darkBg: Color,
     val darkSurface: Color,
@@ -66,21 +70,74 @@ data class HuniPalette(
 )
 
 val HuniPalettes = listOf(
-    HuniPalette("huni", "Huni", HuniBrandColors.WarmOrange, HuniBrandColors.WarmOrangeDeep, HuniBrandColors.DeepCharcoal, HuniBrandColors.CharcoalSurface, HuniBrandColors.CharcoalRaised, HuniBrandColors.LightBackground, HuniBrandColors.CreamRaised),
-    HuniPalette("amber", "Amber", Color(0xFFFFB84D), Color(0xFFB36B00), Color(0xFF16121C), Color(0xFF211B2A), Color(0xFF2C2437), Color(0xFFFBF8FC), Color(0xFFF1EAF6)),
-    HuniPalette("violet", "Violet", Color(0xFFB79CFF), Color(0xFF6B3FE0), Color(0xFF14111F), Color(0xFF1E1A2E), Color(0xFF2A2440), Color(0xFFF9F7FE), Color(0xFFEEE9FB)),
-    HuniPalette("green", "Green", Color(0xFF6FD98B), Color(0xFF1E7A3C), Color(0xFF0F1A14), Color(0xFF17251C), Color(0xFF213227), Color(0xFFF6FBF7), Color(0xFFE6F3EA)),
-    HuniPalette("maroon", "Maroon", Color(0xFFE5707E), Color(0xFF9B1C31), Color(0xFF1C1114), Color(0xFF29181C), Color(0xFF382127), Color(0xFFFDF7F8), Color(0xFFF6E6E9)),
-    HuniPalette("ocean", "Ocean", Color(0xFF6CB8FF), Color(0xFF1565C0), Color(0xFF0E1620), Color(0xFF162130), Color(0xFF202E42), Color(0xFFF5F9FE), Color(0xFFE4EEF9)),
-    HuniPalette("teal", "Teal", Color(0xFF4FD6C8), Color(0xFF0F766E), Color(0xFF0D1918), Color(0xFF142524), Color(0xFF1E3432), Color(0xFFF4FBFA), Color(0xFFE0F2F0)),
-    HuniPalette("rose", "Rose", Color(0xFFFF8FB8), Color(0xFFC2185B), Color(0xFF1D1119), Color(0xFF2A1823), Color(0xFF3A2231), Color(0xFFFEF6F9), Color(0xFFF8E4EC)),
-    HuniPalette("orange", "Orange", Color(0xFFFF9A5C), Color(0xFFC2510A), Color(0xFF1C1410), Color(0xFF2A1D16), Color(0xFF3A2A20), Color(0xFFFEF8F4), Color(0xFFF8EAE0)),
-    HuniPalette("indigo", "Indigo", Color(0xFF8C9EFF), Color(0xFF3949AB), Color(0xFF11131F), Color(0xFF1A1D31), Color(0xFF252A45), Color(0xFFF6F7FE), Color(0xFFE7EAFA)),
-    HuniPalette("slate", "Slate", Color(0xFFCBD5E1), Color(0xFF334155), Color(0xFF111317), Color(0xFF1B1E24), Color(0xFF262A32), Color(0xFFF7F8FA), Color(0xFFE8EBF0)),
+    HuniPalette("huni", "Huni", Color(0xFFC4530F), Color(0xFFDFA07B), Color(0xFFA3430A), Color(0xFF1B1512), Color(0xFF261E19), Color(0xFF332820), Color(0xFFFFF9F1), Color(0xFFF2E6DA)),
+    HuniPalette("clay", "Clay", Color(0xFFA4493D), Color(0xFFCD9B94), Color(0xFF9A4439), Color(0xFF1B1312), Color(0xFF271C1A), Color(0xFF342521), Color(0xFFFDF7F6), Color(0xFFF4E5E2)),
+    HuniPalette("forest", "Forest", Color(0xFF3F6B4F), Color(0xFF95AE9E), Color(0xFF3F6B4F), Color(0xFF101A14), Color(0xFF18261D), Color(0xFF223329), Color(0xFFF6FBF7), Color(0xFFE3F0E8)),
+    HuniPalette("ocean", "Ocean", Color(0xFF2F5D7C), Color(0xFF8DA6B7), Color(0xFF2F5D7C), Color(0xFF0E1620), Color(0xFF162130), Color(0xFF202E42), Color(0xFFF5F9FE), Color(0xFFE3EEF9)),
+    HuniPalette("plum", "Plum", Color(0xFF6D4C7D), Color(0xFFAF9DB8), Color(0xFF6D4C7D), Color(0xFF16111D), Color(0xFF201A2B), Color(0xFF2C243B), Color(0xFFFAF7FD), Color(0xFFEEE7F6)),
+    HuniPalette("graphite", "Graphite", Color(0xFF3D4451), Color(0xFFA3A7AE), Color(0xFF3D4451), Color(0xFF111317), Color(0xFF1B1E24), Color(0xFF262A32), Color(0xFFF7F8FA), Color(0xFFE8EBF0)),
 )
 
 val DefaultPalette = HuniPalettes.first()
 val DefaultThemeColor = DefaultPalette.accentDark
+
+private val legacyPaletteIds = mapOf(
+    "amber" to "huni",
+    "orange" to "huni",
+    "violet" to "plum",
+    "green" to "forest",
+    "maroon" to "clay",
+    "rose" to "clay",
+    "teal" to "ocean",
+    "indigo" to "ocean",
+    "slate" to "graphite",
+)
+
+private val legacySeedPaletteIds = mapOf(
+    0xFFEC5464.toInt() to "clay",
+    0xFFD81B60.toInt() to "clay",
+    0xFF8E24AA.toInt() to "plum",
+    0xFF5E35B1.toInt() to "plum",
+    0xFF3949AB.toInt() to "ocean",
+    0xFF1E88E5.toInt() to "ocean",
+    0xFF039BE5.toInt() to "ocean",
+    0xFF00ACC1.toInt() to "ocean",
+    0xFF00897B.toInt() to "ocean",
+    0xFF43A047.toInt() to "forest",
+    0xFF7CB342.toInt() to "forest",
+    0xFFC0CA33.toInt() to "forest",
+    0xFFFDD835.toInt() to "huni",
+    0xFFFFB300.toInt() to "huni",
+    0xFFFB8C00.toInt() to "huni",
+    0xFFF4511E.toInt() to "clay",
+    0xFF6D4C41.toInt() to "clay",
+    0xFF757575.toInt() to "graphite",
+    0xFF546E7A.toInt() to "ocean",
+    0xFFED5564.toInt() to "clay",
+    0xFFF27A22.toInt() to "huni",
+)
+
+/** Maps removed colour ids to the closest current palette. */
+fun resolveHuniPaletteId(id: String?): String {
+    if (id.isNullOrBlank()) return DefaultPalette.id
+    if (HuniPalettes.any { it.id == id }) return id
+    return legacyPaletteIds[id] ?: DefaultPalette.id
+}
+
+fun resolveHuniPalette(id: String?): HuniPalette =
+    HuniPalettes.firstOrNull { it.id == resolveHuniPaletteId(id) } ?: DefaultPalette
+
+/** Maps an old seed colour (ThemeScreen) to the closest current palette. */
+fun resolveHuniPaletteIdForColor(argb: Int): String {
+    legacySeedPaletteIds[argb]?.let { return it }
+    val target = Color(argb)
+    return HuniPalettes.minByOrNull { palette ->
+        val dr = palette.swatch.red - target.red
+        val dg = palette.swatch.green - target.green
+        val db = palette.swatch.blue - target.blue
+        dr * dr + dg * dg + db * db
+    }?.id ?: DefaultPalette.id
+}
 
 private fun buildHuniTypography(
     font: HuniFont,
@@ -130,23 +187,20 @@ fun HuniPalette.colorScheme(dark: Boolean): ColorScheme {
     val surface = if (dark) darkSurface else Color.White
     val raised = if (dark) darkRaised else lightRaised
     val text = if (dark) Color(0xFFFFF4EA) else Color(0xFF241B2F)
-    val muted = if (dark) Color(0xFFBDB4C9) else Color(0xFF6E6279)
+    val muted = if (dark) Color(0xFFC9C1D4) else Color(0xFF5E5368)
     val outline = if (dark) raised.mix(Color.White, 0.10f) else raised.mix(Color.Black, 0.12f)
     val onAccent = if (dark) Color(0xFF1B1208) else Color.White
-    val tertiary = if (dark) Color(0xFFC4B0EC) else HuniBrandColors.SoftPurple
-    val tertiaryContainer = if (dark) HuniBrandColors.DarkPurple else Color(0xFFEDE3F8)
-    val onTertiaryContainer = if (dark) Color(0xFFF3ECFF) else Color(0xFF2B1E3E)
-    val primaryContainer = if (dark) Color(0xFF4A2E18) else HuniBrandColors.OrangeSoft
-    val onPrimaryContainer = if (dark) HuniBrandColors.Cream else Color(0xFF3A1E05)
+    val primaryContainer = if (dark) accent.mix(surface, 0.76f) else accent.mix(Color.White, 0.88f)
+    val onPrimaryContainer = if (dark) Color(0xFFFFF4EA) else accent.mix(Color.Black, 0.34f)
     return if (dark) darkColorScheme(primary = accent, onPrimary = onAccent, primaryContainer = primaryContainer, onPrimaryContainer = onPrimaryContainer,
         secondary = accent, onSecondary = onAccent, secondaryContainer = raised, onSecondaryContainer = text,
-        tertiary = tertiary, onTertiary = Color(0xFF1D1230), tertiaryContainer = tertiaryContainer, onTertiaryContainer = onTertiaryContainer,
+        tertiary = accent, onTertiary = onAccent, tertiaryContainer = primaryContainer, onTertiaryContainer = onPrimaryContainer,
         background = bg, onBackground = text, surface = surface, onSurface = text, surfaceVariant = raised, onSurfaceVariant = muted,
         surfaceTint = accent, outline = outline, outlineVariant = outline.mix(bg, 0.4f), surfaceContainerLowest = bg, surfaceContainerLow = surface,
         surfaceContainer = surface, surfaceContainerHigh = raised, surfaceContainerHighest = raised.mix(Color.White, 0.05f))
     else lightColorScheme(primary = accent, onPrimary = onAccent, primaryContainer = primaryContainer, onPrimaryContainer = onPrimaryContainer,
         secondary = accent, onSecondary = onAccent, secondaryContainer = lightRaised, onSecondaryContainer = text,
-        tertiary = tertiary, onTertiary = Color.White, tertiaryContainer = tertiaryContainer, onTertiaryContainer = onTertiaryContainer,
+        tertiary = accent, onTertiary = onAccent, tertiaryContainer = primaryContainer, onTertiaryContainer = onPrimaryContainer,
         background = bg, onBackground = text, surface = surface, onSurface = text, surfaceVariant = lightRaised, onSurfaceVariant = muted,
         surfaceTint = accent, outline = outline, outlineVariant = outline.mix(bg, 0.4f), surfaceContainerLowest = bg, surfaceContainerLow = surface,
         surfaceContainer = surface, surfaceContainerHigh = lightRaised, surfaceContainerHighest = lightRaised.mix(Color.Black, 0.04f))
@@ -157,7 +211,7 @@ fun MetrolistTheme(
     darkTheme: Boolean = true,
     pureBlack: Boolean = false,
     themeColor: Color = DefaultThemeColor,
-    palette: HuniPalette = HuniPalettes.find { it.accentDark == themeColor || it.accentLight == themeColor } ?: DefaultPalette,
+    palette: HuniPalette = HuniPalettes.firstOrNull { it.accentDark == themeColor || it.accentLight == themeColor || it.swatch == themeColor } ?: DefaultPalette,
     fontFamily: HuniFont = HuniFont.FREDOKA,
     fontWeight: HuniFontWeight = HuniFontWeight.DEFAULT,
     content: @Composable () -> Unit,

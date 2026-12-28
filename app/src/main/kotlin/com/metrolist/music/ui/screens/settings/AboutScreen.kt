@@ -1,9 +1,11 @@
 package com.metrolist.music.ui.screens.settings
 
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Intent
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -19,6 +21,7 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -51,12 +54,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -77,6 +80,7 @@ import com.metrolist.music.utils.dataStore
 import com.metrolist.music.utils.rememberPreference
 import com.metrolist.music.utils.safeDataStoreEdit
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 private val avatarPresets = listOf(
@@ -110,6 +114,7 @@ fun AboutScreen(navController: NavController, scrollBehavior: androidx.compose.m
     var deleteText by remember { mutableStateOf("") }
     var wiping by remember { mutableStateOf(false) }
     var wipeError by remember { mutableStateOf(false) }
+    var coffeeSheet by remember { mutableStateOf(false) }
     val avatarStore = remember(context) { AvatarStore(context.filesDir) }
     val cosmetics = rememberCosmeticsSnapshot()
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
@@ -171,6 +176,8 @@ fun AboutScreen(navController: NavController, scrollBehavior: androidx.compose.m
                 Column(Modifier.weight(1f)) { Text("Remy Camiguel", maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis); Text("Developer of Huni", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall) }
                 Surface(shape = RoundedCornerShape(50), color = MaterialTheme.colorScheme.surfaceContainerHighest) { Text(text = "${BuildConfig.VERSION_NAME} · Universal", modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp), style = MaterialTheme.typography.labelSmall, maxLines = 1, softWrap = false) }
             }
+            DividerRow()
+            ActionRow(R.drawable.buymeacoffee, "Buy me a coffee", "Optional support. Unlocks nothing.") { coffeeSheet = true }
             aboutLinks.forEachIndexed { i, link ->
                 DividerRow(); ActionRow(link.icon, link.title, link.subtitle) { uriHandler.openUri(link.url) }
             }
@@ -181,6 +188,35 @@ fun AboutScreen(navController: NavController, scrollBehavior: androidx.compose.m
     }
     }
 
+    if (coffeeSheet) ModalBottomSheet(
+        onDismissRequest = { coffeeSheet = false },
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+    ) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 24.dp)
+                .padding(bottom = 28.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text("Buy me a coffee", style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
+            Text(
+                "Thank you for supporting Huni. It really helps!",
+                style = MaterialTheme.typography.bodyMedium,
+                textAlign = TextAlign.Center,
+            )
+            Text(
+                "Support is optional and unlocks nothing. Please check the name before sending.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
+            SupportRow("GCash", "09463330110", "Remy Camiguel")
+            SupportRow("MariBank", "13104448021", "Remy Camiguel")
+        }
+    }
     if (editName) AlertDialog(onDismissRequest = { editName = false }, title = { Text("Edit name") }, text = { OutlinedTextField(value = nameDraft, onValueChange = { nameDraft = it.take(20) }, label = { Text("Name") }, singleLine = true) }, confirmButton = { Button(onClick = { scope.launch { context.safeDataStoreEdit { it[UserNameKey] = nameDraft.trim().ifBlank { "Music lover" } } }; editName = false }) { Text("Save") } }, dismissButton = { TextButton(onClick = { editName = false }) { Text("Cancel") } })
     if (photoSheet) ModalBottomSheet(
         onDismissRequest = {
@@ -235,7 +271,7 @@ fun AboutScreen(navController: NavController, scrollBehavior: androidx.compose.m
                                         color = MaterialTheme.colorScheme.primary,
                                     ) {
                                         Box(contentAlignment = Alignment.Center) {
-                                            Icon(painterResource(R.drawable.check), contentDescription = "Selected", tint = Color.White, modifier = Modifier.size(14.dp))
+                                            Icon(painterResource(R.drawable.check), contentDescription = "Selected", tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(14.dp))
                                         }
                                     }
                                 }
@@ -278,8 +314,8 @@ fun AboutScreen(navController: NavController, scrollBehavior: androidx.compose.m
         navigationIcon = { IconButton(onClick = navController::navigateUp, onLongClick = navController::backToMain) { Icon(painterResource(R.drawable.arrow_back), stringResource(R.string.cd_back)) } },
         scrollBehavior = scrollBehavior,
         colors = TopAppBarDefaults.topAppBarColors(
-            containerColor = Color.Transparent,
-            scrolledContainerColor = Color.Transparent,
+            containerColor = MaterialTheme.colorScheme.background,
+            scrolledContainerColor = MaterialTheme.colorScheme.background,
         ),
     )
 }
@@ -288,4 +324,36 @@ fun AboutScreen(navController: NavController, scrollBehavior: androidx.compose.m
 @Composable private fun SectionLabel(text: String) { Text(text, Modifier.fillMaxWidth(), style = MaterialTheme.typography.titleMedium) }
 @Composable private fun DividerRow() { HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant) }
 @Composable private fun ActionRow(icon: Int, title: String, subtitle: String, tint: androidx.compose.ui.graphics.Color? = null, onClick: () -> Unit) { val rowTint = tint ?: MaterialTheme.colorScheme.onSurface; Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) { Icon(painter = painterResource(icon), contentDescription = null, tint = rowTint, modifier = Modifier.size(22.dp)); Column(Modifier.weight(1f)) { Text(title, color = rowTint, maxLines = 1, overflow = TextOverflow.Ellipsis); Text(subtitle, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis) } } }
+@Composable private fun SupportRow(method: String, number: String, name: String) {
+    val context = LocalContext.current
+    var copied by remember { mutableStateOf(false) }
+    LaunchedEffect(copied) {
+        if (copied) {
+            delay(1800)
+            copied = false
+        }
+    }
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+    ) {
+        Row(
+            Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 10.dp, bottom = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(method, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(number, style = MaterialTheme.typography.titleMedium)
+                Text(name, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            TextButton(onClick = {
+                val clipboard = context.getSystemService(ClipboardManager::class.java)
+                clipboard?.setPrimaryClip(ClipData.newPlainText("$method number", number))
+                copied = true
+            }) { Text(if (copied) "Copied" else "Copy") }
+        }
+    }
+}
 @Composable private fun UpstreamRow(name: String, license: String) { Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), horizontalArrangement = Arrangement.SpaceBetween) { Text(name, Modifier.weight(1f)); Text(license, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall) } }

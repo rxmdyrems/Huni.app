@@ -3,6 +3,7 @@ package com.metrolist.music.utils
 import android.content.ComponentName
 import android.content.Context
 import android.content.pm.PackageManager
+import com.metrolist.music.ui.theme.resolveHuniPaletteId
 
 object IconUtils {
     const val DEFAULT_ICON_ID = "default"
@@ -10,27 +11,39 @@ object IconUtils {
     private const val DEFAULT_ALIAS = "com.metrolist.music.MainActivityAlias"
 
     private val paletteAliases = linkedMapOf(
-        "amber" to "com.metrolist.music.MainActivityPaletteAmber",
-        "violet" to "com.metrolist.music.MainActivityViolet",
-        "green" to "com.metrolist.music.MainActivityGreen",
-        "maroon" to "com.metrolist.music.MainActivityMaroon",
-        "ocean" to "com.metrolist.music.MainActivityOcean",
-        "teal" to "com.metrolist.music.MainActivityTeal",
-        "rose" to "com.metrolist.music.MainActivityRose",
-        "orange" to "com.metrolist.music.MainActivityOrange",
-        "indigo" to "com.metrolist.music.MainActivityIndigo",
-        "slate" to "com.metrolist.music.MainActivitySlate",
+        "huni" to "com.metrolist.music.MainActivityPaletteHuni",
+        "clay" to "com.metrolist.music.MainActivityPaletteClay",
+        "forest" to "com.metrolist.music.MainActivityPaletteForest",
+        "ocean" to "com.metrolist.music.MainActivityPaletteOcean",
+        "plum" to "com.metrolist.music.MainActivityPalettePlum",
+        "graphite" to "com.metrolist.music.MainActivityPaletteGraphite",
     )
 
-    private val allAliases = listOf(DEFAULT_ALIAS) + paletteAliases.values
+    // Older aliases stay in the disable list so an upgraded install never keeps
+    // two launcher entries enabled.
+    private val legacyAliases = listOf(
+        "com.metrolist.music.MainActivityPaletteAmber",
+        "com.metrolist.music.MainActivityViolet",
+        "com.metrolist.music.MainActivityGreen",
+        "com.metrolist.music.MainActivityMaroon",
+        "com.metrolist.music.MainActivityOcean",
+        "com.metrolist.music.MainActivityTeal",
+        "com.metrolist.music.MainActivityRose",
+        "com.metrolist.music.MainActivityOrange",
+        "com.metrolist.music.MainActivityIndigo",
+        "com.metrolist.music.MainActivitySlate",
+    )
+
+    private val allAliases = listOf(DEFAULT_ALIAS) + paletteAliases.values + legacyAliases
 
     /** Enable one palette alias, or restore the original transparent icon for [DEFAULT_ICON_ID]. */
     fun setIcon(context: Context, paletteId: String) {
+        val resolvedId = if (paletteId == DEFAULT_ICON_ID) DEFAULT_ICON_ID else resolveHuniPaletteId(paletteId)
         val targetClass =
-            if (paletteId == DEFAULT_ICON_ID) {
+            if (resolvedId == DEFAULT_ICON_ID) {
                 DEFAULT_ALIAS
             } else {
-                paletteAliases[paletteId] ?: DEFAULT_ALIAS
+                paletteAliases[resolvedId] ?: DEFAULT_ALIAS
             }
         val packageManager = context.packageManager
 
